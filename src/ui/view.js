@@ -1,0 +1,347 @@
+/* UI: WebGL pregled — putanja, render sa svetlom, ceo G-code i glava */
+let viewMode = 'design';
+const DEGR = Math.PI / 180;
+function colorOf(v) {
+  const pr = $('#probe');
+  pr.style.color = `var(${v})`;
+  const m = /(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)/.exec(getComputedStyle(pr).color);
+  return m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [0.3, 0.4, 0.5];
+}
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const css3 = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
+
+function makeView() {
+  const cv = $('#gl');
+  const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) { $('#nogl').hidden = false; return null; }
+  const U32 = gl.getExtension('OES_element_index_uint'), DER = gl.getExtension('OES_standard_derivatives');
+  const program = (vs, fs) => {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+    return pr;
+  };
+  const LP = program('attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform float n,f;varying vec3 vc;varying float vd;void main(){vec4 q=m*vec4(p,1.0);gl_Position=q;vc=c;vd=clamp((q.w-n)/(f-n),0.0,1.0);}',
+    'precision mediump float;varying vec3 vc;varying float vd;uniform vec3 bg;uniform float fog;void main(){gl_FragColor=vec4(mix(vc,bg,vd*fog),1.0);}');
+  const SP = program('attribute vec3 p;attribute vec3 nrm;attribute float lay;attribute float slp;uniform mat4 m;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;void main(){vp=p;vn=nrm;vl=lay;vs=slp;gl_Position=m*vec4(p,1.0);}',
+    (DER ? '#extension GL_OES_standard_derivatives : enable\n#define DER 1\n' : '#define DER 0\n') +
+    `precision highp float;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;uniform vec3 eye;uniform vec3 bulb;uniform vec3 keyDir;uniform vec3 base;uniform vec3 glow;uniform float glowOn;
+void main(){vec3 N=normalize(vn);vec3 V=normalize(eye-vp);float facing=dot(N,V);if(facing<0.0){N=-N;facing=-facing;}
+#if DER
+float fw=fwidth(vl);
+#else
+float fw=1.0;
+#endif
+float ra=0.12*clamp(1.0-fw*1.5,0.0,1.0);float ridge=(1.0-ra+ra*cos(6.2831853*vl))*(1.0+clamp(vs*1.8,-0.38,0.38));
+vec3 L=normalize(keyDir);float diff=max(dot(N,L),0.0);vec3 col=base*(0.30+0.70*diff)*ridge;
+vec3 H=normalize(L+V);col+=vec3(0.08)*pow(max(dot(N,H),0.0),48.0);
+if(glowOn>0.5){vec3 Lb=bulb-vp;float d=length(Lb);float fall=1.0/(1.0+d*d*0.00016);float through=0.45+0.55*abs(dot(N,Lb/d));
+col=col*0.35+glow*base*(through*fall*1.8)*ridge+glow*0.10*fall*(1.0-facing);}
+gl_FragColor=vec4(col,1.0);}`);
+  const L1 = { p: gl.getAttribLocation(LP, 'p'), c: gl.getAttribLocation(LP, 'c'), m: gl.getUniformLocation(LP, 'm'), n: gl.getUniformLocation(LP, 'n'), f: gl.getUniformLocation(LP, 'f'), bg: gl.getUniformLocation(LP, 'bg'), fog: gl.getUniformLocation(LP, 'fog') };
+  const L2 = { p: gl.getAttribLocation(SP, 'p'), nrm: gl.getAttribLocation(SP, 'nrm'), lay: gl.getAttribLocation(SP, 'lay'), slp: gl.getAttribLocation(SP, 'slp'), m: gl.getUniformLocation(SP, 'm'), eye: gl.getUniformLocation(SP, 'eye'),
+    bulb: gl.getUniformLocation(SP, 'bulb'), keyDir: gl.getUniformLocation(SP, 'keyDir'), base: gl.getUniformLocation(SP, 'base'), glow: gl.getUniformLocation(SP, 'glow'), glowOn: gl.getUniformLocation(SP, 'glowOn') };
+  const B = {};
+  for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc']) B[k] = gl.createBuffer();
+  const SI = gl.createBuffer();
+  let nOv = 0, ovIdx = null, nPts = 0, nGrid = 0, nTpl = 0, nBot = 0, nMesh = 0, nGhost = 0, nSurf = 0, surfFor = null, nG = 0, meshStep = 1, pal = null, frame = 0, sim = null;
+  const cam = { yaw: -1.8, pitch: 0.38, dist: 420, tx: 128, ty: 128, tz: 80 };
+  const FOV = 35 * DEGR;
+
+  function palette() {
+    pal = { bg: colorOf('--view'), p0: colorOf('--path0'), p1: colorOf('--path1'), ok: colorOf('--ok'), warn: colorOf('--warn'), err: colorOf('--red'),
+      grid: colorOf('--grid'), tpl: colorOf('--tplc'), slate: colorOf('--slate'), fill: colorOf('--fill') };
+  }
+  const bind = (buf, data, target) => { gl.bindBuffer(target || gl.ARRAY_BUFFER, buf); gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
+  const solid = (n, c) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); return a; };
+  function setGrid() {
+    const pts = [], W = P.bedW, D = P.bedD;
+    for (let x = 0; x <= W + 1e-6; x += 16) pts.push(x, 0, 0, x, D, 0);
+    for (let y = 0; y <= D + 1e-6; y += 16) pts.push(0, y, 0, W, y, 0);
+    nGrid = pts.length / 3;
+    bind(B.gp, new Float32Array(pts)); bind(B.gc, solid(nGrid, pal.grid));
+  }
+  function setTemplate() {
+    nTpl = 0;
+    if (!TPL || !TPL.segs || P.base !== 'bottom' || !TPL.segs.length) return;
+    bind(B.tp, TPL.segs); nTpl = TPL.segs.length / 3; bind(B.tc, solid(nTpl, pal.tpl));
+  }
+  function setBottom() {
+    nBot = 0;
+    if (!G || !G.bottom) return;
+    const Bt = G.bottom, pts = [], cols = [];
+    for (let i = 1; i < Bt.x.length; i++) {
+      if (!Bt.kind[i]) continue;
+      pts.push(Bt.x[i - 1], Bt.y[i - 1], Bt.z[i], Bt.x[i], Bt.y[i], Bt.z[i]);
+      const c = Bt.kind[i] === 3 ? mix3(pal.p0, pal.p1, 0.55) : pal.p0;
+      cols.push(...c, ...c);
+    }
+    nBot = pts.length / 3;
+    bind(B.bp, new Float32Array(pts)); bind(B.bc, new Float32Array(cols));
+  }
+  function colors() {
+    const N = G.x.length, c = new Float32Array(N * 3), zmin = G.z0, zr = Math.max(1e-6, A.zMax - G.z0);
+    const relRef = Math.max(0.15, P.text ? Math.abs(P.textDepth) : 0, P.tex === 'image' ? P.texDepth / 2 : 0);
+    for (let i = 0; i < N; i++) {
+      const s = Math.min(i, A.M - 1);
+      let col;
+      if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
+      else if (colorMode === 'speed') col = mix3(pal.warn, pal.slate, Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)));
+      else if (colorMode === 'thick') { const u = (G.t[i] - P.layer) / (0.25 * P.layer); col = u < 0 ? mix3(pal.p1, pal.slate, Math.min(1, -u)) : mix3(pal.p1, pal.warn, Math.min(1, u)); }
+      else {
+        col = mix3(pal.p0, pal.p1, (G.z[i] - zmin) / zr);
+        if (G.rel) col = mix3(col, pal.warn, Math.min(1, Math.abs(G.rel[i]) / relRef) * 0.9);
+      }
+      c[i * 3] = col[0]; c[i * 3 + 1] = col[1]; c[i * 3 + 2] = col[2];
+    }
+    const span = Math.ceil(HC.step / 2) + 2;
+    for (const f of HC.flagged) for (let j = Math.max(0, f - span); j < Math.min(N, f + span); j++) c.set(pal.err, j * 3);
+    bind(B.pc, c);
+    legend();
+  }
+  function setPath() {
+    const N = G.x.length, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = G.x[i]; pos[i * 3 + 1] = G.y[i]; pos[i * 3 + 2] = G.z[i]; }
+    bind(B.pp, pos);
+    nPts = N;
+    const L = G.L, layers = Math.floor((N - 1) / L);
+    meshStep = Math.max(1, Math.round(1.1 / P.layer));
+    const bands = Math.max(0, Math.floor((layers - 1) / meshStep)), mesh = new Float32Array(bands * L * 18);
+    let o = 0;
+    for (let b = 0; b < bands; b++) for (let j = 0; j < L; j++) {
+      const i0 = b * meshStep * L + j, i2 = i0 + meshStep * L;
+      if (i2 + 1 >= N) break;
+      for (const i of [i0, i0 + 1, i2, i0 + 1, i2 + 1, i2]) { mesh[o++] = G.x[i]; mesh[o++] = G.y[i]; mesh[o++] = G.z[i]; }
+    }
+    bind(B.mp, mesh.subarray(0, o));
+    nMesh = o / 3;
+    surfFor = null;
+    colors(); setGrid(); setTemplate(); setBottom(); setGhost();
+  }
+  function setSurface() {
+    if (!U32 || !G) return false;
+    if (surfFor === G) return true;
+    const N = G.x.length, L = G.L, x = G.x, y = G.y, z = G.z;
+    const pos = new Float32Array(N * 3), nrm = new Float32Array(N * 3), lay = new Float32Array(N), slp = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      pos[i * 3] = x[i]; pos[i * 3 + 1] = y[i]; pos[i * 3 + 2] = z[i];
+      lay[i] = i < G.pre ? 0 : (i - G.pre) / L;
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), c = Math.max(0, i - L), d = Math.min(N - 1, i + L);
+      const tx = x[b] - x[a], ty = y[b] - y[a], tz = z[b] - z[a], vx = x[d] - x[c], vy = y[d] - y[c], vz = z[d] - z[c];
+      slp[i] = tz / (Math.hypot(tx, ty) || 1);
+      let nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx;
+      if (nx * (x[i] - P.cx) + ny * (y[i] - P.cy) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nrm[i * 3] = nx / l; nrm[i * 3 + 1] = ny / l; nrm[i * 3 + 2] = nz / l;
+    }
+    const M = Math.max(0, N - L - 1), idx = new Uint32Array(M * 6);
+    for (let i = 0, o = 0; i < M; i++) { idx[o++] = i; idx[o++] = i + 1; idx[o++] = i + L; idx[o++] = i + 1; idx[o++] = i + L + 1; idx[o++] = i + L; }
+    bind(B.sp, pos); bind(B.sn, nrm); bind(B.sl, lay); bind(B.ss, slp); bind(SI, idx, gl.ELEMENT_ARRAY_BUFFER);
+    nSurf = idx.length; surfFor = G;
+    return true;
+  }
+  function setGcode(s) {
+    sim = s;
+    const n = s.n, c = new Float32Array(n * 6), zr = Math.max(1, s.stats.maxZ);
+    const faint = mix3(pal.bg, pal.warn, 0.35);
+    for (let i = 0; i < n; i++) {
+      const k = s.kind[i], sec = s.sec[i];
+      let col;
+      if (s.flag[i]) col = pal.err;
+      else if (k === 1) col = sec === 1 ? mix3(pal.p0, pal.p1, s.pos[i * 6 + 5] / zr) : pal.tpl;
+      else col = sec === 0 ? faint : pal.warn;
+      c.set(col, i * 6); c.set(col, i * 6 + 3);
+    }
+    bind(B.qp, s.pos); bind(B.qc, c);
+    nG = n * 2;
+    const op = [], oc = [], oi = [];
+    for (let i = 0; i < n; i++) if (s.flag[i] || (s.kind[i] === 2 && Math.hypot(s.pos[i * 6 + 3] - s.pos[i * 6], s.pos[i * 6 + 4] - s.pos[i * 6 + 1], s.pos[i * 6 + 5] - s.pos[i * 6 + 2]) > 3)) {
+      for (let q = 0; q < 6; q++) op.push(s.pos[i * 6 + q]);
+      const col = s.flag[i] ? pal.err : s.sec[i] === 0 ? faint : pal.warn;
+      oc.push(...col, ...col); oi.push(i);
+    }
+    bind(B.op, new Float32Array(op)); bind(B.oc, new Float32Array(oc));
+    nOv = oi.length; ovIdx = Int32Array.from(oi);
+    legend();
+  }
+  function ghostAt(px, py, pz, bad) {
+    const pts = [], lv = [[0.35, 0.02], [P.noseR, Math.min(P.clearance, (P.noseR - 0.25) * Math.tan(P.coneAngle * DEGR))], [P.noseR, P.clearance],
+      [P.blockR, P.clearance], [P.blockR, P.ductH], [P.headR, P.ductH], [P.headR, P.ductH + 22]];
+    for (const [r, h] of lv) for (let k = 0; k < 36; k++) {
+      const a0 = (2 * Math.PI * k) / 36, a1 = (2 * Math.PI * (k + 1)) / 36;
+      pts.push(px + r * Math.cos(a0), py + r * Math.sin(a0), pz + h, px + r * Math.cos(a1), py + r * Math.sin(a1), pz + h);
+    }
+    for (let i = 0; i < lv.length - 1; i++) for (let k = 0; k < 8; k++) {
+      const a = (2 * Math.PI * k) / 8;
+      pts.push(px + lv[i][0] * Math.cos(a), py + lv[i][0] * Math.sin(a), pz + lv[i][1], px + lv[i + 1][0] * Math.cos(a), py + lv[i + 1][0] * Math.sin(a), pz + lv[i + 1][1]);
+    }
+    nGhost = pts.length / 3;
+    bind(B.hp, new Float32Array(pts)); bind(B.hc, solid(nGhost, bad ? pal.err : pal.slate));
+  }
+  function setGhost() {
+    nGhost = 0;
+    if (!$('#ghost').checked) return;
+    if (viewMode === 'gcode' && sim) {
+      const k = Math.max(0, Math.min(sim.n - 1, Math.round(sim.n * ($('#prog').value / 1000)) - 1));
+      ghostAt(sim.pos[k * 6 + 3], sim.pos[k * 6 + 4], sim.pos[k * 6 + 5], !!sim.flag[k]);
+    } else if (G && HC) {
+      const i = HC.worstI >= 0 ? HC.worstI : Math.floor(G.x.length / 2);
+      ghostAt(G.x[i], G.y[i], G.z[i], HC.worstEx > 0);
+    }
+  }
+  function legend() {
+    const el = $('#legend');
+    if (viewMode === 'render') { el.innerHTML = '<span>render sa svetlom iznutra</span>'; return; }
+    if (viewMode === 'gcode') {
+      const sw = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
+      el.innerHTML = sw(pal.p0, 'zid i dno') + sw(pal.tpl, 'šablon') + sw(pal.warn, 'prazan hod') + sw(pal.err, 'rizik');
+      return;
+    }
+    const L = {
+      height: [`linear-gradient(90deg,${css3(pal.p0)},${css3(pal.p1)})`, 'dole', 'gore'],
+      slope: [`linear-gradient(90deg,${css3(pal.ok)},${css3(pal.warn)} 75%,${css3(pal.err)})`, '0°', `${P.slopeMax}°`],
+      speed: [`linear-gradient(90deg,${css3(pal.warn)},${css3(pal.slate)})`, 'usporeno', 'puna brzina'],
+      thick: [`linear-gradient(90deg,${css3(pal.slate)},${css3(pal.p1)},${css3(pal.warn)})`, 'tanje', 'deblje'],
+    }[colorMode] || ['', '', ''];
+    el.innerHTML = `<span>${L[1]}</span><i style="background:${L[0]}"></i><span>${L[2]}</span>` + (HC && HC.flagged.length ? '<span style="color:var(--red)">crveno: rizik sudara</span>' : '');
+  }
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const eyePos = () => { const cp = Math.cos(cam.pitch); return [cam.tx + cam.dist * cp * Math.cos(cam.yaw), cam.ty + cam.dist * cp * Math.sin(cam.yaw), cam.tz + cam.dist * Math.sin(cam.pitch)]; };
+  function matrix() {
+    const e = eyePos(), t = [cam.tx, cam.ty, cam.tz], f = norm(sub(t, e)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
+    const V = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
+    const asp = cv.width / Math.max(1, cv.height), near = cam.dist * 0.05, far = cam.dist * 4, k = 1 / Math.tan(FOV / 2);
+    const Pm = [k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+    const M = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let i = 0; i < 4; i++) v += Pm[i * 4 + r] * V[c * 4 + i]; M[c * 4 + r] = v; }
+    return { M, e, s, u, f };
+  }
+  function lines(pb, cb, mode, first, count) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.enableVertexAttribArray(L1.c); gl.vertexAttribPointer(L1.c, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(mode, first, count);
+  }
+  function draw() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawNow(); }); }
+  function drawNow(modeOverride) {
+    if (!G || !pal) return;
+    const mode = modeOverride || viewMode, mt = matrix();
+    const rOpt = { base: hex3($('#rBase').value), glow: hex3($('#rGlow').value), on: $('#rOn').checked };
+    const bg = mode === 'render' ? (rOpt.on ? [0.075, 0.085, 0.1] : [0.9, 0.91, 0.92]) : pal.bg;
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(bg[0], bg[1], bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    const prog = +$('#prog').value / 1000;
+    if (mode === 'render' && setSurface()) {
+      gl.useProgram(SP);
+      gl.disableVertexAttribArray(L1.c);
+      gl.uniformMatrix4fv(L2.m, false, mt.M);
+      gl.uniform3fv(L2.eye, mt.e);
+      gl.uniform3fv(L2.bulb, [P.cx, P.cy, G.z0 + Math.min(60, (A.zMax - G.z0) * 0.35)]);
+      gl.uniform3fv(L2.keyDir, norm([mt.s[0] * -0.6 + mt.u[0] * 0.8 - mt.f[0] * 0.5, mt.s[1] * -0.6 + mt.u[1] * 0.8 - mt.f[1] * 0.5, mt.s[2] * -0.6 + mt.u[2] * 0.8 - mt.f[2] * 0.5]));
+      gl.uniform3fv(L2.base, rOpt.base); gl.uniform3fv(L2.glow, rOpt.glow); gl.uniform1f(L2.glowOn, rOpt.on ? 1 : 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sp); gl.enableVertexAttribArray(L2.p); gl.vertexAttribPointer(L2.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sn); gl.enableVertexAttribArray(L2.nrm); gl.vertexAttribPointer(L2.nrm, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sl); gl.enableVertexAttribArray(L2.lay); gl.vertexAttribPointer(L2.lay, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.ss); gl.enableVertexAttribArray(L2.slp); gl.vertexAttribPointer(L2.slp, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, SI);
+      const tri = Math.min(nSurf, Math.floor((Math.round(nPts * prog) * nSurf) / Math.max(1, nPts) / 3) * 3);
+      gl.drawElements(gl.TRIANGLES, tri, gl.UNSIGNED_INT, 0);
+      gl.disableVertexAttribArray(L2.nrm); gl.disableVertexAttribArray(L2.lay); gl.disableVertexAttribArray(L2.slp);
+      return;
+    }
+    gl.useProgram(LP);
+    gl.uniformMatrix4fv(L1.m, false, mt.M);
+    gl.uniform1f(L1.n, cam.dist * 0.6); gl.uniform1f(L1.f, cam.dist * 1.6);
+    gl.uniform3fv(L1.bg, bg); gl.uniform1f(L1.fog, mode === 'gcode' ? 0.35 : 0.6);
+    lines(B.gp, B.gc, gl.LINES, 0, nGrid);
+    if (mode === 'gcode' && sim) {
+      const shown = Math.max(1, Math.round((nG * prog) / 2));
+      lines(B.qp, B.qc, gl.LINES, 0, shown * 2);
+      if (nOv) {
+        let lo = 0, hi = nOv;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (ovIdx[mid] < shown) lo = mid + 1; else hi = mid; }
+        gl.disable(gl.DEPTH_TEST); lines(B.op, B.oc, gl.LINES, 0, lo * 2); gl.enable(gl.DEPTH_TEST);
+      }
+    } else {
+      if (nTpl) lines(B.tp, B.tc, gl.LINES, 0, nTpl);
+      if (nBot) lines(B.bp, B.bc, gl.LINES, 0, nBot);
+      const count = Math.max(2, Math.round(nPts * prog));
+      if (nMesh) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, B.mp); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+        gl.disableVertexAttribArray(L1.c); gl.vertexAttrib3fv(L1.c, pal.fill);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
+        const bandsShown = Math.floor(count / (G.L * meshStep));
+        gl.drawArrays(gl.TRIANGLES, 0, Math.min(nMesh, Math.max(0, bandsShown - 1) * G.L * 6));
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.pp); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.pc); gl.enableVertexAttribArray(L1.c); gl.vertexAttribPointer(L1.c, 3, gl.FLOAT, false, 0, 0);
+      const pxPerMm = cv.height / 2 / (Math.tan(FOV / 2) * cam.dist);
+      const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, (P.layer / G.rpl) * pxPerMm)));
+      if (k === 1) gl.drawArrays(gl.LINE_STRIP, 0, count);
+      else {
+        const n = G.n;
+        for (let s = 0; s < count; s += n * k) gl.drawArrays(gl.LINE_STRIP, s, Math.min(n + 1, count - s));
+        const last = Math.max(0, count - n - 1);
+        gl.drawArrays(gl.LINE_STRIP, last, count - last);
+      }
+    }
+    if (nGhost) { gl.disable(gl.DEPTH_TEST); lines(B.hp, B.hc, gl.LINES, 0, nGhost); gl.enable(gl.DEPTH_TEST); }
+  }
+  function fit() {
+    cam.tx = P.cx; cam.ty = P.cy; cam.tz = (A ? A.zMax : P.H) * 0.45;
+    const R = Math.max(G ? G.rOut : P.dBot / 2, (A ? A.zMax : P.H) * 0.62);
+    cam.dist = (R * 1.35) / Math.tan(FOV / 2);
+  }
+  function reset() { cam.yaw = -1.8; cam.pitch = 0.38; fit(); draw(); }
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
+    draw();
+  }
+  new ResizeObserver(resize).observe(cv);
+  const ptr = new Map();
+  let pinch = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); });
+  cv.addEventListener('pointermove', (e) => {
+    const q = ptr.get(e.pointerId);
+    if (!q) return;
+    const dx = e.clientX - q.x, dy = e.clientY - q.y;
+    q.x = e.clientX; q.y = e.clientY;
+    if (ptr.size === 1) {
+      if (q.b === 2 || q.sh) {
+        const f = norm(sub([cam.tx, cam.ty, cam.tz], eyePos())), s = norm(cross(f, [0, 0, 1])), u = cross(s, f), k = (2 * cam.dist * Math.tan(FOV / 2)) / cv.clientHeight;
+        cam.tx += (-dx * s[0] + dy * u[0]) * k; cam.ty += (-dx * s[1] + dy * u[1]) * k; cam.tz += (-dx * s[2] + dy * u[2]) * k;
+      } else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.3, Math.min(1.5, cam.pitch + dy * 0.008)); }
+    } else if (ptr.size === 2) {
+      const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) cam.dist = Math.max(30, Math.min(3000, (cam.dist * pinch) / d));
+      pinch = d;
+    }
+    draw();
+  });
+  const up = (e) => { ptr.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = Math.max(30, Math.min(3000, cam.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('dblclick', reset);
+  const rePal = () => { palette(); if (G) { colors(); setGrid(); setTemplate(); setBottom(); setGhost(); } if (sim) setGcode(sim); draw(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rePal);
+  new MutationObserver(rePal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  palette();
+  async function capture(w, h, mode) {
+    const ow = cv.width, oh = cv.height;
+    cv.width = w; cv.height = h;
+    drawNow(mode);
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    cv.width = ow; cv.height = oh;
+    drawNow();
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  }
+  return { setPath, colors, setGcode, setGhost, legend, draw, drawNow, reset, fit, capture, hasSurface: !!U32 };
+}

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e6f8e">
 <title>Talas — non-planar vaze</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: radionički instrument — precizno, mirno, brojevi pre reči.
    IDEA: prozor za pregled iz slajsera spojen sa tehničkim listom dela.
-   PICTURE: živa 3D putanja dizne, plus razmotan presek zida sa talasima.
+   PICTURE: živa 3D putanja dizne; render sa svetlom; ceo G-code pre preuzimanja; razmotan zid.
    COLOUR and TYPE: bela, mastilo #121212, škriljac #2e6f8e za putanju, crvena #e3120b samo za greške i glavnu akciju; Source Serif 4 naslov, Inter sve ostalo.
    LAYOUT: pregled levo i gore, kontrole u desnoj koloni; ispod 900px redom naslov, pregled, provere, kontrole. */
 :root{color-scheme:light dark;
@@ -21,7 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 .top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.2vw,16px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-right:auto}
 h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
@@ -31,7 +32,6 @@ h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.0
 .btn:hover{border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--slate)}
-select.btn{padding-right:28px}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--slate) 55%,transparent);outline-offset:2px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start}
 .stage{padding:14px max(1.6vw,14px) 40px;display:grid;gap:14px}
@@ -40,16 +40,25 @@ select.btn{padding-right:28px}
 .view canvas:active{cursor:grabbing}
 .vbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .vbar>*{pointer-events:auto}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
-.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);max-width:100%;overflow-x:auto}
+.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--slate);color:#fff}
+.vchk{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:36px}
+.vchk input{accent-color:var(--slate);width:16px;height:16px}
+.busy{font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
 .vfoot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);pointer-events:none}
 .vfoot>*{pointer-events:auto}
-.legend{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
 .legend i{display:block;width:120px;height:8px;border-radius:4px}
 .scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
 .scrub input{width:min(220px,40vw)}
+.rpanel{position:absolute;right:10px;top:56px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;width:210px}
+.rpanel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rpanel input[type=color]{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
+.review{border:2px solid var(--slate);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.review.bad{border-color:var(--red)}
+.review h2{margin:0}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .kpi{padding:10px 12px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
 .kpi b{display:block;font:600 22px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -80,17 +89,24 @@ summary::-webkit-details-marker{display:none}
 .row input[type=number]::-webkit-inner-spin-button,.row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .row .u{font-size:13px;color:var(--mut)}
 input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
+.scrub input[type=range]{width:min(220px,40vw);flex:none}.scrub span,.scrub output{flex:none}
 .ctl select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px}
+.ctl input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--bg);font-size:16px}
 .ctl .seg{display:flex}.ctl .seg button{flex:1;min-height:40px}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
 .chk input{width:20px;height:20px;accent-color:var(--slate)}
-.help{font-size:13px;color:var(--mut);margin:0 0 10px}
+.help,.mini{font-size:13px;color:var(--mut)}.help{margin:0 0 10px}.mini{margin:4px 0 0;font-weight:400}
+.pe{position:relative;height:250px;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:none}
+.pe svg{position:absolute;inset:0;width:100%;height:100%}
+.calt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.calt td,.calt th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.calt th{color:var(--mut);font-weight:500}
+textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);resize:vertical}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:14px;margin:6px 0 10px;cursor:pointer}
 .drop.on,.drop:hover{border-color:var(--slate);color:var(--ink)}
 .drop.flash{animation:fl 1s ease 2}@keyframes fl{50%{border-color:var(--red)}}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:13px;margin:0 0 10px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}
+.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}.msgs li.ok{color:var(--ok)}
 .stack{display:grid;gap:8px;margin:10px 0}
 .inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,560px);box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:9}
@@ -102,8 +118,8 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .fine a{color:var(--slate)}
 [hidden]{display:none!important}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
- .view{height:54vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
-@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 9px}}
+ .view{height:56vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 8px}.rpanel{top:auto;bottom:52px;width:auto;left:10px}}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
 </style>
 </head>
@@ -111,10 +127,11 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 <header class="top">
   <div class="brand"><h1>Talas</h1><p>non-planar vaze i abažuri za Bambu Lab P2S</p></div>
   <div class="acts">
+    <button class="btn quiet" id="install" hidden>Instaliraj</button>
     <select class="btn" id="preset" aria-label="Preset"></select>
     <button class="btn quiet" id="undo" title="Poništi (Ctrl+Z)">Poništi</button>
     <button class="btn quiet" id="redo" title="Vrati (Ctrl+Shift+Z)">Vrati</button>
-    <button class="btn primary" id="exp">Preuzmi .gcode.3mf</button>
+    <button class="btn primary" id="exp">Pregledaj i preuzmi</button>
   </div>
 </header>
 <main class="app">
@@ -122,38 +139,58 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
     <div class="view" id="view">
       <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
       <div class="vbar">
-        <div class="seg" id="cmode" role="group" aria-label="Boja putanje">
-          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button>
+        <div class="seg" id="cmode" role="group" aria-label="Prikaz">
+          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button><button data-m="render" aria-pressed="false">Render</button><button data-m="gcode" aria-pressed="false">G-code</button>
         </div>
+        <label class="vchk"><input type="checkbox" id="ghost"> Glava</label>
+        <span class="busy" id="busy" hidden>Računam…</span>
         <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
+      </div>
+      <div class="rpanel" id="rpanel" hidden>
+        <label>Filament <input type="color" id="rBase" value="#f3ede2"></label>
+        <label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label>
+        <label class="chk" style="min-height:32px"><span>Sijalica upaljena</span><input type="checkbox" id="rOn" checked></label>
+        <button class="btn" id="rSave">Sačuvaj sliku (PNG)</button>
       </div>
       <div class="vfoot">
         <div class="legend" id="legend"></div>
-        <label class="scrub">Do visine <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do visine"><output id="progOut">sve</output></label>
+        <label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label>
       </div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
+    </div>
+    <div class="review" id="review" hidden>
+      <h2 id="rvTitle">Pregled G-koda</h2>
+      <dl class="kv" id="rvStats"></dl>
+      <ul class="msgs" id="rvList"></ul>
+      <div class="acts"><button class="btn" id="rvBack">Nazad na dizajn</button><button class="btn primary" id="rvSave">Preuzmi .gcode.3mf</button></div>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="lower">
       <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
       <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
     </div>
-    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
+    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u alatu i u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
   </section>
   <aside class="panel" id="panel" aria-label="Podešavanja">
     <div id="ctls"></div>
     <details open id="tplSec"><summary>Šablon i export</summary>
-      <p class="help">U Bambu Studiju iseci abažur sa uključenim Spiral vase i pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona zadrži start, dno i kraj, a zameni zid.</p>
+      <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Za dno iz šablona uključi Spiral vase. Alat iz šablona uzima start i kraj (i dno, ako tako izabereš), a putanju pravi sam.</p>
       <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
       <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
       <div id="tplInfo"></div>
       <div class="stack">
         <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
-        <button class="btn primary" id="exp2">Preuzmi .gcode.3mf</button>
-        <button class="btn" id="expWall">Samo zid (.gcode, za proveru)</button>
+        <button class="btn primary" id="exp2">Pregledaj i preuzmi</button>
+        <button class="btn" id="expWall">Samo putanja (.gcode, za proveru)</button>
       </div>
       <p class="note" id="dlNote"></p>
-      <h2 style="margin-top:16px">Preseti</h2>
+      <h2 style="margin-top:18px">Serija porudžbina</h2>
+      <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Dobijaš .zip sa po jednim fajlom za svaku porudžbinu.</p>
+      <textarea id="batchNames" rows="4" placeholder="Milica&#10;Marko&#10;Jelena" aria-label="Imena za seriju"></textarea>
+      <input type="file" id="batchFile" accept=".csv,.txt" hidden>
+      <div class="stack"><button class="btn" id="batchLoad">Učitaj CSV</button><button class="btn" id="batchRun">Napravi seriju</button></div>
+      <p class="note" id="batchStatus" aria-live="polite"></p>
+      <h2 style="margin-top:18px">Preseti</h2>
       <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
       <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
       <input type="file" id="presetFile" accept=".json" hidden>
@@ -161,9 +198,9 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
   </aside>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak izvezi</button></div></div></div>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak nastavi</button></div></div></div>
 <span id="probe" style="position:absolute;visibility:hidden"></span>
-<script>/*CORE*/</script>
+<script id="core">/*CORE*/</script>
 <script>/*UI*/</script>
 </body>
 </html>

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e6f8e">
 <title>Talas — non-planar vaze</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: radionički instrument — precizno, mirno, brojevi pre reči.
    IDEA: prozor za pregled iz slajsera spojen sa tehničkim listom dela.
-   PICTURE: živa 3D putanja dizne, plus razmotan presek zida sa talasima.
+   PICTURE: živa 3D putanja dizne; render sa svetlom; ceo G-code pre preuzimanja; razmotan zid.
    COLOUR and TYPE: bela, mastilo #121212, škriljac #2e6f8e za putanju, crvena #e3120b samo za greške i glavnu akciju; Source Serif 4 naslov, Inter sve ostalo.
    LAYOUT: pregled levo i gore, kontrole u desnoj koloni; ispod 900px redom naslov, pregled, provere, kontrole. */
 :root{color-scheme:light dark;
@@ -21,7 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 .top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.2vw,16px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-right:auto}
 h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
@@ -31,7 +32,6 @@ h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.0
 .btn:hover{border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--slate)}
-select.btn{padding-right:28px}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--slate) 55%,transparent);outline-offset:2px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start}
 .stage{padding:14px max(1.6vw,14px) 40px;display:grid;gap:14px}
@@ -40,16 +40,25 @@ select.btn{padding-right:28px}
 .view canvas:active{cursor:grabbing}
 .vbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .vbar>*{pointer-events:auto}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
-.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);max-width:100%;overflow-x:auto}
+.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--slate);color:#fff}
+.vchk{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:36px}
+.vchk input{accent-color:var(--slate);width:16px;height:16px}
+.busy{font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
 .vfoot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);pointer-events:none}
 .vfoot>*{pointer-events:auto}
-.legend{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
 .legend i{display:block;width:120px;height:8px;border-radius:4px}
 .scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
 .scrub input{width:min(220px,40vw)}
+.rpanel{position:absolute;right:10px;top:56px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;width:210px}
+.rpanel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rpanel input[type=color]{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
+.review{border:2px solid var(--slate);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.review.bad{border-color:var(--red)}
+.review h2{margin:0}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .kpi{padding:10px 12px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
 .kpi b{display:block;font:600 22px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -80,17 +89,24 @@ summary::-webkit-details-marker{display:none}
 .row input[type=number]::-webkit-inner-spin-button,.row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .row .u{font-size:13px;color:var(--mut)}
 input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
+.scrub input[type=range]{width:min(220px,40vw);flex:none}.scrub span,.scrub output{flex:none}
 .ctl select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px}
+.ctl input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--bg);font-size:16px}
 .ctl .seg{display:flex}.ctl .seg button{flex:1;min-height:40px}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
 .chk input{width:20px;height:20px;accent-color:var(--slate)}
-.help{font-size:13px;color:var(--mut);margin:0 0 10px}
+.help,.mini{font-size:13px;color:var(--mut)}.help{margin:0 0 10px}.mini{margin:4px 0 0;font-weight:400}
+.pe{position:relative;height:250px;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:none}
+.pe svg{position:absolute;inset:0;width:100%;height:100%}
+.calt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.calt td,.calt th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.calt th{color:var(--mut);font-weight:500}
+textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);resize:vertical}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:14px;margin:6px 0 10px;cursor:pointer}
 .drop.on,.drop:hover{border-color:var(--slate);color:var(--ink)}
 .drop.flash{animation:fl 1s ease 2}@keyframes fl{50%{border-color:var(--red)}}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:13px;margin:0 0 10px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}
+.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}.msgs li.ok{color:var(--ok)}
 .stack{display:grid;gap:8px;margin:10px 0}
 .inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,560px);box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:9}
@@ -102,8 +118,8 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .fine a{color:var(--slate)}
 [hidden]{display:none!important}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
- .view{height:54vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
-@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 9px}}
+ .view{height:56vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 8px}.rpanel{top:auto;bottom:52px;width:auto;left:10px}}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
 </style>
 </head>
@@ -111,10 +127,11 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 <header class="top">
   <div class="brand"><h1>Talas</h1><p>non-planar vaze i abažuri za Bambu Lab P2S</p></div>
   <div class="acts">
+    <button class="btn quiet" id="install" hidden>Instaliraj</button>
     <select class="btn" id="preset" aria-label="Preset"></select>
     <button class="btn quiet" id="undo" title="Poništi (Ctrl+Z)">Poništi</button>
     <button class="btn quiet" id="redo" title="Vrati (Ctrl+Shift+Z)">Vrati</button>
-    <button class="btn primary" id="exp">Preuzmi .gcode.3mf</button>
+    <button class="btn primary" id="exp">Pregledaj i preuzmi</button>
   </div>
 </header>
 <main class="app">
@@ -122,38 +139,58 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
     <div class="view" id="view">
       <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
       <div class="vbar">
-        <div class="seg" id="cmode" role="group" aria-label="Boja putanje">
-          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button>
+        <div class="seg" id="cmode" role="group" aria-label="Prikaz">
+          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button><button data-m="render" aria-pressed="false">Render</button><button data-m="gcode" aria-pressed="false">G-code</button>
         </div>
+        <label class="vchk"><input type="checkbox" id="ghost"> Glava</label>
+        <span class="busy" id="busy" hidden>Računam…</span>
         <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
+      </div>
+      <div class="rpanel" id="rpanel" hidden>
+        <label>Filament <input type="color" id="rBase" value="#f3ede2"></label>
+        <label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label>
+        <label class="chk" style="min-height:32px"><span>Sijalica upaljena</span><input type="checkbox" id="rOn" checked></label>
+        <button class="btn" id="rSave">Sačuvaj sliku (PNG)</button>
       </div>
       <div class="vfoot">
         <div class="legend" id="legend"></div>
-        <label class="scrub">Do visine <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do visine"><output id="progOut">sve</output></label>
+        <label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label>
       </div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
+    </div>
+    <div class="review" id="review" hidden>
+      <h2 id="rvTitle">Pregled G-koda</h2>
+      <dl class="kv" id="rvStats"></dl>
+      <ul class="msgs" id="rvList"></ul>
+      <div class="acts"><button class="btn" id="rvBack">Nazad na dizajn</button><button class="btn primary" id="rvSave">Preuzmi .gcode.3mf</button></div>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="lower">
       <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
       <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
     </div>
-    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
+    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u alatu i u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
   </section>
   <aside class="panel" id="panel" aria-label="Podešavanja">
     <div id="ctls"></div>
     <details open id="tplSec"><summary>Šablon i export</summary>
-      <p class="help">U Bambu Studiju iseci abažur sa uključenim Spiral vase i pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona zadrži start, dno i kraj, a zameni zid.</p>
+      <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Za dno iz šablona uključi Spiral vase. Alat iz šablona uzima start i kraj (i dno, ako tako izabereš), a putanju pravi sam.</p>
       <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
       <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
       <div id="tplInfo"></div>
       <div class="stack">
         <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
-        <button class="btn primary" id="exp2">Preuzmi .gcode.3mf</button>
-        <button class="btn" id="expWall">Samo zid (.gcode, za proveru)</button>
+        <button class="btn primary" id="exp2">Pregledaj i preuzmi</button>
+        <button class="btn" id="expWall">Samo putanja (.gcode, za proveru)</button>
       </div>
       <p class="note" id="dlNote"></p>
-      <h2 style="margin-top:16px">Preseti</h2>
+      <h2 style="margin-top:18px">Serija porudžbina</h2>
+      <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Dobijaš .zip sa po jednim fajlom za svaku porudžbinu.</p>
+      <textarea id="batchNames" rows="4" placeholder="Milica&#10;Marko&#10;Jelena" aria-label="Imena za seriju"></textarea>
+      <input type="file" id="batchFile" accept=".csv,.txt" hidden>
+      <div class="stack"><button class="btn" id="batchLoad">Učitaj CSV</button><button class="btn" id="batchRun">Napravi seriju</button></div>
+      <p class="note" id="batchStatus" aria-live="polite"></p>
+      <h2 style="margin-top:18px">Preseti</h2>
       <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
       <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
       <input type="file" id="presetFile" accept=".json" hidden>
@@ -161,51 +198,127 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
   </aside>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak izvezi</button></div></div></div>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak nastavi</button></div></div></div>
 <span id="probe" style="position:absolute;visibility:hidden"></span>
-<script>
-/* Talas core — non-planar vase putanja, provere, G-code i Bambu .gcode.3mf. Bez zavisnosti. */
+<script id="core">
+/* Talas core v2 — non-planar vase putanja, provere, G-code, Bambu .gcode.3mf i STL.
+   Bez zavisnosti; isti kod radi u glavnoj niti i u Web Workeru. */
 (function (root) {
 'use strict';
 
-const DEG = Math.PI / 180;
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const fmt = (v, d) => (isFinite(v) ? Number(v).toFixed(d) : '–');
 
 const DEFAULTS = Object.freeze({
   // oblik
-  H: 160, dBot: 140, dTop: 140, bulge: 12,
-  section: 'circle', sides: 6, round: 0.3, lobes: 8, lobeDepth: 0.06, secTwist: 0,
+  H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, profile: [[0, 140], [0.5, 164], [1, 140]],
+  section: 'circle', sides: 6, round: 0.3, lobes: 8, lobeDepth: 0.06, secTwist: 0, stlScale: 1,
   // šara
   pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, twist: 0.5, bandH: 24, rampIn: 8, rampOut: 0,
+  noiseScale: 30, noiseSeed: 7, noiseDetail: 3, calibBands: 6, calibStart: 0.25, calibStep: 0.25,
+  // reljef
+  text: '', textFont: 'sans', textSize: 16, textZ: 60, textAngle: -90, textDepth: 0.6,
+  tex: 'none', texDepth: 0.6, texRepU: 6, texRepV: 4,
+  // zid i dno
+  base: 'bottom', z0: 1.6, doubleWall: false, bottomH: 1.6, hole: 'bayonet', holeD: 55.8, notchD: 62, notches: 3, notchW: 26,
   // štampa
-  base: 'bottom', z0: 1.6, layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
-  // štampač i glava (P2S; vzMax je pretpostavka dok se ne učita šablon)
+  layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
+  // štampač (P2S; vrednosti iz šablona ih zamenjuju)
   bedW: 256, bedD: 256, bedMargin: 5, maxH: 250, vzMax: 12, flowMax: 12, nozzle: 0.4, filD: 1.75, density: 1.24,
-  clearance: 2.5, clearMeasured: false, margin: 0.4, headR: 20, slopeMax: 20,
+  accel: 5000, accelZ: 1500, jerkXY: 9, jerkZ: 3, travelV: 300,
+  // glava: dizna (konus), navlaka/blok, kanal ventilatora
+  clearance: 2.5, clearMeasured: false, margin: 0.4, noseR: 3, coneAngle: 40, blockR: 10, ductH: 5, headR: 25, slopeMax: 20,
 });
-
 const withDefaults = (p) => Object.assign({}, DEFAULTS, p || {});
 
-/* ---------------- oblik ---------------- */
+function rng(seed) {
+  let s = (Math.floor(seed) * 2654435761) >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 
-// poluprečnik centralne linije zida na visini z (bez preseka)
+/* ---------------- profil i presek ---------------- */
+
 function radiusAt(p, z) {
   const u = clamp(z / p.H, 0, 1);
   return p.dBot / 2 + (p.dTop / 2 - p.dBot / 2) * u + p.bulge * Math.sin(Math.PI * u) - p.lineW / 2;
 }
 
+// monotona kubna interpolacija (Fritsch–Carlson): kriva prolazi kroz tačke i ne pravi lažne izbočine
+function monotone(pts) {
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), n = xs.length;
+  if (n === 1) return () => ys[0];
+  const d = new Array(n - 1), m = new Array(n);
+  for (let i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / Math.max(1e-9, xs[i + 1] - xs[i]);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+  }
+  return (x) => {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[n - 1]) return ys[n - 1];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] <= x) lo = mid; else hi = mid; }
+    const hh = xs[hi] - xs[lo], t = (x - xs[lo]) / hh, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[lo] + (t3 - 2 * t2 + t) * hh * m[lo] + (-2 * t3 + 3 * t2) * ys[hi] + (t3 - t2) * hh * m[hi];
+  };
+}
+function cleanProfile(pr) {
+  const pts = (Array.isArray(pr) ? pr : []).filter((q) => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]))
+    .map((q) => [clamp(+q[0], 0, 1), clamp(+q[1], 5, 400)]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const q of pts) if (!out.length || q[0] - out[out.length - 1][0] > 1e-4) out.push(q);
+  return out.length >= 2 ? out : [[0, 140], [1, 140]];
+}
+function profileFn(p) {
+  if (p.profileMode === 'curve') {
+    const f = monotone(cleanProfile(p.profile));
+    return (z) => f(clamp(z / p.H, 0, 1)) / 2 - p.lineW / 2;
+  }
+  return (z) => radiusAt(p, z);
+}
+
 function sectionFactor(p, th, z) {
   const rot = p.secTwist * DEG * z;
   if (p.section === 'polygon') {
-    const n = Math.max(3, Math.round(p.sides)), seg = (2 * Math.PI) / n;
+    const n = Math.max(3, Math.round(p.sides)), seg = TAU / n;
     let a = (th - rot) % seg;
     if (a < 0) a += seg;
-    const poly = Math.cos(Math.PI / n) / Math.cos(a - Math.PI / n);
-    return (1 - p.round) * poly + p.round;
+    return (1 - p.round) * (Math.cos(Math.PI / n) / Math.cos(a - Math.PI / n)) + p.round;
   }
   if (p.section === 'flower') return 1 + p.lobeDepth * Math.cos(Math.round(p.lobes) * (th - rot));
   return 1;
 }
+
+function stlR(s, th, zz) {
+  const fz = clamp(zz / s.H, 0, 1) * (s.nz - 1), l = Math.min(s.nz - 2, Math.floor(fz)), wz = fz - l;
+  const fb = ((((th / TAU) % 1) + 1) % 1) * s.nb, b = Math.floor(fb) % s.nb, b2 = (b + 1) % s.nb, wb = fb - Math.floor(fb);
+  const g = s.grid, nb = s.nb;
+  const r0 = g[l * nb + b] * (1 - wb) + g[l * nb + b2] * wb, r1 = g[(l + 1) * nb + b] * (1 - wb) + g[(l + 1) * nb + b2] * wb;
+  return r0 * (1 - wz) + r1 * wz;
+}
+
+function sampleWrap(img, u, v) {
+  const W = img.w, Hh = img.h, d = img.data;
+  const fx = ((((u % 1) + 1) % 1) * W) - 0.5, fy = ((((v % 1) + 1) % 1) * Hh) - 0.5;
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), wx = fx - x0, wy = fy - y0;
+  const X = (q) => ((q % W) + W) % W, Y = (q) => ((q % Hh) + Hh) % Hh;
+  const a = d[Y(y0) * W + X(x0)], b = d[Y(y0) * W + X(x0 + 1)], c = d[Y(y0 + 1) * W + X(x0)], e = d[Y(y0 + 1) * W + X(x0 + 1)];
+  return (a * (1 - wx) + b * wx) * (1 - wy) + (c * (1 - wx) + e * wx) * wy;
+}
+function sampleClamp(img, u, v) {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  const W = img.w, d = img.data, fx = u * (W - 1), fy = v * (img.h - 1);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(img.h - 1, y0 + 1), wx = fx - x0, wy = fy - y0;
+  return (d[y0 * W + x0] * (1 - wx) + d[y0 * W + x1] * wx) * (1 - wy) + (d[y1 * W + x0] * (1 - wx) + d[y1 * W + x1] * wx) * wy;
+}
+const textKey = (p) => `${p.text}|${p.textFont}|${p.textSize}`;
+
+/* ---------------- šare ---------------- */
 
 function waveFn(kind, u) {
   const s = Math.sin(u);
@@ -213,37 +326,120 @@ function waveFn(kind, u) {
   const tri = (2 / Math.PI) * Math.asin(clamp(s, -1, 1));
   return kind === 'triangle' ? tri : clamp(1.5 * tri, -1, 1);
 }
+const ampStart = (p) => (p.pattern === 'calib' ? p.calibStart : p.pattern === 'bands' || p.pattern === 'none' ? 0 : p.amp);
+const ampMax = (p) => (p.pattern === 'calib' ? p.calibStart + Math.max(0, Math.round(p.calibBands) - 1) * p.calibStep : p.pattern === 'none' ? 0 : p.amp);
 
-// pomeraj po Z za tačku na uglu th i osnovnoj visini zb
-function zOffset(p, th, zb, z0, zTop) {
-  if (p.pattern === 'none' || !(p.amp > 0)) return 0;
-  let env = p.rampIn > 0 ? clamp((zb - z0) / p.rampIn, 0, 1) : 1;
-  if (p.rampOut > 0) env = Math.min(env, clamp((zTop - zb) / p.rampOut, 0, 1));
-  const N = Math.max(1, Math.round(p.nWaves)), dz = zb - z0;
-  let phase = N * th, amp = p.amp * env;
-  if (p.pattern === 'twist') phase = N * (th - p.twist * DEG * dz);
-  else if (p.pattern === 'herringbone') {
-    const b = Math.max(1, p.bandH), m = ((dz % (2 * b)) + 2 * b) % (2 * b);
-    phase = N * (th - p.twist * DEG * (b - Math.abs(m - b)));
-  } else if (p.pattern === 'bands') amp *= 0.5 - 0.5 * Math.cos((2 * Math.PI * dz) / Math.max(1, p.bandH));
-  return amp * waveFn(p.wave, phase);
+// Rampa mora biti bar 2x amplituda, inače dolina prvog kruga zaroni u dno.
+function envelope(p, zb, z0, zTop) {
+  const rin = Math.max(p.rampIn, 2 * ampStart(p));
+  let e = rin > 0 ? clamp((zb - z0) / rin, 0, 1) : 1;
+  if (p.rampOut > 0) e = Math.min(e, clamp((zTop - zb) / Math.max(p.rampOut, 2 * ampMax(p)), 0, 1));
+  return e;
+}
+function reliefEnv(p, zb, z0, zTop) {
+  let e = clamp((zb - z0) / Math.max(2, p.rampIn), 0, 1);
+  if (p.rampOut > 0) e = Math.min(e, clamp((zTop - zb) / Math.max(2, p.rampOut), 0, 1));
+  return e;
+}
+function calibAmp(p, dz) {
+  const b = Math.max(1, p.bandH), nb = Math.max(1, Math.round(p.calibBands));
+  const A = (i) => p.calibStart + clamp(i, 0, nb - 1) * p.calibStep;
+  const k = Math.floor(dz / b);
+  return A(k - 1) + (A(k) - A(k - 1)) * smooth((dz - k * b) / 1.5);
+}
+function calibBands(pIn) {
+  const p = withDefaults(pIn);
+  const z0 = p.base === 'own' ? p.bottomH : p.base === 'ring' ? p.firstH : p.z0, out = [];
+  for (let i = 0; i < Math.round(p.calibBands); i++) {
+    const a = p.calibStart + i * p.calibStep;
+    out.push({ i: i + 1, z0: z0 + i * p.bandH, z1: z0 + (i + 1) * p.bandH, amp: a, pp: 2 * a });
+  }
+  return out;
+}
+function noiseComps(p) {
+  const r = rng(p.noiseSeed), det = clamp(Math.round(p.noiseDetail), 1, 6), K = 2 + 2 * det, comps = [];
+  let norm = 0;
+  for (let k = 0; k < K; k++) {
+    const n = (2 + Math.floor(r() * (1 + 2 * det))) * (r() < 0.5 ? -1 : 1);
+    const m = (TAU / Math.max(4, p.noiseScale)) * (0.4 + 1.2 * r()) * (r() < 0.5 ? -1 : 1);
+    const a = 1 / (1 + 0.45 * k);
+    comps.push([n, m, r() * TAU, a]);
+    norm += a;
+  }
+  return { comps, norm: norm * 0.55 };
+}
+function zOffset(p, th, zb, z0, zTop, nc) {
+  if (p.pattern === 'none') return 0;
+  const env = envelope(p, zb, z0, zTop);
+  if (env <= 0) return 0;
+  const N = Math.max(1, Math.round(p.nWaves)), dz = zb - z0, tw = p.twist * DEG;
+  switch (p.pattern) {
+    case 'twist': return p.amp * env * waveFn(p.wave, N * (th - tw * dz));
+    case 'herringbone': {
+      const b = Math.max(1, p.bandH), m = ((dz % (2 * b)) + 2 * b) % (2 * b);
+      return p.amp * env * waveFn(p.wave, N * (th - tw * (b - Math.abs(m - b))));
+    }
+    case 'bands': return p.amp * env * (0.5 - 0.5 * Math.cos((TAU * dz) / Math.max(1, p.bandH))) * waveFn(p.wave, N * th);
+    case 'lattice': return 0.5 * p.amp * env * (waveFn(p.wave, N * (th - tw * dz)) + waveFn(p.wave, N * (th + tw * dz)));
+    case 'noise': {
+      let s = 0;
+      for (const c of nc.comps) s += c[3] * Math.sin(c[0] * th + c[1] * dz + c[2]);
+      return p.amp * env * clamp(s / nc.norm, -1.25, 1.25);
+    }
+    case 'calib': return calibAmp(p, dz) * env * waveFn(p.wave, N * th);
+    default: return p.amp * env * waveFn(p.wave, N * th);
+  }
+}
+
+/* ---------------- oblik zida ---------------- */
+
+function makeShape(p, assets, z0, zTop) {
+  assets = assets || {};
+  const pf = profileFn(p);
+  const zMax = Math.max(p.H, zTop) + 1, NT = 2048, tab = new Float64Array(NT + 1);
+  for (let k = 0; k <= NT; k++) tab[k] = pf((zMax * k) / NT);
+  const R = (z) => { const f = clamp(z / zMax, 0, 1) * NT, k = Math.min(NT - 1, Math.floor(f)); return tab[k] + (tab[k + 1] - tab[k]) * (f - k); };
+  const stl = p.section === 'stl' && assets.stl ? assets.stl : null;
+  const base = stl
+    ? (th, z) => Math.max(2, p.stlScale * stlR(stl, th, (z * stl.H) / p.H) - p.lineW / 2)
+    : (th, z) => R(z) * sectionFactor(p, th, z);
+  const mask = p.text && assets.mask && assets.mask.key === textKey(p) ? assets.mask : null;
+  const tex = p.tex === 'image' && assets.tex ? assets.tex : null;
+  const relief = !!(mask || tex);
+  const ac = p.textAngle * DEG;
+  const rc = (th, z) => {
+    let r = base(th, z);
+    if (!relief) return r;
+    const e = reliefEnv(p, z, z0, zTop);
+    if (e <= 0) return r;
+    if (tex) r += e * p.texDepth * (sampleWrap(tex, (th / TAU) * p.texRepU, 1 - ((z - z0) / Math.max(1, zTop - z0)) * p.texRepV) / 255 - 0.5);
+    if (mask) {
+      let d = th - ac;
+      d = ((((d + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+      const u = (d * r) / mask.wmm + 0.5, v = 0.5 - (z - p.textZ) / mask.hmm;
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) r += e * p.textDepth * (sampleClamp(mask, u, v) / 255);
+    }
+    return r;
+  };
+  return { R, base, rc, relief, stl: !!stl, textActive: !!mask, texActive: !!tex };
 }
 
 /* ---------------- putanja ---------------- */
 
-function generate(pIn) {
+function generate(pIn, assets) {
   const p = withDefaults(pIn);
-  const ring = p.base === 'ring';
-  const h = clamp(p.layer, 0.04, 1);
-  const z0 = ring ? p.firstH : p.z0;
+  const own = p.base === 'own', ring = p.base === 'ring', dw = !!p.doubleWall;
+  const h = clamp(p.layer, 0.04, 1), gap = p.lineW * 0.92, rpl = dw ? 2 : 1;
+  const z0 = own ? p.bottomH : ring ? p.firstH : p.z0;
   const zTop = Math.max(z0 + h, p.H);
+  const S = makeShape(p, assets, z0, zTop);
+  const nc = p.pattern === 'noise' ? noiseComps(p) : null;
   let perMax = 0, rMax = 0;
   for (let k = 0; k <= 32; k++) {
-    const zz = z0 + ((zTop - z0) * k) / 32, R = radiusAt(p, zz);
+    const zz = z0 + ((zTop - z0) * k) / 32;
     let per = 0, px = 0, py = 0;
     for (let j = 0; j <= 720; j++) {
-      const th = (2 * Math.PI * j) / 720, r = R * sectionFactor(p, th, zz);
-      const xx = r * Math.cos(th), yy = r * Math.sin(th);
+      const th = (TAU * j) / 720, r = S.rc(th, zz), xx = r * Math.cos(th), yy = r * Math.sin(th);
       if (j) per += Math.hypot(xx - px, yy - py);
       px = xx; py = yy;
       if (r > rMax) rMax = r;
@@ -251,35 +447,174 @@ function generate(pIn) {
     if (per > perMax) perMax = per;
   }
   const n = clamp(Math.ceil(perMax / p.seg), 64, 4000);
+  const L = n * rpl;
   const loops = (zTop - z0) / h;
-  const sp = Math.floor(loops * n) + 1;
-  const pre = ring ? n : 0;
+  const sp = Math.floor(loops * L) + 1;
+  const pre = ring ? L : 0;
   const N = pre + sp;
   const x = new Float64Array(N), y = new Float64Array(N), z = new Float64Array(N), t = new Float64Array(N);
-  for (let j = 0; j < pre; j++) {
-    const th = (2 * Math.PI * j) / n, r = radiusAt(p, p.firstH) * sectionFactor(p, th, p.firstH);
-    x[j] = p.cx + r * Math.cos(th); y[j] = p.cy + r * Math.sin(th); z[j] = p.firstH; t[j] = p.firstH;
+  const tr = Math.max(4, Math.round(n / 60));
+  const wallOff = (rev) => (dw && rev % 2 === 1 ? -gap : 0);
+  const offAt = (rev, j, prevOff) => { const cur = wallOff(rev); return j < tr ? prevOff + (cur - prevOff) * smooth(j / tr) : cur; };
+  for (let k = 0; k < pre; k++) {
+    const rev = Math.floor(k / n), j = k % n, th = (TAU * j) / n;
+    const r = S.base(th, p.firstH) + offAt(rev, j, rev ? wallOff(rev - 1) : 0);
+    x[k] = p.cx + r * Math.cos(th); y[k] = p.cy + r * Math.sin(th); z[k] = p.firstH; t[k] = p.firstH;
   }
+  let reliefStep = 0;
+  const rr = S.relief ? new Float32Array(N) : null, rel = S.relief ? new Float32Array(N) : null;
   for (let k = 0; k < sp; k++) {
-    const i = pre + k, th = (2 * Math.PI * k) / n, zb = z0 + (h * k) / n;
-    const r = radiusAt(p, zb) * sectionFactor(p, th, zb);
+    const i = pre + k, rev = Math.floor(k / n), j = k % n, th = (TAU * j) / n, zb = z0 + (h * k) / L;
+    const prevOff = rev ? wallOff(rev - 1) : ring ? wallOff(rpl - 1) : wallOff(0);
+    const r = S.rc(th, zb) + offAt(rev, j, prevOff);
     x[i] = p.cx + r * Math.cos(th); y[i] = p.cy + r * Math.sin(th);
-    z[i] = zb + zOffset(p, th, zb, z0, zTop);
-    t[i] = i >= n ? z[i] - z[i - n] : z[i] - z0;
+    z[i] = zb + zOffset(p, th, zb, z0, zTop, nc);
+    t[i] = i >= L ? z[i] - z[i - L] : z[i] - z0;
+    if (rr) {
+      rr[i] = r;
+      rel[i] = r - S.base(th, zb) - offAt(rev, j, prevOff);
+      if (i >= pre + L) { const d = Math.abs(r - rr[i - L]); if (d > reliefStep) reliefStep = d; }
+    }
   }
-  return { p, x, y, z, t, n, pre, z0, zTop, loops, rOut: rMax + p.lineW / 2 };
+  let overhang = 0;
+  for (let a = 0; a < 36; a++) {
+    const th = (TAU * a) / 36;
+    let prev = S.base(th, z0);
+    for (let k = 1; k <= 120; k++) {
+      const za = z0 + ((zTop - z0) * (k - 1)) / 120, zc = z0 + ((zTop - z0) * k) / 120, r2 = S.base(th, zc);
+      const ang = Math.atan2(Math.abs(r2 - prev), zc - za) / DEG;
+      if (ang > overhang) overhang = ang;
+      prev = r2;
+    }
+  }
+  const bottom = own ? buildBottom(p, S) : null;
+  return {
+    p, x, y, z, t, n, L, rpl, pre, z0, zTop, loops, dw, rOut: rMax + p.lineW / 2, overhang, reliefStep, rel, bottom,
+    textActive: S.textActive, texActive: S.texActive, stlActive: S.stl,
+  };
+}
+
+// Sopstveno dno: spoljna kontura, kontura rupe (bajonet) i puna ispuna pod ±45°.
+function holeRadius(p, th) {
+  if (p.hole === 'none') return 0;
+  const base = p.holeD / 2;
+  if (p.hole !== 'bayonet' || p.notches < 1) return base;
+  const per = TAU / Math.round(p.notches), half = (p.notchW * DEG) / 2;
+  let a = ((th % per) + per) % per;
+  if (a > per / 2) a -= per;
+  return Math.abs(a) <= half ? p.notchD / 2 : base;
+}
+function buildBottom(p, S) {
+  const w = p.lineW, nL = Math.max(1, 1 + Math.round((p.bottomH - p.firstH) / p.layer));
+  const hR = nL > 1 ? (p.bottomH - p.firstH) / (nL - 1) : 0;
+  const NB = 720;
+  const X = [], Y = [], Z = [], T = [], K = [], V = [], LS = [], LZ = [], LH = [];
+  const push = (x, y, z, t, k, v) => { X.push(x); Y.push(y); Z.push(z); T.push(t); K.push(k); V.push(v); };
+  let minOuter = Infinity;
+  for (let l = 0; l < nL; l++) {
+    const zl = l === 0 ? p.firstH : p.firstH + l * hR, tl = l === 0 ? p.firstH : hR;
+    LS.push(X.length); LZ.push(zl); LH.push(tl);
+    const vP = Math.min(l === 0 ? p.firstV : Math.min(p.vxy, 60), p.flowMax / (w * tl));
+    const vI = Math.min(l === 0 ? Math.min(2.5 * p.firstV, 80) : Math.min(2 * p.vxy, 150), p.flowMax / (w * tl));
+    const ring = (fr) => { const a = []; for (let j = 0; j <= NB; j++) { const th = (TAU * j) / NB, r = fr(th); a.push([p.cx + r * Math.cos(th), p.cy + r * Math.sin(th)]); } return a; };
+    const outer = ring((th) => { const r = S.base(th, zl); if (r < minOuter) minOuter = r; return r; });
+    push(outer[0][0], outer[0][1], zl, tl, 0, p.travelV);
+    for (let j = 1; j <= NB; j++) push(outer[j][0], outer[j][1], zl, tl, 1, vP);
+    const hasHole = p.hole !== 'none';
+    if (hasHole) {
+      const hp = ring((th) => holeRadius(p, th) + w / 2);
+      push(hp[0][0], hp[0][1], zl, tl, 0, p.travelV);
+      for (let j = 1; j <= NB; j++) push(hp[j][0], hp[j][1], zl, tl, 2, vP);
+    }
+    const polys = [ring((th) => S.base(th, zl) - 0.85 * w)];
+    if (hasHole) polys.push(ring((th) => holeRadius(p, th) + w / 2 + 0.85 * w));
+    const ang = (l % 2 ? -45 : 45) * DEG, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
+    let omin = Infinity, omax = -Infinity;
+    for (const q of polys[0]) { const o = (q[0] - p.cx) * nx + (q[1] - p.cy) * ny; if (o < omin) omin = o; if (o > omax) omax = o; }
+    const segsL = [];
+    for (let o = omin + w / 2; o < omax; o += w) {
+      const ts = [];
+      for (const poly of polys) {
+        for (let j = 0; j < poly.length - 1; j++) {
+          const a = poly[j], b = poly[j + 1];
+          const oa = (a[0] - p.cx) * nx + (a[1] - p.cy) * ny - o, ob = (b[0] - p.cx) * nx + (b[1] - p.cy) * ny - o;
+          if (oa < 0 !== ob < 0) {
+            const f = oa / (oa - ob);
+            ts.push((a[0] + (b[0] - a[0]) * f - p.cx) * ux + (a[1] + (b[1] - a[1]) * f - p.cy) * uy);
+          }
+        }
+      }
+      ts.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < ts.length; k += 2) if (ts[k + 1] - ts[k] > 0.3)
+        segsL.push([p.cx + ts[k] * ux + o * nx, p.cy + ts[k] * uy + o * ny, p.cx + ts[k + 1] * ux + o * nx, p.cy + ts[k + 1] * uy + o * ny]);
+    }
+    // redosled: uvek najbliži sledeći segment (manje praznih hodova, nema skakanja preko rupe)
+    let qx = X[X.length - 1], qy = Y[Y.length - 1];
+    const used = new Uint8Array(segsL.length);
+    for (let c = 0; c < segsL.length; c++) {
+      let best = 0, bd = Infinity, rev = false;
+      for (let k = 0; k < segsL.length; k++) {
+        if (used[k]) continue;
+        const s = segsL[k], d0 = (s[0] - qx) ** 2 + (s[1] - qy) ** 2, d1 = (s[2] - qx) ** 2 + (s[3] - qy) ** 2;
+        if (d0 < bd) { bd = d0; best = k; rev = false; }
+        if (d1 < bd) { bd = d1; best = k; rev = true; }
+      }
+      used[best] = 1;
+      const s = segsL[best], a0 = rev ? 2 : 0, a1 = rev ? 0 : 2;
+      push(s[a0], s[a0 + 1], zl, tl, 0, p.travelV);
+      push(s[a1], s[a1 + 1], zl, tl, 3, vI);
+      qx = s[a1]; qy = s[a1 + 1];
+    }
+  }
+  return {
+    x: Float64Array.from(X), y: Float64Array.from(Y), z: Float64Array.from(Z), t: Float32Array.from(T), kind: Uint8Array.from(K), v: Float32Array.from(V),
+    layerStart: Int32Array.from(LS), layerZ: Float32Array.from(LZ), layerH: Float32Array.from(LH),
+    holeMax: p.hole === 'none' ? 0 : p.hole === 'bayonet' ? Math.max(p.notchD, p.holeD) / 2 : p.holeD / 2, minOuter,
+  };
 }
 
 /* ---------------- analiza ---------------- */
 
+// Planer kao u firmveru: trapezni profil brzine, ubrzanje (i posebno po Z) i jerk po osama.
+function plannerTimes(x, y, z, F, p) {
+  const M = x.length - 1, Tm = new Float32Array(Math.max(0, M));
+  if (M < 1) return { T: Tm, total: 0 };
+  const Ls = new Float64Array(M), Ac = new Float64Array(M), Vn = new Float64Array(M), ux = new Float64Array(M), uy = new Float64Array(M), uz = new Float64Array(M);
+  for (let i = 0; i < M; i++) {
+    const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i], l = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    Ls[i] = l; ux[i] = dx / l; uy[i] = dy / l; uz[i] = dz / l; Vn[i] = F[i] / 60;
+    Ac[i] = Math.abs(uz[i]) > 1e-6 ? Math.min(p.accel, p.accelZ / Math.abs(uz[i])) : p.accel;
+  }
+  const J = new Float64Array(M + 1);
+  for (let i = 1; i < M; i++) {
+    let v = Math.min(Vn[i - 1], Vn[i]);
+    const ax = Math.abs(ux[i] - ux[i - 1]), ay = Math.abs(uy[i] - uy[i - 1]), az = Math.abs(uz[i] - uz[i - 1]);
+    if (ax > 1e-9) v = Math.min(v, p.jerkXY / ax);
+    if (ay > 1e-9) v = Math.min(v, p.jerkXY / ay);
+    if (az > 1e-9) v = Math.min(v, p.jerkZ / az);
+    J[i] = v;
+  }
+  for (let i = M - 1; i >= 0; i--) J[i] = Math.min(J[i], Math.sqrt(J[i + 1] * J[i + 1] + 2 * Ac[i] * Ls[i]));
+  for (let i = 0; i < M; i++) J[i + 1] = Math.min(J[i + 1], Math.sqrt(J[i] * J[i] + 2 * Ac[i] * Ls[i]));
+  let total = 0;
+  for (let i = 0; i < M; i++) {
+    const a = Ac[i], v0 = J[i], v1 = J[i + 1], vm = Math.max(Vn[i], v0, v1), l = Ls[i];
+    const da = (vm * vm - v0 * v0) / (2 * a), dd = (vm * vm - v1 * v1) / (2 * a);
+    let tt;
+    if (da + dd <= l) tt = (vm - v0) / a + (vm - v1) / a + (l - da - dd) / vm;
+    else { const vp = Math.sqrt(Math.max(0, (2 * a * l + v0 * v0 + v1 * v1) / 2)); tt = (vp - v0) / a + (vp - v1) / a; }
+    Tm[i] = tt; total += tt;
+  }
+  return { T: Tm, total };
+}
+
 function analyze(g) {
-  const { p, x, y, z, t, n, pre } = g;
+  const { p, x, y, z, t, pre, L } = g;
   const M = x.length - 1;
   const aFil = Math.PI * (p.filD / 2) ** 2;
   const E = new Float32Array(M), V = new Float32Array(M), F = new Float32Array(M), S = new Float32Array(M), LXY = new Float32Array(M);
-  let time = 0, time0 = 0, len = 0, vol = 0, maxSlope = 0, vzNeed = 0, flowNeed = 0, nCapZ = 0, nCapF = 0;
+  let naive = 0, time0 = 0, len = 0, vol = 0, maxSlope = 0, vzNeed = 0, flowNeed = 0, nCapZ = 0, nCapF = 0;
   let tMin = Infinity, tMax = -Infinity, zMax = -Infinity;
-  const steadyFrom = pre + n;
   for (let i = 0; i < M; i++) {
     const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i];
     const lxy = Math.max(1e-6, Math.hypot(dx, dy)), adz = Math.abs(dz), l3 = Math.hypot(lxy, dz);
@@ -299,50 +634,74 @@ function analyze(g) {
     V[i] = v; LXY[i] = lxy;
     F[i] = ((v * l3) / lxy) * 60;
     E[i] = (p.lineW * ts * lxy) / aFil;
-    time += lxy / v; time0 += lxy / v0; len += lxy; vol += p.lineW * ts * lxy;
-    if (i >= steadyFrom) { if (t[i] < tMin) tMin = t[i]; if (t[i] > tMax) tMax = t[i]; }
+    naive += lxy / v; time0 += lxy / v0; len += lxy; vol += p.lineW * ts * lxy;
+    if (i >= pre + L) { if (t[i] < tMin) tMin = t[i]; if (t[i] > tMax) tMax = t[i]; }
   }
   for (let i = 0; i <= M; i++) if (z[i] > zMax) zMax = z[i];
   if (!isFinite(tMin)) tMin = tMax = p.layer;
-  let overhang = 0;
-  for (let k = 0; k < 200; k++) {
-    const za = g.z0 + ((g.zTop - g.z0) * k) / 200, zb = g.z0 + ((g.zTop - g.z0) * (k + 1)) / 200;
-    const ang = Math.atan2(Math.abs(radiusAt(p, zb) - radiusAt(p, za)), zb - za) / DEG;
-    if (ang > overhang) overhang = ang;
+  const pl = plannerTimes(x, y, z, F, p);
+  let bTime = 0, bVol = 0, bLen = 0, bottomE = null, bottomT = null;
+  if (g.bottom) {
+    const B = g.bottom, nb = B.x.length;
+    bottomE = new Float32Array(nb); bottomT = new Float32Array(nb);
+    for (let i = 1; i < nb; i++) {
+      const lxy = Math.hypot(B.x[i] - B.x[i - 1], B.y[i] - B.y[i - 1]);
+      let tt;
+      if (B.kind[i]) {
+        const vv = p.lineW * B.t[i] * lxy;
+        bVol += vv; bottomE[i] = vv / aFil; bLen += lxy;
+        tt = lxy / B.v[i];
+      } else tt = lxy / p.travelV + (lxy > 2 ? 0.35 : 0) + (B.z[i] !== B.z[i - 1] ? 0.3 : 0);
+      bottomT[i] = tt * 1.12; bTime += tt * 1.12;
+    }
   }
+  const time = pl.total + bTime;
   return {
-    E, V, F, S, LXY, M, time, time0, len, vol, filLen: vol / aFil, mass: (vol / 1000) * p.density,
-    maxSlope, vzNeed, flowNeed, nCapZ, nCapF, tMin, tMax, zMax, overhang,
+    E, V, F, S, LXY, T: pl.T, M, time, wallTime: pl.total, naive, time0: time0 + bTime, len: len + bLen,
+    vol: vol + bVol, filLen: (vol + bVol) / aFil, mass: ((vol + bVol) / 1000) * p.density, bottomE, bottomT, bottomTime: bTime,
+    maxSlope, vzNeed, flowNeed, nCapZ, nCapF, tMin, tMax, zMax: Math.max(zMax, g.bottom ? p.bottomH : 0), overhang: g.overhang,
   };
 }
 
-// Koliko je već odštampan materijal viši od vrha dizne u krugu headR oko nje.
+/* ---------------- glava ---------------- */
+
+// Najveća dozvoljena visina materijala iznad vrha dizne na udaljenosti d od njene ose.
+// Ispod samog vrha (d < 0.6 mm) je zrno koje se upravo istiskuje; konus dizne bez rezerve, blok i ventilator sa rezervom.
+function headAllowed(p, d) {
+  if (d < 0.6) return Infinity;
+  if (d <= p.noseR) return Math.min(p.clearance - p.margin, (d - 0.25) * Math.tan(clamp(p.coneAngle, 5, 85) * DEG));
+  if (d <= p.blockR) return p.clearance - p.margin;
+  return p.ductH - p.margin;
+}
 function headCheck(g, samples) {
-  const { p, x, y, z, n, pre } = g;
+  const { p, x, y, z, n, pre, L } = g;
   const N = x.length;
-  const K = Math.min(24, Math.ceil((2 * Math.max(p.amp, 0)) / p.layer) + 2);
+  const K = Math.min(48, (Math.ceil((2 * Math.max(ampMax(p), 0)) / p.layer) + 2) * g.rpl);
   const R2 = p.headR * p.headR;
-  const start = pre + n;
+  const start = pre + L;
   const step = Math.max(1, Math.floor((N - start) / (samples || 3000)));
-  const allowed = p.clearance - p.margin;
-  let worst = 0, worstI = -1;
+  let worstEx = -Infinity, worstRise = 0, worstI = -1, worstJ = -1, worstD = 0, worstAllowed = 0;
   const flagged = [];
   for (let i = start; i < N; i += step) {
     const jmin = Math.max(0, i - (K + 1) * n), xi = x[i], yi = y[i], zi = z[i];
-    let r = 0;
+    let ex = -Infinity, exJ = -1, exD = 0, exA = 0, rise = 0;
     for (let j = jmin; j < i; j++) {
       const dz = z[j] - zi;
-      if (dz <= r) continue;
-      const dx = x[j] - xi, dy = y[j] - yi;
-      if (dx * dx + dy * dy <= R2) r = dz;
+      if (dz <= 0) continue;
+      const dx = x[j] - xi, dy = y[j] - yi, d2 = dx * dx + dy * dy;
+      if (d2 > R2) continue;
+      const d = Math.sqrt(d2), al = headAllowed(p, d), e = dz - al;
+      if (dz > rise) rise = dz;
+      if (e > ex) { ex = e; exJ = j; exD = d; exA = al; }
     }
-    if (r > worst) { worst = r; worstI = i; }
-    if (r > allowed) flagged.push(i);
+    if (rise > worstRise) worstRise = rise;
+    if (ex > worstEx) { worstEx = ex; worstI = i; worstJ = exJ; worstD = exD; worstAllowed = exA; }
+    if (ex > 0) flagged.push(i);
   }
-  return { worst, worstI, flagged, allowed, step };
+  return { worstEx, worstRise, worstI, worstJ, worstD, worstAllowed, flagged, step, allowed: p.clearance - p.margin, worst: worstRise };
 }
 
-const fmt = (v, d) => (isFinite(v) ? Number(v).toFixed(d) : '–');
+/* ---------------- provere ---------------- */
 
 function checks(g, a, hc, tplState) {
   const p = g.p, out = [];
@@ -351,9 +710,11 @@ function checks(g, a, hc, tplState) {
   const fits = p.cx - r >= p.bedMargin && p.cx + r <= p.bedW - p.bedMargin && p.cy - r >= p.bedMargin && p.cy + r <= p.bedD - p.bedMargin;
   add('bed', fits ? 'ok' : 'err', 'Ploča', `najširi deo Ø${fmt(2 * r, 1)} mm` + (fits ? ', staje' : `, ne staje uz marginu ${p.bedMargin} mm`));
   add('height', a.zMax <= p.maxH ? 'ok' : 'err', 'Visina', `${fmt(a.zMax, 1)} od ${fmt(p.maxH, 0)} mm`);
-  const hl = hc.worst > hc.allowed ? 'err' : p.clearMeasured ? 'ok' : 'warn';
-  add('head', hl, 'Sudar glave', `materijal do ${fmt(hc.worst, 2)} mm iznad vrha dizne u krugu ${fmt(p.headR, 0)} mm, dozvoljeno ${fmt(hc.allowed, 2)} mm` +
-    (p.clearMeasured ? '' : '. Izbočenje dizne nije izmereno.'));
+  if (p.pattern === 'calib') add('calib', 'info', 'Kalibracija', 'Gornje trake namerno prelaze granicu glave. Prati štampu i zaustavi je kad dizna počne da struže, pa upiši poslednju čistu traku.');
+  const hl = hc.worstEx > 0 ? (p.pattern === 'calib' ? 'warn' : 'err') : p.clearMeasured ? 'ok' : 'warn';
+  add('head', hl, 'Sudar glave', hc.worstEx > 0
+    ? `materijal ${fmt(hc.worstAllowed + hc.worstEx, 2)} mm iznad vrha dizne na ${fmt(hc.worstD, 1)} mm od nje; tu je dozvoljeno ${fmt(hc.worstAllowed, 2)} mm sa rezervom, višak ${fmt(hc.worstEx, hc.worstEx < 0.01 ? 3 : 2)} mm`
+    : `najviši materijal u krugu ${fmt(p.headR, 0)} mm je ${fmt(hc.worstRise, 2)} mm iznad vrha dizne, glava ga prelazi` + (p.clearMeasured ? '' : '. Mere glave nisu izmerene.'));
   add('slope', a.maxSlope <= p.slopeMax ? 'ok' : 'warn', 'Nagib putanje', `najviše ${fmt(a.maxSlope, 1)}°, granica ${fmt(p.slopeMax, 0)}°`);
   add('vz', a.nCapZ ? 'info' : 'ok', 'Z brzina', a.nCapZ
     ? `${fmt(p.vxy, 0)} mm/s traži do ${fmt(a.vzNeed, 1)} mm/s po Z, pa se ${fmt((100 * a.nCapZ) / a.M, 0)}% putanje usporava na ${fmt(p.vzMax, 1)}`
@@ -364,70 +725,103 @@ function checks(g, a, hc, tplState) {
   const tLo = Math.max(0.06, 0.45 * p.layer), tHi = 0.8 * p.nozzle;
   add('thick', a.tMin < tLo || a.tMax > tHi ? 'warn' : 'ok', 'Debljina sloja', `${fmt(a.tMin, 3)}–${fmt(a.tMax, 3)} mm, preporuka ${fmt(tLo, 2)}–${fmt(tHi, 2)}`);
   add('ovh', a.overhang <= 45 ? 'ok' : a.overhang <= 60 ? 'warn' : 'err', 'Nagib zida', `najviše ${fmt(a.overhang, 0)}° od vertikale`);
+  if (g.textActive || g.texActive) {
+    const lim = 0.45 * p.lineW;
+    add('relief', g.reliefStep <= lim ? 'ok' : 'warn', 'Reljef', `najveći skok između slojeva ${fmt(g.reliefStep, 2)} mm, granica ${fmt(lim, 2)}` + (g.reliefStep <= lim ? '' : '. Smanji dubinu ili povećaj slova.'));
+  }
+  if (p.text && !g.textActive) add('text', 'info', 'Tekst', 'Pripremam slova…');
+  if (g.bottom) {
+    const B = g.bottom, okHole = !B.holeMax || B.holeMax + 2.5 * p.lineW < B.minOuter;
+    add('bottom', okHole ? 'ok' : 'err', 'Dno', okHole ? `${B.layerStart.length} slojeva do ${fmt(p.bottomH, 2)} mm` + (B.holeMax ? `, rupa do Ø${fmt(2 * B.holeMax, 1)} mm` : '') : 'rupa je preblizu ivici dna');
+  }
+  if (p.section === 'stl' && !g.stlActive) add('stl', 'err', 'STL', 'Učitaj STL fajl za oblik.');
   if (!tplState) add('tpl', 'info', 'Šablon', 'Učitaj isečen .gcode.3mf iz Bambu Studija da bi export bio spreman za štampu.');
   else {
     const t = tplState;
     if (t.errors.length) add('tpl', 'err', 'Šablon', t.errors.join(' '));
     else add('tpl', t.warnings.length ? 'warn' : 'ok', 'Šablon', t.warnings.length ? t.warnings.join(' ') : 'start, dno i kraj prepoznati');
     if (t.footprint != null) add('foot', t.footprint <= p.lineW * 0.6 ? 'ok' : 'err', 'Zid na dnu',
-      `odstupanje od ivice dna ${fmt(t.footprint, 2)} mm` + (t.footprint <= p.lineW * 0.6 ? '' : '. Klikni „Uskladi sa dnom" ili promeni prečnik i presek.'));
+      `odstupanje od ivice dna ${fmt(t.footprint, 2)} mm` + (t.footprint <= p.lineW * 0.6 ? '' : '. Klikni „Uskladi sa dnom" ili promeni oblik.'));
   }
   return out;
 }
 
-/* ---------------- G-code zida ---------------- */
+/* ---------------- G-code ---------------- */
 
 function paramsLine(p) {
-  const keys = ['H', 'dBot', 'dTop', 'bulge', 'section', 'sides', 'round', 'lobes', 'lobeDepth', 'secTwist', 'pattern', 'wave', 'nWaves', 'amp',
-    'twist', 'bandH', 'rampIn', 'rampOut', 'base', 'z0', 'layer', 'lineW', 'vxy', 'cx', 'cy'];
   const o = {};
-  for (const k of keys) o[k] = p[k];
-  return '; talas_params = ' + JSON.stringify(o);
+  for (const k of Object.keys(DEFAULTS)) if (typeof p[k] !== 'object') o[k] = p[k];
+  if (p.profileMode === 'curve') o.profile = p.profile;
+  return '; talas_params = ' + JSON.stringify(o).replace(/\n/g, ' ');
 }
 
-function wallLines(g, a, o) {
+function bodyLines(g, a, o) {
   o = o || {};
   const { p, x, y, z, n, pre } = g;
   const f3 = (v) => v.toFixed(3), f5 = (v) => v.toFixed(5);
-  const L = ['; ===== TALAS: non-planar zid, pocetak =====', paramsLine(p), 'G90', 'M83'];
-  if (o.accel > 0) L.push(`M204 S${Math.round(o.accel)}`);
-  if (!(o.retracted > 0.2)) L.push('G1 E-0.8 F1800');
-  const unretract = o.retracted > 0.2 ? Math.min(o.retracted, 2) : 0.8;
-  const lift = Math.max(o.startZ || 0, z[0]) + 0.6;
-  L.push(`G1 Z${f3(lift)} F600`, `G1 X${f3(x[0])} Y${f3(y[0])} F12000`, `G1 Z${f3(z[0])} F600`, `G1 E${f5(unretract)} F1800`);
-  let elapsed = 0, lastF = -1, layers = 0;
+  const out = ['; ===== TALAS: non-planar zid, pocetak =====', paramsLine(p), 'G90', 'M83'];
+  if (o.accel > 0) out.push(`M204 S${Math.round(o.accel)}`);
+  let layer = o.layerBase || 0, elapsed = 0, curZ = o.startZ || 0;
+  let retracted = o.retracted > 0.2 ? Math.min(o.retracted, 2) : 0;
+  const FT = Math.round(p.travelV * 60);
+  const head = (zl, hl) => {
+    out.push('; CHANGE_LAYER', `; Z_HEIGHT: ${zl.toFixed(2)}`, `; LAYER_HEIGHT: ${hl.toFixed(2)}`);
+    if (o.m73L) out.push(`M73 L${layer + 1}`);
+    if (o.m991) out.push(`M991 S0 P${layer}`);
+    if (o.timeTotal > 0) {
+      const done = (o.timeBefore || 0) + elapsed;
+      out.push(`M73 P${clamp(Math.floor((100 * done) / o.timeTotal), 0, 99)} R${Math.max(0, Math.round((o.timeTotal - done) / 60))}`);
+    }
+    layer++;
+  };
+  const travel = (tx, ty, tz, hop) => {
+    if (retracted < 0.2) { out.push('G1 E-0.8 F1800'); retracted = 0.8; }
+    out.push(`G1 Z${f3(Math.max(curZ, tz) + hop)} F600`, `G1 X${f3(tx)} Y${f3(ty)} F${FT}`, `G1 Z${f3(tz)} F600`, `G1 E${f5(retracted)} F1800`);
+    curZ = tz; retracted = 0;
+  };
+  if (g.bottom) {
+    const B = g.bottom, nb = B.x.length;
+    let li = 0, feat = '';
+    for (let i = 0; i < nb; i++) {
+      if (li < B.layerStart.length && i === B.layerStart[li]) { head(B.layerZ[li], B.layerH[li]); feat = ''; li++; }
+      if (!B.kind[i]) {
+        const d = i ? Math.hypot(B.x[i] - B.x[i - 1], B.y[i] - B.y[i - 1]) : 99, newZ = !i || B.z[i] !== curZ;
+        if (newZ || d > 2) travel(B.x[i], B.y[i], B.z[i], newZ ? 0.6 : 0.4);
+        else out.push(`G1 X${f3(B.x[i])} Y${f3(B.y[i])} F${FT}`);
+        elapsed += a.bottomT[i];
+        continue;
+      }
+      const fe = B.kind[i] === 1 ? 'Outer wall' : B.kind[i] === 2 ? 'Inner wall' : 'Bottom surface';
+      if (fe !== feat) { out.push(`; FEATURE: ${fe}`, `; LINE_WIDTH: ${p.lineW.toFixed(2)}`); feat = fe; }
+      out.push(`G1 X${f3(B.x[i])} Y${f3(B.y[i])} E${f5(a.bottomE[i])} F${Math.round(B.v[i] * 60)}`);
+      elapsed += a.bottomT[i];
+    }
+  }
+  travel(x[0], y[0], z[0], 0.6);
+  let lastF = -1;
   for (let i = 0; i < a.M; i++) {
     if (i % n === 0) {
-      const li = i / n;
       let zl = -Infinity;
       const e = Math.min(x.length, i + n + 1);
       for (let j = i; j < e; j++) if (z[j] > zl) zl = z[j];
-      L.push('; CHANGE_LAYER', `; Z_HEIGHT: ${zl.toFixed(2)}`, `; LAYER_HEIGHT: ${(li < pre / n ? p.firstH : p.layer).toFixed(2)}`);
-      if (o.m73L) L.push(`M73 L${(o.layerBase || 0) + li + 1}`);
-      if (o.m991) L.push(`M991 S0 P${(o.layerBase || 0) + li}`);
-      if (o.timeTotal > 0) {
-        const done = (o.timeBefore || 0) + elapsed;
-        L.push(`M73 P${clamp(Math.floor((100 * done) / o.timeTotal), 0, 99)} R${Math.max(0, Math.round((o.timeTotal - done) / 60))}`);
-      }
-      L.push('; FEATURE: Outer wall', `; LINE_WIDTH: ${(li < pre / n ? Math.max(p.lineW, 0.5) : p.lineW).toFixed(2)}`);
+      head(zl, i < pre ? p.firstH : p.layer);
+      out.push('; FEATURE: Outer wall', `; LINE_WIDTH: ${p.lineW.toFixed(2)}`);
       lastF = -1;
-      layers++;
     }
     const Fi = Math.round(a.F[i] / 10) * 10;
     let s = `G1 X${f3(x[i + 1])} Y${f3(y[i + 1])} Z${f3(z[i + 1])} E${f5(a.E[i])}`;
     if (Fi !== lastF) { s += ` F${Fi}`; lastF = Fi; }
-    L.push(s);
-    elapsed += a.LXY[i] / a.V[i];
+    out.push(s);
+    elapsed += a.T[i];
   }
   const zEnd = Math.min(a.zMax + 1, o.zCap || Infinity);
-  L.push('; ===== TALAS: non-planar zid, kraj =====', 'G1 E-0.8 F1800', `G1 Z${f3(zEnd)} F600`);
-  return { lines: L, layers, zEnd };
+  out.push('; ===== TALAS: non-planar zid, kraj =====', 'G1 E-0.8 F1800', `G1 Z${f3(zEnd)} F600`);
+  return { lines: out, layers: layer - (o.layerBase || 0), zEnd };
 }
 
-function wallOnlyGcode(g, a) {
-  const w = wallLines(g, a, {});
-  return ['; TALAS — SAMO ZID, BEZ START/END G-KODA.', '; NE STAMPATI OVAKO: sluzi za proveru putanje. Za stampu koristi export u .gcode.3mf sa sablonom.']
-    .concat(w.lines).join('\n') + '\n';
+function bodyOnlyGcode(g, a) {
+  return ['; TALAS — SAMO PUTANJA, BEZ START/END G-KODA.', '; NE STAMPATI OVAKO: sluzi za proveru. Za stampu koristi export u .gcode.3mf sa sablonom.']
+    .concat(bodyLines(g, a, {}).lines).join('\n') + '\n';
 }
 
 /* ---------------- šablon (Bambu G-code) ---------------- */
@@ -438,14 +832,12 @@ function parseWords(code) {
   while ((m = re.exec(code))) if (!(m[1] in o)) o[m[1]] = parseFloat(m[2]);
   return o;
 }
-
 const numOf = (cfg, k) => {
   const v = cfg[k];
   if (v == null) return null;
   const f = parseFloat(String(v).split(',')[0]);
   return isFinite(f) ? f : null;
 };
-
 function machineFromConfig(cfg) {
   const o = {};
   const set = (k, v) => { if (v != null && isFinite(v) && v > 0) o[k] = v; };
@@ -457,6 +849,11 @@ function machineFromConfig(cfg) {
   set('flowMax', numOf(cfg, 'filament_max_volumetric_speed'));
   set('vzMax', numOf(cfg, 'machine_max_speed_z'));
   set('maxH', numOf(cfg, 'printable_height'));
+  set('accel', numOf(cfg, 'outer_wall_acceleration') || numOf(cfg, 'default_acceleration'));
+  set('accelZ', numOf(cfg, 'machine_max_acceleration_z'));
+  set('jerkXY', numOf(cfg, 'machine_max_jerk_x'));
+  set('jerkZ', numOf(cfg, 'machine_max_jerk_z'));
+  set('travelV', numOf(cfg, 'travel_speed'));
   const lw = numOf(cfg, 'outer_wall_line_width') || numOf(cfg, 'line_width');
   if (lw && lw > 0.1 && lw < 2) o.lineW = lw;
   if (cfg.printable_area) {
@@ -467,13 +864,11 @@ function machineFromConfig(cfg) {
       o.bedCx = (Math.max(...xs) + Math.min(...xs)) / 2; o.bedCy = (Math.max(...ys) + Math.min(...ys)) / 2;
     }
   }
-  o.accel = numOf(cfg, 'outer_wall_acceleration') || numOf(cfg, 'default_acceleration') || null;
   o.spiral = numOf(cfg, 'spiral_mode');
   o.relE = numOf(cfg, 'use_relative_e_distances');
   return o;
 }
 
-// Jedan prolaz kroz G-code: konfiguracija, slojevi, pozicije, ekstruzija, M73.
 function scanGcode(text) {
   const lines = text.split(/\r?\n/);
   const NL = lines.length;
@@ -511,13 +906,9 @@ function scanGcode(text) {
       else if (/^G380(\s|$)/.test(code)) g380++;
       else if (/^G[0-3](\s|$)/.test(code)) {
         const w = parseWords(code.slice(2));
-        const nx = 'X' in w ? (abs ? w.X : X + w.X) : X;
-        const ny = 'Y' in w ? (abs ? w.Y : Y + w.Y) : Y;
-        const nz = 'Z' in w ? (abs ? w.Z : Z + w.Z) : Z;
-        const de = 'E' in w ? w.E : 0;
-        const arc = code[1] === '2' || code[1] === '3';
-        const xy = nx !== X || ny !== Y || arc;
-        if (de > 0 && xy) {
+        const nx = 'X' in w ? (abs ? w.X : X + w.X) : X, ny = 'Y' in w ? (abs ? w.Y : Y + w.Y) : Y, nz = 'Z' in w ? (abs ? w.Z : Z + w.Z) : Z;
+        const de = 'E' in w ? w.E : 0, arc = code[1] === '2' || code[1] === '3';
+        if (de > 0 && (nx !== X || ny !== Y || arc)) {
           extr[i] = 1; lastExtr = i;
           if (nz > maxExtrZ) maxExtrZ = nz;
           if (spiral < 0 && firstLayer >= 0 && 'Z' in w && Math.abs(nz - Z) > 1e-4) spiral = i;
@@ -530,14 +921,11 @@ function scanGcode(text) {
   return { lines, cfg, hdr, xAt, yAt, zAt, eAt, extr, layers, m73, relE, firstLayer, spiral, lastExtr, maxExtrZ, hasM73L, hasM991, g380 };
 }
 
-// Tačke spoljnog zida jednog sloja (sa interpolacijom lukova), za poravnanje zida sa dnom.
 function layerOutline(sc, from, to) {
-  const pts = [];
+  const pts = [], raw = [];
   let feature = '', anyOuter = false;
-  const raw = [];
   for (let i = from; i < to; i++) {
-    const s = sc.lines[i];
-    const fm = /^;\s*FEATURE:\s*(.*)$/.exec(s);
+    const s = sc.lines[i], fm = /^;\s*FEATURE:\s*(.*)$/.exec(s);
     if (fm) { feature = fm[1].trim().toLowerCase(); continue; }
     if (!sc.extr[i]) continue;
     const outer = feature.indexOf('outer wall') >= 0 || feature.indexOf('external perimeter') >= 0;
@@ -549,46 +937,19 @@ function layerOutline(sc, from, to) {
     const i = r.i, x0 = sc.xAt[i - 1], y0 = sc.yAt[i - 1], x1 = sc.xAt[i], y1 = sc.yAt[i];
     const code = sc.lines[i].split(';')[0].trim().toUpperCase();
     if (code[1] === '2' || code[1] === '3') {
-      const w = parseWords(code.slice(2));
-      const cx = x0 + (w.I || 0), cy = y0 + (w.J || 0), rr = Math.hypot(x0 - cx, y0 - cy);
-      let a0 = Math.atan2(y0 - cy, x0 - cx), a1 = Math.atan2(y1 - cy, x1 - cx);
-      const cw = code[1] === '2';
+      const w = parseWords(code.slice(2)), cx = x0 + (w.I || 0), cy = y0 + (w.J || 0), rr = Math.hypot(x0 - cx, y0 - cy);
+      const a0 = Math.atan2(y0 - cy, x0 - cx), a1 = Math.atan2(y1 - cy, x1 - cx), cw = code[1] === '2';
       let sweep = a1 - a0;
-      if (cw && sweep >= 0) sweep -= 2 * Math.PI;
-      if (!cw && sweep <= 0) sweep += 2 * Math.PI;
+      if (cw && sweep >= 0) sweep -= TAU;
+      if (!cw && sweep <= 0) sweep += TAU;
       const steps = Math.max(2, Math.ceil((Math.abs(sweep) * rr) / 0.5));
-      for (let k = 0; k <= steps; k++) { const a = a0 + (sweep * k) / steps; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+      for (let k = 0; k <= steps; k++) { const an = a0 + (sweep * k) / steps; pts.push([cx + rr * Math.cos(an), cy + rr * Math.sin(an)]); }
     } else {
       const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5));
       for (let k = 0; k <= steps; k++) pts.push([x0 + ((x1 - x0) * k) / steps, y0 + ((y1 - y0) * k) / steps]);
     }
   }
   return pts;
-}
-
-function fitCircle(pts) {
-  if (pts.length < 8) return null;
-  let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
-  for (const [px, py] of pts) { if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
-  const c0x = (bx0 + bx1) / 2, c0y = (by0 + by1) / 2;
-  let rmax = 0;
-  for (const [px, py] of pts) rmax = Math.max(rmax, Math.hypot(px - c0x, py - c0y));
-  const outer = pts.filter(([px, py]) => Math.hypot(px - c0x, py - c0y) >= 0.85 * rmax);
-  // Kåsa: x²+y² + Dx + Ey + F = 0
-  let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, sz = 0, sxz = 0, syz = 0;
-  const m = outer.length;
-  for (const [px0, py0] of outer) {
-    const px = px0 - c0x, py = py0 - c0y, zz = px * px + py * py;
-    sxx += px * px; sxy += px * py; syy += py * py; sx += px; sy += py; sz += zz; sxz += px * zz; syz += py * zz;
-  }
-  const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, m]], b = [-sxz, -syz, -sz];
-  const sol = solve3(A, b);
-  if (!sol) return null;
-  const cx = -sol[0] / 2 + c0x, cy = -sol[1] / 2 + c0y;
-  const r = Math.sqrt(Math.max(0, (sol[0] * sol[0] + sol[1] * sol[1]) / 4 - sol[2]));
-  let rms = 0;
-  for (const [px, py] of outer) rms += (Math.hypot(px - cx, py - cy) - r) ** 2;
-  return { cx, cy, r, rms: Math.sqrt(rms / m), outer };
 }
 
 function solve3(A, b) {
@@ -602,8 +963,30 @@ function solve3(A, b) {
   }
   return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
 }
+function fitCircle(pts) {
+  if (pts.length < 8) return null;
+  let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+  for (const [px, py] of pts) { if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
+  const c0x = (bx0 + bx1) / 2, c0y = (by0 + by1) / 2;
+  let rmax = 0;
+  for (const [px, py] of pts) rmax = Math.max(rmax, Math.hypot(px - c0x, py - c0y));
+  const outer = pts.filter(([px, py]) => Math.hypot(px - c0x, py - c0y) >= 0.85 * rmax);
+  let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, sz = 0, sxz = 0, syz = 0;
+  const m = outer.length;
+  for (const [px0, py0] of outer) {
+    const px = px0 - c0x, py = py0 - c0y, zz = px * px + py * py;
+    sxx += px * px; sxy += px * py; syy += py * py; sx += px; sy += py; sz += zz; sxz += px * zz; syz += py * zz;
+  }
+  const sol = solve3([[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, m]], [-sxz, -syz, -sz]);
+  if (!sol) return null;
+  const cx = -sol[0] / 2 + c0x, cy = -sol[1] / 2 + c0y;
+  const r = Math.sqrt(Math.max(0, (sol[0] * sol[0] + sol[1] * sol[1]) / 4 - sol[2]));
+  let rms = 0;
+  for (const [px, py] of outer) rms += (Math.hypot(px - cx, py - cy) - r) ** 2;
+  return { cx, cy, r, rms: Math.sqrt(rms / m), outer };
+}
 
-// Analiza šablona za izabrani način dna: gde se seče, šta ostaje, kako se pomera kraj.
+// mode: 'bottom' (dno iz šablona) ili 'ring' (samo start i kraj; važi i za sopstveno dno)
 function planTemplate(sc, mode) {
   const errors = [], warnings = [], notes = [];
   const mc = machineFromConfig(sc.cfg);
@@ -613,24 +996,19 @@ function planTemplate(sc, mode) {
   if (sc.g380) notes.push(`G380 komandi: ${sc.g380} (ne diram ih).`);
   let cutStart = -1, z0 = 0, kind = mode;
   if (!errors.length) {
-    if (mode === 'ring') {
-      cutStart = sc.firstLayer;
-      z0 = 0;
-    } else if (sc.spiral >= 0) {
+    if (mode === 'ring') { cutStart = sc.firstLayer; z0 = 0; }
+    else if (sc.spiral >= 0) {
       cutStart = sc.firstLayer;
       for (const li of sc.layers) if (li <= sc.spiral) cutStart = li;
       for (let i = 0; i < cutStart; i++) if (sc.extr[i] && sc.zAt[i] > z0) z0 = sc.zAt[i];
-      if (z0 <= 0) errors.push('Spirala počinje odmah: šablon nema dno. Izaberi „Bez dna".');
+      if (z0 <= 0) errors.push('Spirala počinje odmah: šablon nema dno. Izaberi „Sopstveno" ili „Bez dna".');
     } else {
-      cutStart = sc.lastExtr + 1;
-      z0 = sc.maxExtrZ;
-      kind = 'stack';
+      cutStart = sc.lastExtr + 1; z0 = sc.maxExtrZ; kind = 'stack';
       warnings.push('Šablon nije u spiral vase modu: zid počinje iznad celog predmeta.');
     }
   }
   const cutEnd = sc.lastExtr + 1;
   if (cutStart > cutEnd) errors.push('Neočekivan raspored šablona (početak posle kraja).');
-  // stanje filamenta i položaj na mestu sečenja
   let retracted = 0, zAtCut = 0, keptE = 0, layersKept = 0;
   if (cutStart > 0) {
     zAtCut = sc.zAt[cutStart - 1];
@@ -639,13 +1017,11 @@ function planTemplate(sc, mode) {
     for (let i = 0; i < cutStart; i++) if (sc.eAt[i] > 0) keptE += sc.eAt[i];
     for (const li of sc.layers) if (li < cutStart) layersKept++;
   }
-  // obris dna (poslednji sloj pre sečenja)
   let outline = null;
   if (!errors.length && kind !== 'ring' && cutStart > 0) {
     let from = 0;
     for (const li of sc.layers) if (li < cutStart) from = li;
-    const pts = layerOutline(sc, from, cutStart);
-    const fit = fitCircle(pts);
+    const fit = fitCircle(layerOutline(sc, from, cutStart));
     if (fit) outline = { pts: fit.outer, cx: fit.cx, cy: fit.cy, r: fit.r, rms: fit.rms, circular: fit.rms < 0.25 };
     else warnings.push('Ne mogu da nađem ivicu dna.');
   }
@@ -654,9 +1030,8 @@ function planTemplate(sc, mode) {
   return { errors, warnings, notes, mc, cutStart, cutEnd, z0: r3(z0), kind, retracted: r3(retracted), zAtCut: r3(zAtCut), keptE, layersKept, outline };
 }
 
-// Radijalno poređenje prvog kruga zida sa ivicom dna iz šablona.
 function footprint(g, plan) {
-  if (!plan || !plan.outline || g.p.base === 'ring') return null;
+  if (!plan || !plan.outline || g.p.base !== 'bottom') return null;
   const { pts, cx, cy } = plan.outline;
   const bins = new Float64Array(360).fill(-1);
   const binOf = (px, py) => Math.floor(((((Math.atan2(py - cy, px - cx) / DEG) % 360) + 360) % 360)) % 360;
@@ -673,74 +1048,237 @@ function footprint(g, plan) {
   return worst;
 }
 
-// Prečnik dole koji daje traženi poluprečnik centralne linije na visini z0.
-function matchBottom(p, fitR, z0) {
-  const u = clamp(z0 / p.H, 0, 1);
-  const d = (2 * (fitR - (p.dTop / 2) * u - p.bulge * Math.sin(Math.PI * u) + p.lineW / 2)) / (1 - u);
-  return Math.round(d * 100) / 100;
+// Vraća izmene parametara tako da centralna linija zida na visini z0 ima poluprečnik fitR.
+function matchBottom(pIn, fitR, z0, assets) {
+  const q = withDefaults(pIn);
+  if (q.section === 'stl' && assets && assets.stl) {
+    let m = 0;
+    for (let j = 0; j < 72; j++) m += stlR(assets.stl, (TAU * j) / 72, (z0 * assets.stl.H) / q.H);
+    return { stlScale: Math.round(((fitR + q.lineW / 2) / (m / 72)) * 10000) / 10000 };
+  }
+  if (q.profileMode === 'curve') {
+    const pr = cleanProfile(q.profile).map((r) => r.slice());
+    for (let it = 0; it < 5; it++) { const r = profileFn(Object.assign({}, q, { profile: pr }))(z0); pr[0][1] += 2 * (fitR - r); }
+    pr[0][1] = Math.round(pr[0][1] * 100) / 100;
+    return { profile: pr };
+  }
+  const u = clamp(z0 / q.H, 0, 1);
+  return { dBot: Math.round(((2 * (fitR - (q.dTop / 2) * u - q.bulge * Math.sin(Math.PI * u) + q.lineW / 2)) / (1 - u)) * 100) / 100 };
 }
 
-// Spajanje: start + dno iz šablona, naš zid, kraj šablona sa pomerenim Z.
 function assemble(sc, plan, g, a) {
   const lines = sc.lines, p = g.p;
   const zCap = plan.mc.maxH || p.maxH;
-  const tm = sc.m73;
-  const Rfirst = tm.length ? tm[0].R : null;
+  const tm = sc.m73, Rfirst = tm.length ? tm[0].R : null;
   let Rcut = null, Rend = null;
   for (const m of tm) { if (m.i < plan.cutStart) Rcut = m.R; if (m.i >= plan.cutEnd && Rend == null) Rend = m.R; }
   if (Rend == null) Rend = 0;
-  const wallMin = a.time / 60;
-  const timed = Rfirst != null && Rcut != null;
+  const wallMin = a.time / 60, timed = Rfirst != null && Rcut != null;
   const elapsedCut = timed ? Math.max(0, Rfirst - Rcut) : 0;
   const total = timed ? elapsedCut + wallMin + Rend : null;
   const m73 = (el) => `M73 P${clamp(Math.floor((100 * el) / total), 0, 100)} R${Math.max(0, Math.round(total - el))}`;
-  const wall = wallLines(g, a, {
+  const body = bodyLines(g, a, {
     layerBase: plan.layersKept, m73L: sc.hasM73L, m991: sc.hasM991, timeBefore: elapsedCut * 60,
-    timeTotal: total ? total * 60 : 0, accel: plan.mc.accel, retracted: plan.retracted, startZ: plan.zAtCut, zCap,
+    timeTotal: total ? total * 60 : 0, accel: plan.mc.accel || p.accel, retracted: plan.retracted, startZ: plan.zAtCut, zCap,
   });
   const out = [];
   for (let i = 0; i < plan.cutStart; i++) {
     let s = lines[i];
     if (timed && /^M73\s+P\d+\s+R\d+/.test(s)) s = m73(Rfirst - parseWords(s.split(';')[0].slice(3)).R);
     else if (s.startsWith('; max_z_height:')) s = `; max_z_height: ${a.zMax.toFixed(2)}`;
-    else if (s.startsWith('; total layer number:')) s = `; total layer number: ${plan.layersKept + wall.layers}`;
+    else if (s.startsWith('; total layer number:')) s = `; total layer number: ${plan.layersKept + body.layers}`;
     out.push(s);
   }
-  for (const s of wall.lines) out.push(s);
-  const delta = a.zMax - sc.maxExtrZ;
-  const floor = Math.min(wall.zEnd, zCap);
-  let absPos = true, shifted = 0, floored = 0, skipped = 0, head = true;
+  for (const s of body.lines) out.push(s);
+  const delta = a.zMax - sc.maxExtrZ, floor = Math.min(body.zEnd, zCap);
+  let absPos = true, shifted = 0, floored = 0, skipped = 0, headPart = true;
   const examples = [];
   for (let i = plan.cutEnd; i < lines.length; i++) {
     let s = lines[i];
-    // zatvaranje objekta iz poslednjeg sloja šablona nema svoj M624 (izbačen je sa spiralom)
-    if (head && (/^;\s*stop printing object/i.test(s) || /^M625(\s|;|$)/.test(s.trim()))) { skipped++; continue; }
-    if (head && s.trim() && !s.startsWith(';')) head = false;
-    const sc2 = s.indexOf(';');
-    let code = sc2 >= 0 ? s.slice(0, sc2) : s;
-    const comment = sc2 >= 0 ? s.slice(sc2) : '';
-    const cu = code.trim().toUpperCase();
+    if (headPart && (/^;\s*stop printing object/i.test(s) || /^M625(\s|;|$)/.test(s.trim()))) { skipped++; continue; }
+    if (headPart && s.trim() && !s.startsWith(';')) headPart = false;
+    const k = s.indexOf(';');
+    let code = k >= 0 ? s.slice(0, k) : s;
+    const comment = k >= 0 ? s.slice(k) : '', cu = code.trim().toUpperCase();
     if (/^G90(\s|$)/.test(cu)) absPos = true;
     else if (/^G91(\s|$)/.test(cu)) absPos = false;
     else if (absPos && /^G[01](\s|$)/.test(cu) && /Z\s*-?\d*\.?\d+/i.test(code)) {
       code = code.replace(/([Zz])\s*(-?\d*\.?\d+)/, (m0, zc, v) => {
-        const z0v = parseFloat(v);
-        let z1 = Math.min(z0v + delta, zCap);
+        const zv = parseFloat(v);
+        let z1 = Math.min(zv + delta, zCap);
         if (z1 < floor) { z1 = floor; floored++; }
         shifted++;
-        if (examples.length < 4) examples.push([z0v, z1]);
+        if (examples.length < 4) examples.push([zv, z1]);
         return zc + z1.toFixed(3);
       });
       s = code + comment;
-    } else if (timed && /^M73\s+P\d+\s+R\d+/.test(cu)) {
-      s = m73(elapsedCut + wallMin + (Rend - parseWords(cu.slice(3)).R));
-    }
+    } else if (timed && /^M73\s+P\d+\s+R\d+/.test(cu)) s = m73(elapsedCut + wallMin + (Rend - parseWords(cu.slice(3)).R));
     out.push(s);
   }
   return {
     text: out.join('\n') + '\n',
-    info: { delta, shifted, floored, skipped, examples, totalMin: total, wallMin, elapsedCut, Rend, layers: plan.layersKept + wall.layers, zEnd: wall.zEnd },
+    info: { delta, shifted, floored, skipped, examples, totalMin: total, wallMin, elapsedCut, Rend, layers: plan.layersKept + body.layers, zEnd: body.zEnd },
   };
+}
+
+/* ---------------- simulacija celog G-koda ---------------- */
+
+// Pretvara gotov G-code u segmente za pregled i obeležava prazne hodove niže od već odštampanog.
+function simulateGcode(text, o) {
+  o = o || {};
+  const maxH = o.maxH || Infinity;
+  let cap = 1 << 17, pos = new Float32Array(cap * 6), kind = new Uint8Array(cap), sec = new Uint8Array(cap), flag = new Uint8Array(cap), lineNo = new Int32Array(cap), n = 0;
+  const grow = () => {
+    cap *= 2;
+    const np = new Float32Array(cap * 6); np.set(pos); pos = np;
+    const nk = new Uint8Array(cap); nk.set(kind); kind = nk;
+    const ns = new Uint8Array(cap); ns.set(sec); sec = ns;
+    const nf = new Uint8Array(cap); nf.set(flag); flag = nf;
+    const nl = new Int32Array(cap); nl.set(lineNo); lineNo = nl;
+  };
+  let abs = true, X = 0, Y = 0, Z = 0, section = 0;
+  const st = { extr: 0, travel: 0, flagged: 0, high: 0, examples: [], maxZ: 0, finalZ: 0, lines: 0, eTotal: 0 };
+  // mapa visine odštampanog materijala, ćelije 1 mm (od -20 do 320 mm)
+  const G0 = -20, GW = 340, hmap = new Float32Array(GW * GW);
+  const cellOf = (x, y) => { const i = Math.floor(x - G0), j = Math.floor(y - G0); return i < 0 || j < 0 || i >= GW || j >= GW ? -1 : j * GW + i; };
+  const walk = (x0, y0, z0, x1, y1, z1, fn) => {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5));
+    for (let q = 0; q <= steps; q++) { const f = q / steps, c = cellOf(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f); if (c >= 0 && fn(c, z0 + (z1 - z0) * f)) return true; }
+    return false;
+  };
+  const seg = (x0, y0, z0, x1, y1, z1, k, li) => {
+    if (n >= cap) grow();
+    const b = n * 6;
+    pos[b] = x0; pos[b + 1] = y0; pos[b + 2] = z0; pos[b + 3] = x1; pos[b + 4] = y1; pos[b + 5] = z1;
+    kind[n] = k; sec[n] = section; lineNo[n] = li;
+    let f = 0, under = 0;
+    if (k === 2 && section >= 1 && walk(x0, y0, z0, x1, y1, z1, (c, zz) => { if (hmap[c] > zz + 0.05) { under = hmap[c]; return true; } return false; })) f = 1;
+    if (Math.max(z0, z1) > maxH + 1e-6) { f = 1; st.high++; }
+    if (f) { st.flagged++; if (st.examples.length < 6) st.examples.push({ line: li, z: Math.min(z0, z1), zPrinted: under }); }
+    if (k === 1) walk(x0, y0, z0, x1, y1, z1, (c, zz) => { if (zz > hmap[c]) hmap[c] = zz; return false; });
+    flag[n] = f;
+    n++;
+  };
+  let i0 = 0, li = 0;
+  const len = text.length;
+  while (i0 < len) {
+    let i1 = text.indexOf('\n', i0);
+    if (i1 < 0) i1 = len;
+    const s = text.slice(i0, i1);
+    i0 = i1 + 1; li++;
+    if (s.charCodeAt(0) === 59) { if (s.indexOf('TALAS:') >= 0) section = s.indexOf('pocetak') >= 0 ? 1 : 2; continue; }
+    const k = s.indexOf(';'), code = (k >= 0 ? s.slice(0, k) : s).trim().toUpperCase();
+    if (!code) continue;
+    if (/^G90(\s|$)/.test(code)) { abs = true; continue; }
+    if (/^G91(\s|$)/.test(code)) { abs = false; continue; }
+    if (!/^G[0-3](\s|$)/.test(code)) continue;
+    const w = parseWords(code.slice(2));
+    const nx = 'X' in w ? (abs ? w.X : X + w.X) : X, ny = 'Y' in w ? (abs ? w.Y : Y + w.Y) : Y, nz = 'Z' in w ? (abs ? w.Z : Z + w.Z) : Z;
+    const e = 'E' in w ? w.E : 0, arc = code[1] === '2' || code[1] === '3', moved = nx !== X || ny !== Y || nz !== Z || arc;
+    if (moved) {
+      const ext = e > 0 && (nx !== X || ny !== Y || arc), kk = ext ? 1 : 2;
+      if (arc) {
+        const cx = X + (w.I || 0), cy = Y + (w.J || 0), rr = Math.hypot(X - cx, Y - cy);
+        const a0 = Math.atan2(Y - cy, X - cx), a1 = Math.atan2(ny - cy, nx - cx), cw = code[1] === '2';
+        let sw = a1 - a0;
+        if (cw && sw >= 0) sw -= TAU;
+        if (!cw && sw <= 0) sw += TAU;
+        const steps = Math.max(2, Math.ceil((Math.abs(sw) * rr) / 2));
+        let px = X, py = Y, pz = Z;
+        for (let q = 1; q <= steps; q++) {
+          const an = a0 + (sw * q) / steps, qx = cx + rr * Math.cos(an), qy = cy + rr * Math.sin(an), qz = Z + ((nz - Z) * q) / steps;
+          seg(px, py, pz, qx, qy, qz, kk, li); px = qx; py = qy; pz = qz;
+        }
+      } else seg(X, Y, Z, nx, ny, nz, kk, li);
+      if (ext) st.extr++;
+      else st.travel++;
+    }
+    if (e > 0) st.eTotal += e;
+    X = nx; Y = ny; Z = nz;
+    if (Z > st.maxZ) st.maxZ = Z;
+  }
+  st.finalZ = Z; st.lines = li;
+  return { pos: pos.slice(0, n * 6), kind: kind.slice(0, n), sec: sec.slice(0, n), flag: flag.slice(0, n), line: lineNo.slice(0, n), n, stats: st };
+}
+
+/* ---------------- STL ---------------- */
+
+function parseSTL(buf) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (u8.length >= 84) {
+    const n = dv.getUint32(80, true);
+    if (84 + 50 * n === u8.length && n > 0) {
+      const tris = new Float32Array(n * 9);
+      for (let i = 0; i < n; i++) { const o = 84 + 50 * i + 12; for (let k = 0; k < 9; k++) tris[i * 9 + k] = dv.getFloat32(o + 4 * k, true); }
+      return tris;
+    }
+  }
+  const txt = new TextDecoder().decode(u8), re = /vertex\s+([-+\deE.]+)\s+([-+\deE.]+)\s+([-+\deE.]+)/g, v = [];
+  let m;
+  while ((m = re.exec(txt))) v.push(+m[1], +m[2], +m[3]);
+  if (v.length < 9) throw new Error('STL nije prepoznat.');
+  return new Float32Array(v.slice(0, Math.floor(v.length / 9) * 9));
+}
+
+// Spoljni poluprečnik modela u funkciji ugla i visine (tabela nz × nb), oko ose kroz centar.
+function stlRadialGrid(tris) {
+  const T = tris.length / 9;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < tris.length; i += 3) {
+    const x = tris[i], y = tris[i + 1], z = tris[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const H = z1 - z0;
+  if (!(H > 1)) throw new Error('STL je prenizak ili prazan.');
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, nb = 720, nz = clamp(Math.ceil(H / 0.5) + 1, 40, 700);
+  const lo = z0 + Math.min(0.05, H * 0.001), hi = z1 - Math.min(0.05, H * 0.001), dzL = (hi - lo) / (nz - 1);
+  const grid = new Float32Array(nz * nb).fill(-1);
+  const put = (l, x, y) => {
+    const r = Math.hypot(x, y);
+    const b = Math.floor((((Math.atan2(y, x) + TAU) % TAU) / TAU) * nb) % nb, k = l * nb + b;
+    if (r > grid[k]) grid[k] = r;
+  };
+  const P = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let t = 0; t < T; t++) {
+    const o = t * 9;
+    for (let v = 0; v < 3; v++) { P[v][0] = tris[o + v * 3] - cx; P[v][1] = tris[o + v * 3 + 1] - cy; P[v][2] = tris[o + v * 3 + 2]; }
+    const zlo = Math.min(P[0][2], P[1][2], P[2][2]), zhi = Math.max(P[0][2], P[1][2], P[2][2]);
+    const la = Math.max(0, Math.ceil((zlo - lo) / dzL)), lb = Math.min(nz - 1, Math.floor((zhi - lo) / dzL));
+    for (let l = la; l <= lb; l++) {
+      const zl = lo + l * dzL, q = [];
+      for (let e = 0; e < 3; e++) {
+        const a = P[e], b = P[(e + 1) % 3];
+        if ((a[2] - zl) * (b[2] - zl) < 0 || (a[2] === zl && b[2] !== zl)) {
+          const f = (zl - a[2]) / (b[2] - a[2] || 1e-12);
+          q.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        }
+      }
+      if (q.length < 2) { for (const pp of q) put(l, pp[0], pp[1]); continue; }
+      const [p0, p1] = q, steps = Math.max(1, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.4));
+      for (let s = 0; s <= steps; s++) put(l, p0[0] + ((p1[0] - p0[0]) * s) / steps, p0[1] + ((p1[1] - p0[1]) * s) / steps);
+    }
+  }
+  for (let l = 0; l < nz; l++) {
+    const row = l * nb;
+    let any = false;
+    for (let b = 0; b < nb; b++) if (grid[row + b] >= 0) { any = true; break; }
+    if (!any) continue;
+    for (let pass = 0; pass < 2; pass++)
+      for (let b = 0; b < nb; b++) if (grid[row + b] < 0) {
+        let dl = 1;
+        while (dl < nb / 2 && grid[row + ((b - dl + nb) % nb)] < 0 && grid[row + ((b + dl) % nb)] < 0) dl++;
+        grid[row + b] = Math.max(grid[row + ((b - dl + nb) % nb)], grid[row + ((b + dl) % nb)]);
+      }
+  }
+  for (let l = 0; l < nz; l++) if (grid[l * nb] < 0) {
+    let d = 1, src = -1;
+    while (src < 0 && d < nz) { if (l - d >= 0 && grid[(l - d) * nb] >= 0) src = l - d; else if (l + d < nz && grid[(l + d) * nb] >= 0) src = l + d; d++; }
+    if (src >= 0) grid.copyWithin(l * nb, src * nb, src * nb + nb);
+  }
+  let rmax = 0, rmin = Infinity;
+  for (let i = 0; i < grid.length; i++) { if (grid[i] > rmax) rmax = grid[i]; if (grid[i] >= 0 && grid[i] < rmin) rmin = grid[i]; }
+  return { grid, nz, nb, H, cx, cy, zmin: z0, rmax, rmin, tris: T, sizeX: x1 - x0, sizeY: y1 - y0 };
 }
 
 /* ---------------- ZIP / MD5 / CRC32 ---------------- */
@@ -811,8 +1349,7 @@ function readZip(u8) {
     const flags = dv.getUint16(o + 8, true), method = dv.getUint16(o + 10, true), time = dv.getUint16(o + 12, true), date = dv.getUint16(o + 14, true);
     const crc = dv.getUint32(o + 16, true);
     let csize = dv.getUint32(o + 20, true), usize = dv.getUint32(o + 24, true);
-    const nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true);
-    const ext = dv.getUint32(o + 38, true);
+    const nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), ext = dv.getUint32(o + 38, true);
     let loff = dv.getUint32(o + 42, true);
     const name = utf8d(u8.subarray(o + 46, o + 46 + nl));
     let xp = o + 46 + nl;
@@ -836,13 +1373,11 @@ function readZip(u8) {
 }
 
 function writeZip(entries) {
-  const enc = new TextEncoder();
-  const names = entries.map((e) => enc.encode(e.name));
+  const enc = new TextEncoder(), names = entries.map((e) => enc.encode(e.name));
   let size = 22;
   entries.forEach((e, k) => { size += 76 + 2 * names[k].length + e.raw.length; });
-  const out = new Uint8Array(size), dv = new DataView(out.buffer);
+  const out = new Uint8Array(size), dv = new DataView(out.buffer), offs = [];
   let o = 0;
-  const offs = [];
   entries.forEach((e, k) => {
     offs.push(o);
     dv.setUint32(o, 0x04034b50, true); dv.setUint16(o + 4, 20, true); dv.setUint16(o + 6, e.flags & 0x0800, true); dv.setUint16(o + 8, e.method, true);
@@ -869,12 +1404,12 @@ function writeZip(entries) {
 function dosTime(d) {
   return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
 }
-
-// ZIP sa jednim nekompresovanim fajlom (za preuzimanje gde .3mf/.gcode nisu dozvoljeni)
-function zipOne(name, bytes) {
+// ZIP od već gotovih fajlova (bez dodatne kompresije)
+function zipMany(files) {
   const t = dosTime(new Date());
-  return writeZip([{ name, flags: 0x0800, method: 0, time: t.time, date: t.date, crc: crc32(bytes), usize: bytes.length, raw: bytes }]);
+  return writeZip(files.map((f) => ({ name: f.name, flags: 0x0800, method: 0, time: t.time, date: t.date, crc: crc32(f.bytes), usize: f.bytes.length, raw: f.bytes })));
 }
+const zipOne = (name, bytes) => zipMany([{ name, bytes }]);
 
 async function entryData(e) {
   if (e.method === 0) return e.raw;
@@ -907,28 +1442,26 @@ function updateSliceInfo(xml, v) {
 
 async function build3mf(tf, gcodeText, ex) {
   ex = ex || {};
-  const enc = new TextEncoder();
-  const gbytes = enc.encode(gcodeText);
-  const sum = md5(gbytes);
+  const enc = new TextEncoder(), gbytes = enc.encode(gcodeText), sum = md5(gbytes);
   const repl = new Map([[tf.gcodeName, gbytes]]);
   if (tf.hasMd5) repl.set(tf.gcodeName + '.md5', enc.encode(tf.md5Upper ? sum.toUpperCase() : sum));
   if (ex.sliceInfo) repl.set('Metadata/slice_info.config', enc.encode(ex.sliceInfo));
   if (ex.thumb) { const tn = tf.gcodeName.replace(/\.gcode$/, '.png'); if (tf.entries.some((e) => e.name === tn)) repl.set(tn, ex.thumb); }
-  const now = dosTime(new Date());
-  const out = [];
+  const now = dosTime(new Date()), out = [];
   for (const e of tf.entries) {
     if (!repl.has(e.name)) { out.push(e); continue; }
-    const data = repl.get(e.name);
-    const comp = await codec.deflateRaw(data);
+    const data = repl.get(e.name), comp = await codec.deflateRaw(data);
     out.push({ name: e.name, flags: e.flags & 0x0800, method: 8, time: now.time, date: now.date, crc: crc32(data), usize: data.length, ext: e.ext, raw: comp });
   }
   return { bytes: writeZip(out), md5: sum };
 }
 
 const API = {
-  DEFAULTS, withDefaults, radiusAt, sectionFactor, waveFn, zOffset, generate, analyze, headCheck, checks,
-  wallLines, wallOnlyGcode, parseWords, machineFromConfig, scanGcode, planTemplate, footprint, matchBottom, assemble,
-  crc32, md5, readZip, writeZip, zipOne, openTemplate, updateSliceInfo, build3mf, setCodec, entryData, fmt,
+  DEFAULTS, withDefaults, radiusAt, monotone, cleanProfile, profileFn, sectionFactor, waveFn, zOffset, envelope, calibBands, noiseComps,
+  makeShape, generate, holeRadius, analyze, plannerTimes, headAllowed, headCheck, checks, textKey,
+  bodyLines, bodyOnlyGcode, wallOnlyGcode: bodyOnlyGcode, parseWords, machineFromConfig, scanGcode, planTemplate, footprint, matchBottom, assemble,
+  simulateGcode, parseSTL, stlRadialGrid, stlR, crc32, md5, readZip, writeZip, zipOne, zipMany, openTemplate, updateSliceInfo, build3mf,
+  setCodec, entryData, fmt,
 };
 root.NP = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -937,6 +1470,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API;
 </script>
 <script>
 {
+/* UI: stanje, preseti, kontrole, undo */
 const NP = window.NP;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -944,97 +1478,170 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bez pamćenja */ } },
 };
-const LS_P = 'talas.params.v1', LS_U = 'talas.presets.v1';
+const LS_P = 'talas.params.v2', LS_U = 'talas.presets.v1';
 const fmt = NP.fmt;
+const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV',
+  'clearance', 'clearMeasured', 'margin', 'noseR', 'coneAngle', 'blockR', 'ductH', 'headR', 'slopeMax'];
 
 const PRESETS = [
-  { name: 'Abažur – talasi', p: { H: 160, dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, rampIn: 8, rampOut: 0, base: 'bottom' } },
-  { name: 'Vaza – twist', p: { H: 180, dBot: 90, dTop: 110, bulge: 18, section: 'circle', pattern: 'twist', wave: 'sine', nWaves: 12, amp: 0.9, twist: 0.6, rampIn: 8, rampOut: 6, base: 'bottom' } },
-  { name: 'Riblja kost', p: { H: 140, dBot: 120, dTop: 120, bulge: 6, section: 'circle', pattern: 'herringbone', wave: 'triangle', nWaves: 16, amp: 0.7, twist: 0.8, bandH: 20, rampIn: 8, rampOut: 0, base: 'bottom' } },
-  { name: 'Cvet sa trakama', p: { H: 150, dBot: 110, dTop: 130, bulge: 10, section: 'flower', lobes: 9, lobeDepth: 0.07, secTwist: 0.25, pattern: 'bands', wave: 'sine', nWaves: 27, amp: 0.7, bandH: 30, rampIn: 8, rampOut: 0, base: 'bottom' } },
-  { name: 'Test prsten 30 mm', p: { H: 30, dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 12, amp: 0.5, rampIn: 4, rampOut: 0, base: 'ring' } },
+  { name: 'Abažur – talasi', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, rampIn: 8, base: 'bottom' } },
+  { name: 'Abažur – kupola sa bajonetom', p: { H: 150, profileMode: 'curve', profile: [[0, 150], [0.35, 170], [0.75, 152], [1, 112]], section: 'circle', pattern: 'waves', nWaves: 20, amp: 0.7, rampIn: 8, base: 'own', hole: 'bayonet' } },
+  { name: 'Vaza – twist', p: { H: 180, profileMode: 'simple', dBot: 90, dTop: 110, bulge: 18, section: 'circle', pattern: 'twist', nWaves: 12, amp: 0.9, twist: 0.6, rampIn: 8, rampOut: 6, base: 'own', hole: 'none' } },
+  { name: 'Riblja kost', p: { H: 140, profileMode: 'simple', dBot: 120, dTop: 120, bulge: 6, section: 'circle', pattern: 'herringbone', wave: 'triangle', nWaves: 16, amp: 0.7, twist: 0.8, bandH: 20, rampIn: 8 } },
+  { name: 'Mreža (dijamanti)', p: { H: 150, profileMode: 'simple', dBot: 120, dTop: 130, bulge: 10, section: 'circle', pattern: 'lattice', nWaves: 14, amp: 0.8, twist: 0.6, rampIn: 8 } },
+  { name: 'Organski šum', p: { H: 150, profileMode: 'simple', dBot: 110, dTop: 120, bulge: 14, section: 'circle', pattern: 'noise', amp: 1.0, noiseScale: 35, noiseSeed: 7, noiseDetail: 3, rampIn: 8 } },
+  { name: 'Cvet sa trakama', p: { H: 150, profileMode: 'simple', dBot: 110, dTop: 130, bulge: 10, section: 'flower', lobes: 9, lobeDepth: 0.07, secTwist: 0.25, pattern: 'bands', nWaves: 27, amp: 0.7, bandH: 30, rampIn: 8, base: 'own', hole: 'none' } },
+  { name: 'Dupli zid – vaza', p: { H: 160, profileMode: 'simple', dBot: 100, dTop: 90, bulge: 16, section: 'circle', pattern: 'waves', nWaves: 14, amp: 0.7, doubleWall: true, base: 'own', hole: 'none' } },
+  { name: 'Abažur sa natpisom', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 8, section: 'circle', pattern: 'waves', nWaves: 24, amp: 0.4, text: 'Talas', textSize: 22, textZ: 80, textDepth: 0.6, base: 'own', hole: 'bayonet' } },
+  { name: 'Kalibracija amplitude', p: { H: 37, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'calib', wave: 'sine', nWaves: 12, calibBands: 6, calibStart: 0.25, calibStep: 0.25, bandH: 6, rampIn: 3, base: 'ring', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
 ];
 
-let P = Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || {});
-let G = null, A = null, HC = null, CH = [];
-let TPL = null;
+function sanitize(src) {
+  const o = {};
+  for (const k of Object.keys(NP.DEFAULTS)) {
+    const d = NP.DEFAULTS[k], v = src[k];
+    if (Array.isArray(d)) o[k] = Array.isArray(v) ? v.map((r) => (Array.isArray(r) ? r.slice() : r)) : d.map((r) => r.slice());
+    else o[k] = v !== undefined && typeof v === typeof d ? v : d;
+  }
+  return o;
+}
+let P = sanitize(Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || {}));
+let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
+const ASSETS = {};
 const fromTpl = new Set();
 const hist = [], fut = [];
 let colorMode = 'height';
 
 /* ---------- šema kontrola ---------- */
-const waveOn = (p) => p.pattern !== 'none';
+const simpleShape = (p) => p.profileMode === 'simple' && p.section !== 'stl';
+const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
+const own = (p) => p.base === 'own';
 const SCHEMA = [
   { sec: 'Oblik', open: true, items: [
+    { k: 'profileMode', l: 'Profil', type: 'seg', opts: [['simple', 'Jednostavan'], ['curve', 'Kriva']], show: (p) => p.section !== 'stl' },
     { k: 'H', l: 'Visina', min: 10, max: 250, step: 1, u: 'mm' },
-    { k: 'dBot', l: 'Prečnik dole', min: 20, max: 246, step: 0.5, u: 'mm' },
-    { k: 'dTop', l: 'Prečnik gore', min: 10, max: 246, step: 0.5, u: 'mm' },
-    { k: 'bulge', l: 'Ispupčenje', min: -40, max: 40, step: 0.5, u: 'mm' },
-    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet']] },
+    { k: 'dBot', l: 'Prečnik dole', min: 20, max: 246, step: 0.5, u: 'mm', show: simpleShape },
+    { k: 'dTop', l: 'Prečnik gore', min: 10, max: 246, step: 0.5, u: 'mm', show: simpleShape },
+    { k: 'bulge', l: 'Ispupčenje', min: -40, max: 40, step: 0.5, u: 'mm', show: simpleShape },
+    { type: 'custom', id: 'profileEditor', show: (p) => p.profileMode === 'curve' && p.section !== 'stl' },
+    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet'], ['stl', 'STL']] },
+    { type: 'custom', id: 'stlLoad', show: (p) => p.section === 'stl' },
+    { k: 'stlScale', l: 'Razmera STL-a', min: 0.2, max: 4, step: 0.005, u: '×', show: (p) => p.section === 'stl' },
     { k: 'sides', l: 'Broj strana', min: 3, max: 12, step: 1, u: '', show: (p) => p.section === 'polygon' },
     { k: 'round', l: 'Zaobljenje', min: 0, max: 1, step: 0.05, u: '', show: (p) => p.section === 'polygon' },
     { k: 'lobes', l: 'Latice', min: 3, max: 24, step: 1, u: '', show: (p) => p.section === 'flower' },
     { k: 'lobeDepth', l: 'Dubina latica', min: 0, max: 0.25, step: 0.005, u: '', show: (p) => p.section === 'flower' },
-    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => p.section !== 'circle' },
+    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => p.section === 'polygon' || p.section === 'flower' },
   ] },
   { sec: 'Šara', open: true, items: [
-    { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['bands', 'Trake'], ['none', 'Bez šare']] },
+    { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
+      ['noise', 'Organski šum'], ['bands', 'Trake'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
     { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
     { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 60, step: 1, u: '', show: waveOn },
-    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: waveOn },
-    { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => p.pattern === 'twist' || p.pattern === 'herringbone' },
-    { k: 'bandH', l: 'Visina trake', min: 4, max: 80, step: 1, u: 'mm', show: (p) => p.pattern === 'herringbone' || p.pattern === 'bands' },
-    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: waveOn },
-    { k: 'rampOut', l: 'Ravan obod', min: 0, max: 30, step: 0.5, u: 'mm', show: waveOn },
+    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' },
+    { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => ['twist', 'herringbone', 'lattice'].includes(p.pattern) },
+    { k: 'bandH', l: 'Visina trake', min: 3, max: 80, step: 1, u: 'mm', show: (p) => ['herringbone', 'bands', 'calib'].includes(p.pattern) },
+    { k: 'noiseScale', l: 'Veličina mrlja', min: 8, max: 120, step: 1, u: 'mm', show: (p) => p.pattern === 'noise' },
+    { k: 'noiseDetail', l: 'Detalji', min: 1, max: 6, step: 1, u: '', show: (p) => p.pattern === 'noise' },
+    { k: 'noiseSeed', l: 'Varijanta', min: 1, max: 99, step: 1, u: '', show: (p) => p.pattern === 'noise' },
+    { k: 'calibBands', l: 'Broj traka', min: 2, max: 10, step: 1, u: '', show: (p) => p.pattern === 'calib' },
+    { k: 'calibStart', l: 'Prva amplituda', min: 0.05, max: 1.5, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
+    { k: 'calibStep', l: 'Korak amplitude', min: 0.05, max: 1, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
+    { type: 'custom', id: 'calibTable', show: (p) => p.pattern === 'calib' },
+    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+    { k: 'rampOut', l: 'Ravan obod', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+  ] },
+  { sec: 'Tekst i tekstura', items: [
+    { k: 'text', l: 'Tekst na zidu', type: 'text', ph: 'npr. ime za porudžbinu' },
+    { k: 'textFont', l: 'Slova', type: 'seg', opts: [['sans', 'Bez serifa'], ['serif', 'Sa serifima']], show: (p) => !!p.text },
+    { k: 'textSize', l: 'Visina slova', min: 6, max: 60, step: 0.5, u: 'mm', show: (p) => !!p.text },
+    { k: 'textZ', l: 'Visina natpisa', min: 0, max: 250, step: 0.5, u: 'mm', show: (p) => !!p.text },
+    { k: 'textAngle', l: 'Ugao natpisa', min: -180, max: 180, step: 1, u: '°', show: (p) => !!p.text },
+    { k: 'textDepth', l: 'Reljef slova', min: -1, max: 1.2, step: 0.05, u: 'mm', show: (p) => !!p.text },
+    { k: 'tex', l: 'Tekstura', type: 'seg', opts: [['none', 'Bez'], ['image', 'Iz slike']] },
+    { type: 'custom', id: 'texLoad', show: (p) => p.tex === 'image' },
+    { k: 'texDepth', l: 'Dubina teksture', min: 0, max: 2, step: 0.05, u: 'mm', show: (p) => p.tex === 'image' },
+    { k: 'texRepU', l: 'Ponavljanje oko', min: 1, max: 24, step: 1, u: '×', show: (p) => p.tex === 'image' },
+    { k: 'texRepV', l: 'Ponavljanje uvis', min: 1, max: 16, step: 1, u: '×', show: (p) => p.tex === 'image' },
+  ] },
+  { sec: 'Zid i dno', items: [
+    { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['own', 'Sopstveno'], ['ring', 'Bez dna']] },
+    { k: 'z0', l: 'Vrh dna iz šablona', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
+    { k: 'bottomH', l: 'Debljina dna', min: 0.4, max: 6, step: 0.04, u: 'mm', show: own },
+    { k: 'hole', l: 'Otvor u dnu', type: 'seg', opts: [['none', 'Puno'], ['plain', 'Rupa'], ['bayonet', 'Bajonet E27']], show: own },
+    { k: 'holeD', l: 'Prečnik rupe', min: 10, max: 200, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
+    { k: 'notchD', l: 'Prečnik zareza', min: 10, max: 220, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'notches', l: 'Broj zareza', min: 1, max: 8, step: 1, u: '', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'notchW', l: 'Širina zareza', min: 5, max: 60, step: 0.5, u: '°', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'doubleWall', l: 'Dupli zid (jači, dva spojena zida)', type: 'check' },
   ] },
   { sec: 'Štampa', items: [
-    { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['ring', 'Bez dna']] },
-    { k: 'z0', l: 'Vrh dna', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
     { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
     { k: 'lineW', l: 'Širina linije', min: 0.3, max: 0.9, step: 0.01, u: 'mm' },
     { k: 'vxy', l: 'Brzina', min: 10, max: 300, step: 5, u: 'mm/s' },
-    { k: 'firstV', l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base === 'ring' },
+    { k: 'firstV', l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base !== 'bottom' },
     { k: 'cx', l: 'Centar X', min: 0, max: 256, step: 0.5, u: 'mm' },
     { k: 'cy', l: 'Centar Y', min: 0, max: 256, step: 0.5, u: 'mm' },
   ] },
-  { sec: 'Štampač i glava', help: 'Izmeri šublerom, na hladnoj glavi, koliko vrh dizne viri ispod najniže tačke glave (navlaka, ventilator, kućište). Dok to ne upišeš, provera sudara je samo okvirna.', items: [
-    { k: 'clearance', l: 'Dizna viri ispod glave', min: 0.5, max: 8, step: 0.1, u: 'mm' },
+  { sec: 'Štampač i glava', help: 'Mere glave uzmi šublerom na hladnoj glavi, ili iz kalibracione štampe. Dok ih ne potvrdiš, provera sudara je samo okvirna.', items: [
+    { k: 'clearance', l: 'Dizna viri ispod bloka', min: 0.5, max: 8, step: 0.1, u: 'mm' },
+    { k: 'ductH', l: 'Ventilator iznad vrha dizne', min: 0.5, max: 15, step: 0.1, u: 'mm' },
     { k: 'clearMeasured', l: 'Izmereno na mom štampaču', type: 'check' },
+    { type: 'custom', id: 'calibResult' },
     { k: 'margin', l: 'Rezerva', min: 0, max: 2, step: 0.1, u: 'mm' },
-    { k: 'headR', l: 'Poluprečnik glave', min: 5, max: 40, step: 1, u: 'mm' },
+    { k: 'noseR', l: 'Poluprečnik dizne', min: 1, max: 6, step: 0.1, u: 'mm' },
+    { k: 'coneAngle', l: 'Nagib konusa dizne', min: 10, max: 80, step: 1, u: '°' },
+    { k: 'blockR', l: 'Poluprečnik bloka', min: 3, max: 25, step: 0.5, u: 'mm' },
+    { k: 'headR', l: 'Poluprečnik glave', min: 8, max: 45, step: 1, u: 'mm' },
     { k: 'slopeMax', l: 'Najveći nagib', min: 5, max: 45, step: 1, u: '°' },
     { k: 'vzMax', l: 'Z brzina, najviše', min: 2, max: 60, step: 0.5, u: 'mm/s' },
     { k: 'flowMax', l: 'Protok, najviše', min: 3, max: 40, step: 0.5, u: 'mm³/s' },
+    { k: 'accel', l: 'Ubrzanje', min: 500, max: 20000, step: 100, u: 'mm/s²' },
+    { k: 'accelZ', l: 'Ubrzanje Z', min: 100, max: 5000, step: 50, u: 'mm/s²' },
+    { k: 'jerkXY', l: 'Jerk XY', min: 1, max: 30, step: 0.5, u: 'mm/s' },
+    { k: 'jerkZ', l: 'Jerk Z', min: 0.2, max: 10, step: 0.1, u: 'mm/s' },
     { k: 'maxH', l: 'Najveća visina', min: 50, max: 320, step: 1, u: 'mm' },
     { k: 'density', l: 'Gustina filamenta', min: 0.9, max: 1.6, step: 0.01, u: 'g/cm³' },
   ] },
 ];
+const ITEMS = SCHEMA.flatMap((s) => s.items);
 
+function customHTML(id) {
+  if (id === 'profileEditor') return `<div class="ctl" data-c="profileEditor"><span class="lab">Kriva profila<span class="mini">prevuci tačku · klik dodaje · dupli klik briše</span></span><div class="pe" id="pe"><svg id="peSvg" role="img" aria-label="Kriva profila"></svg></div><p class="mini" id="peInfo"></p></div>`;
+  if (id === 'stlLoad') return `<div class="ctl" data-c="stlLoad"><div class="drop" id="stlDrop" tabindex="0" role="button">Prevuci STL ili klikni (oblik se uzima kao spoljna površina oko vertikalne ose)</div><input type="file" id="stlFile" accept=".stl" hidden><p class="mini" id="stlInfo"></p></div>`;
+  if (id === 'texLoad') return `<div class="ctl" data-c="texLoad"><button class="btn" id="texBtn" type="button">Učitaj sliku (PNG, JPG)</button><input type="file" id="texFile" accept="image/*" hidden><p class="mini" id="texInfo">Svetlo na slici ide napolje, tamno unutra.</p></div>`;
+  if (id === 'calibTable') return `<div class="ctl" data-c="calibTable"><table class="calt" id="calT"></table><p class="mini">Štampaj bez dna, prati glavu i zaustavi štampu kad dizna počne da struže.</p></div>`;
+  if (id === 'calibResult') return `<div class="ctl" data-c="calibResult"><label for="calRes">Rezultat kalibracije</label><select id="calRes"></select></div>`;
+  return '';
+}
 function ctlHTML(it) {
-  const id = 'c-' + it.k;
-  const tag = `<span class="tag" data-tag="${it.k}" hidden>iz šablona</span>`;
+  if (it.type === 'custom') return customHTML(it.id);
+  const id = 'c-' + it.k, tag = `<span class="tag" data-tag="${it.k}" hidden>iz šablona</span>`;
   if (it.type === 'seg') return `<div class="ctl" data-k="${it.k}"><span class="lab">${esc(it.l)}${tag}</span><div class="seg" role="group" aria-label="${esc(it.l)}">` +
     it.opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="false">${esc(l)}</button>`).join('') + '</div></div>';
-  if (it.type === 'select') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}${tag}</label><select id="${id}">` +
+  if (it.type === 'select') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}</label><select id="${id}">` +
     it.opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('') + '</select></div>';
   if (it.type === 'check') return `<div class="ctl" data-k="${it.k}"><label class="chk" for="${id}"><input type="checkbox" id="${id}"> ${esc(it.l)}</label></div>`;
+  if (it.type === 'text') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}</label><input type="text" id="${id}" maxlength="40" placeholder="${esc(it.ph || '')}" autocomplete="off"></div>`;
   return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}${tag}</label><div class="row">` +
     `<input type="range" id="r-${it.k}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${esc(it.l)}">` +
     `<input type="number" id="${id}" min="${it.min}" max="${it.max}" step="${it.step}" inputmode="decimal"><span class="u">${esc(it.u || '')}</span></div></div>`;
 }
 $('#ctls').innerHTML = SCHEMA.map((s) => `<details${s.open ? ' open' : ''}><summary>${esc(s.sec)}</summary>` +
   (s.help ? `<p class="help">${esc(s.help)}</p>` : '') + s.items.map(ctlHTML).join('') + '</details>').join('');
-const ITEMS = SCHEMA.flatMap((s) => s.items);
 
 function syncControls() {
   for (const it of ITEMS) {
-    const box = document.querySelector(`.ctl[data-k="${it.k}"]`);
+    const box = it.type === 'custom' ? document.querySelector(`.ctl[data-c="${it.id}"]`) : document.querySelector(`.ctl[data-k="${it.k}"]`);
     if (!box) continue;
     box.hidden = it.show ? !it.show(P) : false;
+    if (it.type === 'custom') continue;
     const v = P[it.k];
     if (it.type === 'seg') box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
     else if (it.type === 'select') box.querySelector('select').value = v;
     else if (it.type === 'check') box.querySelector('input').checked = !!v;
+    else if (it.type === 'text') { const t = box.querySelector('input'); if (document.activeElement !== t) t.value = v; }
     else {
       const r = box.querySelector('input[type=range]'), n = box.querySelector('input[type=number]');
       if (document.activeElement !== n) n.value = +Number(v).toFixed(4);
@@ -1045,6 +1652,7 @@ function syncControls() {
   }
   $('#undo').disabled = !hist.length;
   $('#redo').disabled = !fut.length;
+  syncCustom();
 }
 
 let snapPending = null;
@@ -1054,18 +1662,18 @@ function commit() {
   snapPending = null;
   syncControls();
 }
-function setParam(k, v, opts) {
+function setParam(k, v, ms) {
   const it = ITEMS.find((i) => i.k === k);
   if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
   P[k] = v;
   fromTpl.delete(k);
-  if (k === 'base' && TPL) { planTemplate(); if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  onParamChanged(k);
   syncControls();
-  schedule(opts && opts.now ? 0 : 90);
+  schedule(ms == null ? 90 : ms);
 }
 
 $('#ctls').addEventListener('input', (e) => {
-  const box = e.target.closest('.ctl');
+  const box = e.target.closest('.ctl[data-k]');
   if (!box) return;
   snapshot();
   const k = box.dataset.k;
@@ -1074,39 +1682,179 @@ $('#ctls').addEventListener('input', (e) => {
     setParam(k, e.target.value);
   } else if (e.target.tagName === 'SELECT') { setParam(k, e.target.value); commit(); }
   else if (e.target.type === 'checkbox') { setParam(k, e.target.checked); commit(); }
+  else if (e.target.type === 'text') setParam(k, e.target.value.slice(0, 40), 250);
 });
-$('#ctls').addEventListener('change', () => commit());
+$('#ctls').addEventListener('change', (e) => { if (e.target.closest('.ctl[data-k]')) commit(); });
 $('#ctls').addEventListener('click', (e) => {
-  const b = e.target.closest('.seg button');
+  const b = e.target.closest('.ctl[data-k] .seg button');
   if (!b) return;
   snapshot();
   setParam(b.closest('.ctl').dataset.k, b.dataset.v);
   commit();
 });
 
-/* ---------- račun ---------- */
-let timer = 0;
-function schedule(ms) { clearTimeout(timer); timer = setTimeout(recompute, ms); }
-function recompute() {
+function undo() { if (!hist.length) return; fut.push(JSON.stringify(P)); P = sanitize(JSON.parse(hist.pop())); afterHist(); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(P)); P = sanitize(JSON.parse(fut.pop())); afterHist(); }
+function afterHist() { onParamChanged('*'); syncControls(); schedule(0); }
+$('#undo').addEventListener('click', undo);
+$('#redo').addEventListener('click', redo);
+
+/* UI: proračun u Web Workeru, reljef (tekst i slika), pokazatelji, provere, razmotan zid */
+const WORKER_GLUE = `
+const assets = {};
+const bufs = (o, acc) => { if (!o || typeof o !== 'object') return acc; if (ArrayBuffer.isView(o)) { if (!acc.includes(o.buffer)) acc.push(o.buffer); return acc; } for (const k in o) bufs(o[k], acc); return acc; };
+self.onmessage = (e) => {
+  const m = e.data;
   try {
-    G = NP.generate(P); A = NP.analyze(G); HC = NP.headCheck(G, 2500);
-  } catch (err) { toast('Greška u proračunu: ' + err.message); return; }
+    if (m.type === 'asset') { if (m.value) assets[m.name] = m.value; else delete assets[m.name]; return; }
+    if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, [r.grid.buffer]); return; }
+    if (m.type === 'gen') {
+      const g = NP.generate(m.p, assets), a = NP.analyze(g), hc = NP.headCheck(g, 2500);
+      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, b: g.bottom, r: g.rel }, []);
+      bufs(a, tr);
+      self.postMessage({ type: 'gen', id: m.id, g, a, hc }, tr);
+    }
+  } catch (err) { self.postMessage({ type: 'err', id: m.id, msg: String((err && err.message) || err) }); }
+};`;
+
+let worker = null, wid = 0;
+const pending = new Map();
+function startWorker() {
+  try {
+    const src = document.getElementById('core').textContent + '\n' + WORKER_GLUE;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    worker.onmessage = (e) => {
+      const m = e.data, cb = pending.get(m.id);
+      if (!cb) return;
+      pending.delete(m.id);
+      if (m.type === 'err') cb.reject(new Error(m.msg)); else cb.resolve(m);
+    };
+    worker.onerror = (e) => {
+      e.preventDefault && e.preventDefault();
+      worker = null;
+      for (const [, cb] of pending) cb.reject(new Error('noworker'));
+      pending.clear();
+    };
+    for (const k of Object.keys(ASSETS)) worker.postMessage({ type: 'asset', name: k, value: ASSETS[k] });
+  } catch (e) { worker = null; }
+}
+function wcall(msg, transfer) {
+  if (!worker) return Promise.reject(new Error('noworker'));
+  const id = ++wid;
+  msg.id = id;
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage(msg, transfer || []); });
+}
+async function computeAsync(p) {
+  if (worker) {
+    try { return await wcall({ type: 'gen', p }); }
+    catch (e) { if (e.message !== 'noworker') throw e; }
+  }
+  const g = NP.generate(p, ASSETS), a = NP.analyze(g);
+  return { g, a, hc: NP.headCheck(g, 2500) };
+}
+async function stlAsync(buf) {
+  if (worker) {
+    try { return (await wcall({ type: 'stl', buf }, [buf])).r; }
+    catch (e) { if (e.message !== 'noworker') throw e; }
+  }
+  return NP.stlRadialGrid(NP.parseSTL(new Uint8Array(buf)));
+}
+function setAsset(name, value) {
+  if (value) ASSETS[name] = value; else delete ASSETS[name];
+  if (worker) worker.postMessage({ type: 'asset', name, value: value || null });
+}
+
+/* ---------- reljef: maska teksta i slika ---------- */
+function boxBlur(src, w, h, r, passes) {
+  let a = Float32Array.from(src), b = new Float32Array(a.length);
+  for (let pass = 0; pass < passes; pass++) {
+    for (let y = 0; y < h; y++) {
+      let acc = 0;
+      for (let x = -r; x <= r; x++) acc += a[y * w + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        b[y * w + x] = acc / (2 * r + 1);
+        acc += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += b[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        a[y * w + x] = acc / (2 * r + 1);
+        acc += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
+      }
+    }
+  }
+  return Uint8Array.from(a, (v) => Math.round(v));
+}
+function makeMask(p) {
+  if (!p.text) return null;
+  const PX = 8, cap = 0.72, fontPx = Math.round((p.textSize / cap) * PX);
+  const fam = p.textFont === 'serif' ? '"Source Serif 4", Georgia, serif' : 'Inter, Arial, sans-serif';
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = `700 ${fontPx}px ${fam}`;
+  const tw = Math.ceil(x.measureText(p.text).width), pad = Math.round(3 * PX);
+  c.width = Math.max(8, tw + 2 * pad); c.height = Math.round(fontPx * 1.45 + 2 * pad);
+  const y = c.getContext('2d');
+  y.fillStyle = '#000'; y.fillRect(0, 0, c.width, c.height);
+  y.fillStyle = '#fff'; y.font = `700 ${fontPx}px ${fam}`; y.textAlign = 'center'; y.textBaseline = 'middle';
+  y.fillText(p.text, c.width / 2, c.height / 2 + fontPx * 0.04);
+  const img = y.getImageData(0, 0, c.width, c.height).data, raw = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < raw.length; i++) raw[i] = img[i * 4];
+  const data = boxBlur(raw, c.width, c.height, Math.max(1, Math.round(0.45 * PX)), 3);
+  return { key: NP.textKey(p), data, w: c.width, h: c.height, wmm: c.width / PX, hmm: c.height / PX };
+}
+let maskTimer = 0;
+function refreshMask(now) {
+  clearTimeout(maskTimer);
+  const run = () => { setAsset('mask', P.text ? makeMask(P) : null); schedule(0); };
+  if (now) run(); else maskTimer = setTimeout(run, 200);
+}
+async function loadTexture(file) {
+  const bmp = await createImageBitmap(file);
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d'), s = Math.min(bmp.width, bmp.height);
+  x.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S).data, g = new Uint8Array(S * S);
+  for (let i = 0; i < g.length; i++) g[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+  return { data: boxBlur(g, S, S, 2, 2), w: S, h: S, name: file.name };
+}
+
+/* ---------- proračun ---------- */
+let timer = 0, reqId = 0;
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(recompute, ms); }
+async function recompute() {
+  const my = ++reqId;
+  $('#busy').hidden = false;
+  let res;
+  try { res = await computeAsync(JSON.parse(JSON.stringify(P))); }
+  catch (err) { if (my === reqId) { $('#busy').hidden = true; toast('Greška u proračunu: ' + err.message); } return; }
+  if (my !== reqId) return;
+  $('#busy').hidden = true;
+  G = res.g; A = res.a; HC = res.hc;
   const tplState = TPL ? { errors: TPL.plan.errors, warnings: TPL.plan.warnings, footprint: NP.footprint(G, TPL.plan) } : null;
   CH = NP.checks(G, A, HC, tplState);
-  renderKpis(); renderChecks(); drawUnroll();
-  if (view) { view.setPath(); view.draw(); }
+  renderKpis(); renderChecks(); drawUnroll(); syncCustom();
+  if (view) {
+    view.setPath();
+    if (!fitted) { view.fit(); fitted = true; }
+    if (viewMode !== 'gcode') view.draw();
+  }
   store.set(LS_P, P);
 }
+let fitted = false;
 
 const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
 function renderKpis() {
   const slow = A.time0 > 0 ? Math.round((100 * (A.time - A.time0)) / A.time0) : 0;
   const k = [
-    [hm(A.time), slow > 0 ? `vreme zida, +${slow}% zbog limita` : 'vreme zida'],
+    [hm(A.time), (G.bottom ? 'dno i zid' : 'zid') + (slow > 0 ? `, +${slow}% zbog limita` : '')],
     [`${fmt(A.mass, 0)} g`, `${fmt(A.filLen / 1000, 1)} m filamenta`],
-    [fmt(G.loops, 0), 'krugova spirale'],
+    [fmt(G.loops, 0), G.dw ? 'slojeva, dupli zid' : 'krugova spirale'],
     [`${fmt(A.maxSlope, 1)}°`, 'najveći nagib'],
-    [`${fmt(P.pattern === 'none' ? 0 : 2 * P.amp, 2)} mm`, 'vrh–dolina'],
+    [`${fmt(P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp), 2)} mm`, 'vrh–dolina'],
     [`${fmt(A.zMax, 1)} mm`, 'visina'],
   ];
   $('#kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
@@ -1116,33 +1864,30 @@ function renderChecks() {
   $('#checks').innerHTML = CH.map((c) => `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('');
 }
 
-/* razmotan zid */
 const unrollSvg = $('#unrollSvg');
 function drawUnroll() {
   if (!G) return;
   const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
   if (!W || !H) return;
   const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
-  const span = P.pattern === 'none' ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / N));
+  const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / N));
   const zMid = G.z0 + (G.zTop - G.z0) * 0.5;
-  const L0 = Math.max(0, Math.floor((zMid - G.z0) / P.layer) - 4);
+  const L0 = Math.max(0, Math.floor(((zMid - G.z0) / P.layer) * G.rpl) - 4);
   const rows = 8, base = G.pre + L0 * n;
-  if (base + rows * n + span >= G.x.length) return;
+  if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
   const s = [0];
   for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
   let z0 = Infinity, z1 = -Infinity;
   for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) { const v = G.z[base + r * n + k]; if (v < z0) z0 = v; if (v > z1) z1 = v; }
   const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = s[span - 1] || 1, zr = Math.max(z1 - z0, 0.5);
   const X = (v) => pad.l + ((W - pad.l - pad.r) * v) / sMax, Y = (v) => H - pad.b - ((H - pad.t - pad.b) * (v - z0)) / zr;
-  const narrow = W < 420;
   let out = '';
-  const ticksZ = 3;
-  for (let i = 0; i <= ticksZ; i++) {
-    const v = z0 + (zr * i) / ticksZ, y = Y(v);
+  for (let i = 0; i <= 3; i++) {
+    const v = z0 + (zr * i) / 3, y = Y(v);
     out += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${(v - z0).toFixed(1)}</text>`;
   }
   const stepS = sMax > 60 ? 20 : sMax > 24 ? 10 : 5;
-  if (!narrow) for (let v = 0; v <= sMax; v += stepS) out += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${v}</text>`;
+  if (W >= 420) for (let v = 0; v <= sMax; v += stepS) out += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${v}</text>`;
   for (let r = 0; r < rows; r++) {
     let d = '';
     for (let k = 0; k < span; k++) d += (k ? 'L' : 'M') + X(s[k]).toFixed(1) + ' ' + Y(G.z[base + r * n + k]).toFixed(1);
@@ -1150,15 +1895,15 @@ function drawUnroll() {
   }
   unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   unrollSvg.innerHTML = out;
-  const lam = sMax / Math.min(3, span / (n / N));
-  $('#unrollCap').textContent = P.pattern === 'none'
-    ? `Ravna spirala, ${rows} susednih krugova na sredini visine. Z u mm, dužina po obimu u mm.`
-    : `${rows} susednih krugova na sredini visine. Talasna dužina ≈ ${fmt(lam, 1)} mm, vrh–dolina ${fmt(2 * P.amp, 2)} mm. Z u mm, dužina po obimu u mm.`;
+  $('#unrollCap').textContent = ['none', 'noise'].includes(P.pattern)
+    ? `${rows} susednih krugova na sredini visine. Z i dužina po obimu u mm.`
+    : `${rows} susednih krugova na sredini visine. Talasna dužina ≈ ${fmt(sMax / 3, 1)} mm. Z i dužina po obimu u mm.`;
 }
-const roU = new ResizeObserver(() => drawUnroll());
-roU.observe($('#unroll'));
+new ResizeObserver(() => drawUnroll()).observe($('#unroll'));
 
-/* ---------- WebGL pregled ---------- */
+/* UI: WebGL pregled — putanja, render sa svetlom, ceo G-code i glava */
+let viewMode = 'design';
+const DEGR = Math.PI / 180;
 function colorOf(v) {
   const pr = $('#probe');
   pr.style.color = `var(${v})`;
@@ -1166,56 +1911,91 @@ function colorOf(v) {
   return m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [0.3, 0.4, 0.5];
 }
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const css3 = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
 
 function makeView() {
   const cv = $('#gl');
   const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
   if (!gl) { $('#nogl').hidden = false; return null; }
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform float n,f;varying vec3 vc;varying float vd;void main(){vec4 q=m*vec4(p,1.0);gl_Position=q;vc=c;vd=clamp((q.w-n)/(f-n),0.0,1.0);}'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vc;varying float vd;uniform vec3 bg;void main(){gl_FragColor=vec4(mix(vc,bg,vd*0.6),1.0);}'));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-  const loc = { p: gl.getAttribLocation(prog, 'p'), c: gl.getAttribLocation(prog, 'c'), m: gl.getUniformLocation(prog, 'm'), n: gl.getUniformLocation(prog, 'n'), f: gl.getUniformLocation(prog, 'f'), bg: gl.getUniformLocation(prog, 'bg') };
-  const B = { pp: gl.createBuffer(), pc: gl.createBuffer(), gp: gl.createBuffer(), gc: gl.createBuffer(), tp: gl.createBuffer(), tc: gl.createBuffer(), mp: gl.createBuffer() };
-  let nPts = 0, nGrid = 0, nTpl = 0, nMesh = 0, meshStep = 1, pal = null, frame = 0;
-  const cam = { yaw: -2.2, pitch: 0.42, dist: 420, tx: 128, ty: 128, tz: 80 };
-  const FOV = 35 * Math.PI / 180;
+  const U32 = gl.getExtension('OES_element_index_uint'), DER = gl.getExtension('OES_standard_derivatives');
+  const program = (vs, fs) => {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+    return pr;
+  };
+  const LP = program('attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform float n,f;varying vec3 vc;varying float vd;void main(){vec4 q=m*vec4(p,1.0);gl_Position=q;vc=c;vd=clamp((q.w-n)/(f-n),0.0,1.0);}',
+    'precision mediump float;varying vec3 vc;varying float vd;uniform vec3 bg;uniform float fog;void main(){gl_FragColor=vec4(mix(vc,bg,vd*fog),1.0);}');
+  const SP = program('attribute vec3 p;attribute vec3 nrm;attribute float lay;attribute float slp;uniform mat4 m;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;void main(){vp=p;vn=nrm;vl=lay;vs=slp;gl_Position=m*vec4(p,1.0);}',
+    (DER ? '#extension GL_OES_standard_derivatives : enable\n#define DER 1\n' : '#define DER 0\n') +
+    `precision highp float;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;uniform vec3 eye;uniform vec3 bulb;uniform vec3 keyDir;uniform vec3 base;uniform vec3 glow;uniform float glowOn;
+void main(){vec3 N=normalize(vn);vec3 V=normalize(eye-vp);float facing=dot(N,V);if(facing<0.0){N=-N;facing=-facing;}
+#if DER
+float fw=fwidth(vl);
+#else
+float fw=1.0;
+#endif
+float ra=0.12*clamp(1.0-fw*1.5,0.0,1.0);float ridge=(1.0-ra+ra*cos(6.2831853*vl))*(1.0+clamp(vs*1.8,-0.38,0.38));
+vec3 L=normalize(keyDir);float diff=max(dot(N,L),0.0);vec3 col=base*(0.30+0.70*diff)*ridge;
+vec3 H=normalize(L+V);col+=vec3(0.08)*pow(max(dot(N,H),0.0),48.0);
+if(glowOn>0.5){vec3 Lb=bulb-vp;float d=length(Lb);float fall=1.0/(1.0+d*d*0.00016);float through=0.45+0.55*abs(dot(N,Lb/d));
+col=col*0.35+glow*base*(through*fall*1.8)*ridge+glow*0.10*fall*(1.0-facing);}
+gl_FragColor=vec4(col,1.0);}`);
+  const L1 = { p: gl.getAttribLocation(LP, 'p'), c: gl.getAttribLocation(LP, 'c'), m: gl.getUniformLocation(LP, 'm'), n: gl.getUniformLocation(LP, 'n'), f: gl.getUniformLocation(LP, 'f'), bg: gl.getUniformLocation(LP, 'bg'), fog: gl.getUniformLocation(LP, 'fog') };
+  const L2 = { p: gl.getAttribLocation(SP, 'p'), nrm: gl.getAttribLocation(SP, 'nrm'), lay: gl.getAttribLocation(SP, 'lay'), slp: gl.getAttribLocation(SP, 'slp'), m: gl.getUniformLocation(SP, 'm'), eye: gl.getUniformLocation(SP, 'eye'),
+    bulb: gl.getUniformLocation(SP, 'bulb'), keyDir: gl.getUniformLocation(SP, 'keyDir'), base: gl.getUniformLocation(SP, 'base'), glow: gl.getUniformLocation(SP, 'glow'), glowOn: gl.getUniformLocation(SP, 'glowOn') };
+  const B = {};
+  for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc']) B[k] = gl.createBuffer();
+  const SI = gl.createBuffer();
+  let nOv = 0, ovIdx = null, nPts = 0, nGrid = 0, nTpl = 0, nBot = 0, nMesh = 0, nGhost = 0, nSurf = 0, surfFor = null, nG = 0, meshStep = 1, pal = null, frame = 0, sim = null;
+  const cam = { yaw: -1.8, pitch: 0.38, dist: 420, tx: 128, ty: 128, tz: 80 };
+  const FOV = 35 * DEGR;
 
   function palette() {
-    pal = { bg: colorOf('--view'), p0: colorOf('--path0'), p1: colorOf('--path1'), ok: colorOf('--ok'), warn: colorOf('--warn'), err: colorOf('--red'), grid: colorOf('--grid'), tpl: colorOf('--tplc'), slate: colorOf('--slate'), fill: colorOf('--fill') };
+    pal = { bg: colorOf('--view'), p0: colorOf('--path0'), p1: colorOf('--path1'), ok: colorOf('--ok'), warn: colorOf('--warn'), err: colorOf('--red'),
+      grid: colorOf('--grid'), tpl: colorOf('--tplc'), slate: colorOf('--slate'), fill: colorOf('--fill') };
   }
-  function bind(buf, data) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); }
+  const bind = (buf, data, target) => { gl.bindBuffer(target || gl.ARRAY_BUFFER, buf); gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
+  const solid = (n, c) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); return a; };
   function setGrid() {
-    const W = P.bedW, D = P.bedD, pts = [], step = 16;
-    for (let x = 0; x <= W + 1e-6; x += step) pts.push(x, 0, 0, x, D, 0);
-    for (let y = 0; y <= D + 1e-6; y += step) pts.push(0, y, 0, W, y, 0);
+    const pts = [], W = P.bedW, D = P.bedD;
+    for (let x = 0; x <= W + 1e-6; x += 16) pts.push(x, 0, 0, x, D, 0);
+    for (let y = 0; y <= D + 1e-6; y += 16) pts.push(0, y, 0, W, y, 0);
     nGrid = pts.length / 3;
-    bind(B.gp, new Float32Array(pts));
-    const c = new Float32Array(pts.length);
-    for (let i = 0; i < nGrid; i++) c.set(pal.grid, i * 3);
-    bind(B.gc, c);
+    bind(B.gp, new Float32Array(pts)); bind(B.gc, solid(nGrid, pal.grid));
   }
   function setTemplate() {
     nTpl = 0;
-    if (!TPL || !TPL.segs || P.base === 'ring') { return; }
-    bind(B.tp, TPL.segs);
-    nTpl = TPL.segs.length / 3;
-    const c = new Float32Array(TPL.segs.length);
-    for (let i = 0; i < nTpl; i++) c.set(pal.tpl, i * 3);
-    bind(B.tc, c);
+    if (!TPL || !TPL.segs || P.base !== 'bottom' || !TPL.segs.length) return;
+    bind(B.tp, TPL.segs); nTpl = TPL.segs.length / 3; bind(B.tc, solid(nTpl, pal.tpl));
+  }
+  function setBottom() {
+    nBot = 0;
+    if (!G || !G.bottom) return;
+    const Bt = G.bottom, pts = [], cols = [];
+    for (let i = 1; i < Bt.x.length; i++) {
+      if (!Bt.kind[i]) continue;
+      pts.push(Bt.x[i - 1], Bt.y[i - 1], Bt.z[i], Bt.x[i], Bt.y[i], Bt.z[i]);
+      const c = Bt.kind[i] === 3 ? mix3(pal.p0, pal.p1, 0.55) : pal.p0;
+      cols.push(...c, ...c);
+    }
+    nBot = pts.length / 3;
+    bind(B.bp, new Float32Array(pts)); bind(B.bc, new Float32Array(cols));
   }
   function colors() {
-    const N = G.x.length, c = new Float32Array(N * 3);
-    const zmin = G.z0, zr = Math.max(1e-6, A.zMax - G.z0);
+    const N = G.x.length, c = new Float32Array(N * 3), zmin = G.z0, zr = Math.max(1e-6, A.zMax - G.z0);
+    const relRef = Math.max(0.15, P.text ? Math.abs(P.textDepth) : 0, P.tex === 'image' ? P.texDepth / 2 : 0);
     for (let i = 0; i < N; i++) {
       const s = Math.min(i, A.M - 1);
       let col;
       if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
-      else if (colorMode === 'speed') { const u = Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)); col = mix3(pal.warn, pal.slate, u); }
+      else if (colorMode === 'speed') col = mix3(pal.warn, pal.slate, Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)));
       else if (colorMode === 'thick') { const u = (G.t[i] - P.layer) / (0.25 * P.layer); col = u < 0 ? mix3(pal.p1, pal.slate, Math.min(1, -u)) : mix3(pal.p1, pal.warn, Math.min(1, u)); }
-      else col = mix3(pal.p0, pal.p1, (G.z[i] - zmin) / zr);
+      else {
+        col = mix3(pal.p0, pal.p1, (G.z[i] - zmin) / zr);
+        if (G.rel) col = mix3(col, pal.warn, Math.min(1, Math.abs(G.rel[i]) / relRef) * 0.9);
+      }
       c[i * 3] = col[0]; c[i * 3 + 1] = col[1]; c[i * 3 + 2] = col[2];
     }
     const span = Math.ceil(HC.step / 2) + 2;
@@ -1223,101 +2003,205 @@ function makeView() {
     bind(B.pc, c);
     legend();
   }
-  function legend() {
-    const css = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
-    const L = {
-      height: [`linear-gradient(90deg,${css(pal.p0)},${css(pal.p1)})`, 'dole', 'gore'],
-      slope: [`linear-gradient(90deg,${css(pal.ok)},${css(pal.warn)} 75%,${css(pal.err)})`, '0°', `${P.slopeMax}°`],
-      speed: [`linear-gradient(90deg,${css(pal.warn)},${css(pal.slate)})`, 'usporeno', 'puna brzina'],
-      thick: [`linear-gradient(90deg,${css(pal.slate)},${css(pal.p1)},${css(pal.warn)})`, 'tanje', 'deblje'],
-    }[colorMode];
-    $('#legend').innerHTML = `<span>${L[1]}</span><i style="background:${L[0]}"></i><span>${L[2]}</span>` + (HC.flagged.length ? '<span style="color:var(--red)">crveno: rizik sudara</span>' : '');
-  }
   function setPath() {
     const N = G.x.length, pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { pos[i * 3] = G.x[i]; pos[i * 3 + 1] = G.y[i]; pos[i * 3 + 2] = G.z[i]; }
     bind(B.pp, pos);
     nPts = N;
-    // neprovidna površina zida (skriva zadnju stranu), trake od po meshStep krugova
-    const n = G.n, loops = Math.floor((N - 1) / n);
+    const L = G.L, layers = Math.floor((N - 1) / L);
     meshStep = Math.max(1, Math.round(1.1 / P.layer));
-    const bands = Math.max(0, Math.floor((loops - 1) / meshStep));
-    const mesh = new Float32Array(bands * n * 18);
+    const bands = Math.max(0, Math.floor((layers - 1) / meshStep)), mesh = new Float32Array(bands * L * 18);
     let o = 0;
-    for (let b = 0; b < bands; b++) {
-      for (let j = 0; j < n; j++) {
-        const i0 = b * meshStep * n + j, i2 = i0 + meshStep * n;
-        if (i2 + 1 >= N) break;
-        for (const i of [i0, i0 + 1, i2, i0 + 1, i2 + 1, i2]) { mesh[o++] = G.x[i]; mesh[o++] = G.y[i]; mesh[o++] = G.z[i]; }
-      }
+    for (let b = 0; b < bands; b++) for (let j = 0; j < L; j++) {
+      const i0 = b * meshStep * L + j, i2 = i0 + meshStep * L;
+      if (i2 + 1 >= N) break;
+      for (const i of [i0, i0 + 1, i2, i0 + 1, i2 + 1, i2]) { mesh[o++] = G.x[i]; mesh[o++] = G.y[i]; mesh[o++] = G.z[i]; }
     }
     bind(B.mp, mesh.subarray(0, o));
     nMesh = o / 3;
-    colors();
-    setGrid();
-    setTemplate();
+    surfFor = null;
+    colors(); setGrid(); setTemplate(); setBottom(); setGhost();
+  }
+  function setSurface() {
+    if (!U32 || !G) return false;
+    if (surfFor === G) return true;
+    const N = G.x.length, L = G.L, x = G.x, y = G.y, z = G.z;
+    const pos = new Float32Array(N * 3), nrm = new Float32Array(N * 3), lay = new Float32Array(N), slp = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      pos[i * 3] = x[i]; pos[i * 3 + 1] = y[i]; pos[i * 3 + 2] = z[i];
+      lay[i] = i < G.pre ? 0 : (i - G.pre) / L;
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), c = Math.max(0, i - L), d = Math.min(N - 1, i + L);
+      const tx = x[b] - x[a], ty = y[b] - y[a], tz = z[b] - z[a], vx = x[d] - x[c], vy = y[d] - y[c], vz = z[d] - z[c];
+      slp[i] = tz / (Math.hypot(tx, ty) || 1);
+      let nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx;
+      if (nx * (x[i] - P.cx) + ny * (y[i] - P.cy) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nrm[i * 3] = nx / l; nrm[i * 3 + 1] = ny / l; nrm[i * 3 + 2] = nz / l;
+    }
+    const M = Math.max(0, N - L - 1), idx = new Uint32Array(M * 6);
+    for (let i = 0, o = 0; i < M; i++) { idx[o++] = i; idx[o++] = i + 1; idx[o++] = i + L; idx[o++] = i + 1; idx[o++] = i + L + 1; idx[o++] = i + L; }
+    bind(B.sp, pos); bind(B.sn, nrm); bind(B.sl, lay); bind(B.ss, slp); bind(SI, idx, gl.ELEMENT_ARRAY_BUFFER);
+    nSurf = idx.length; surfFor = G;
+    return true;
+  }
+  function setGcode(s) {
+    sim = s;
+    const n = s.n, c = new Float32Array(n * 6), zr = Math.max(1, s.stats.maxZ);
+    const faint = mix3(pal.bg, pal.warn, 0.35);
+    for (let i = 0; i < n; i++) {
+      const k = s.kind[i], sec = s.sec[i];
+      let col;
+      if (s.flag[i]) col = pal.err;
+      else if (k === 1) col = sec === 1 ? mix3(pal.p0, pal.p1, s.pos[i * 6 + 5] / zr) : pal.tpl;
+      else col = sec === 0 ? faint : pal.warn;
+      c.set(col, i * 6); c.set(col, i * 6 + 3);
+    }
+    bind(B.qp, s.pos); bind(B.qc, c);
+    nG = n * 2;
+    const op = [], oc = [], oi = [];
+    for (let i = 0; i < n; i++) if (s.flag[i] || (s.kind[i] === 2 && Math.hypot(s.pos[i * 6 + 3] - s.pos[i * 6], s.pos[i * 6 + 4] - s.pos[i * 6 + 1], s.pos[i * 6 + 5] - s.pos[i * 6 + 2]) > 3)) {
+      for (let q = 0; q < 6; q++) op.push(s.pos[i * 6 + q]);
+      const col = s.flag[i] ? pal.err : s.sec[i] === 0 ? faint : pal.warn;
+      oc.push(...col, ...col); oi.push(i);
+    }
+    bind(B.op, new Float32Array(op)); bind(B.oc, new Float32Array(oc));
+    nOv = oi.length; ovIdx = Int32Array.from(oi);
+    legend();
+  }
+  function ghostAt(px, py, pz, bad) {
+    const pts = [], lv = [[0.35, 0.02], [P.noseR, Math.min(P.clearance, (P.noseR - 0.25) * Math.tan(P.coneAngle * DEGR))], [P.noseR, P.clearance],
+      [P.blockR, P.clearance], [P.blockR, P.ductH], [P.headR, P.ductH], [P.headR, P.ductH + 22]];
+    for (const [r, h] of lv) for (let k = 0; k < 36; k++) {
+      const a0 = (2 * Math.PI * k) / 36, a1 = (2 * Math.PI * (k + 1)) / 36;
+      pts.push(px + r * Math.cos(a0), py + r * Math.sin(a0), pz + h, px + r * Math.cos(a1), py + r * Math.sin(a1), pz + h);
+    }
+    for (let i = 0; i < lv.length - 1; i++) for (let k = 0; k < 8; k++) {
+      const a = (2 * Math.PI * k) / 8;
+      pts.push(px + lv[i][0] * Math.cos(a), py + lv[i][0] * Math.sin(a), pz + lv[i][1], px + lv[i + 1][0] * Math.cos(a), py + lv[i + 1][0] * Math.sin(a), pz + lv[i + 1][1]);
+    }
+    nGhost = pts.length / 3;
+    bind(B.hp, new Float32Array(pts)); bind(B.hc, solid(nGhost, bad ? pal.err : pal.slate));
+  }
+  function setGhost() {
+    nGhost = 0;
+    if (!$('#ghost').checked) return;
+    if (viewMode === 'gcode' && sim) {
+      const k = Math.max(0, Math.min(sim.n - 1, Math.round(sim.n * ($('#prog').value / 1000)) - 1));
+      ghostAt(sim.pos[k * 6 + 3], sim.pos[k * 6 + 4], sim.pos[k * 6 + 5], !!sim.flag[k]);
+    } else if (G && HC) {
+      const i = HC.worstI >= 0 ? HC.worstI : Math.floor(G.x.length / 2);
+      ghostAt(G.x[i], G.y[i], G.z[i], HC.worstEx > 0);
+    }
+  }
+  function legend() {
+    const el = $('#legend');
+    if (viewMode === 'render') { el.innerHTML = '<span>render sa svetlom iznutra</span>'; return; }
+    if (viewMode === 'gcode') {
+      const sw = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
+      el.innerHTML = sw(pal.p0, 'zid i dno') + sw(pal.tpl, 'šablon') + sw(pal.warn, 'prazan hod') + sw(pal.err, 'rizik');
+      return;
+    }
+    const L = {
+      height: [`linear-gradient(90deg,${css3(pal.p0)},${css3(pal.p1)})`, 'dole', 'gore'],
+      slope: [`linear-gradient(90deg,${css3(pal.ok)},${css3(pal.warn)} 75%,${css3(pal.err)})`, '0°', `${P.slopeMax}°`],
+      speed: [`linear-gradient(90deg,${css3(pal.warn)},${css3(pal.slate)})`, 'usporeno', 'puna brzina'],
+      thick: [`linear-gradient(90deg,${css3(pal.slate)},${css3(pal.p1)},${css3(pal.warn)})`, 'tanje', 'deblje'],
+    }[colorMode] || ['', '', ''];
+    el.innerHTML = `<span>${L[1]}</span><i style="background:${L[0]}"></i><span>${L[2]}</span>` + (HC && HC.flagged.length ? '<span style="color:var(--red)">crveno: rizik sudara</span>' : '');
   }
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  function eyePos() { const cp = Math.cos(cam.pitch); return [cam.tx + cam.dist * cp * Math.cos(cam.yaw), cam.ty + cam.dist * cp * Math.sin(cam.yaw), cam.tz + cam.dist * Math.sin(cam.pitch)]; }
+  const eyePos = () => { const cp = Math.cos(cam.pitch); return [cam.tx + cam.dist * cp * Math.cos(cam.yaw), cam.ty + cam.dist * cp * Math.sin(cam.yaw), cam.tz + cam.dist * Math.sin(cam.pitch)]; };
   function matrix() {
-    const e = eyePos(), t = [cam.tx, cam.ty, cam.tz];
-    const f = norm(sub(t, e)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
+    const e = eyePos(), t = [cam.tx, cam.ty, cam.tz], f = norm(sub(t, e)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
     const V = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
     const asp = cv.width / Math.max(1, cv.height), near = cam.dist * 0.05, far = cam.dist * 4, k = 1 / Math.tan(FOV / 2);
     const Pm = [k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
     const M = new Float32Array(16);
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let i = 0; i < 4; i++) v += Pm[i * 4 + r] * V[c * 4 + i]; M[c * 4 + r] = v; }
-    return M;
+    return { M, e, s, u, f };
   }
-  function attrs(pb, cb) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.enableVertexAttribArray(loc.c); gl.vertexAttribPointer(loc.c, 3, gl.FLOAT, false, 0, 0);
+  function lines(pb, cb, mode, first, count) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.enableVertexAttribArray(L1.c); gl.vertexAttribPointer(L1.c, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(mode, first, count);
   }
-  function draw() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; drawNow(); });
-  }
-  function drawNow() {
+  function draw() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawNow(); }); }
+  function drawNow(modeOverride) {
     if (!G || !pal) return;
+    const mode = modeOverride || viewMode, mt = matrix();
+    const rOpt = { base: hex3($('#rBase').value), glow: hex3($('#rGlow').value), on: $('#rOn').checked };
+    const bg = mode === 'render' ? (rOpt.on ? [0.075, 0.085, 0.1] : [0.9, 0.91, 0.92]) : pal.bg;
     gl.viewport(0, 0, cv.width, cv.height);
-    gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1);
+    gl.clearColor(bg[0], bg[1], bg[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.uniformMatrix4fv(loc.m, false, matrix());
-    gl.uniform1f(loc.n, cam.dist * 0.6); gl.uniform1f(loc.f, cam.dist * 1.6);
-    gl.uniform3fv(loc.bg, pal.bg);
-    gl.depthFunc(gl.LEQUAL);
-    attrs(B.gp, B.gc); gl.drawArrays(gl.LINES, 0, nGrid);
-    if (nTpl) { attrs(B.tp, B.tc); gl.drawArrays(gl.LINES, 0, nTpl); }
-    const prog = +$('#prog').value / 1000, count = Math.max(2, Math.round(nPts * prog));
-    if (nMesh) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, B.mp); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
-      gl.disableVertexAttribArray(loc.c); gl.vertexAttrib3fv(loc.c, pal.fill);
-      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
-      const bandsShown = Math.floor(count / (G.n * meshStep));
-      gl.drawArrays(gl.TRIANGLES, 0, Math.min(nMesh, Math.max(0, bandsShown - 1) * G.n * 6));
-      gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    const prog = +$('#prog').value / 1000;
+    if (mode === 'render' && setSurface()) {
+      gl.useProgram(SP);
+      gl.disableVertexAttribArray(L1.c);
+      gl.uniformMatrix4fv(L2.m, false, mt.M);
+      gl.uniform3fv(L2.eye, mt.e);
+      gl.uniform3fv(L2.bulb, [P.cx, P.cy, G.z0 + Math.min(60, (A.zMax - G.z0) * 0.35)]);
+      gl.uniform3fv(L2.keyDir, norm([mt.s[0] * -0.6 + mt.u[0] * 0.8 - mt.f[0] * 0.5, mt.s[1] * -0.6 + mt.u[1] * 0.8 - mt.f[1] * 0.5, mt.s[2] * -0.6 + mt.u[2] * 0.8 - mt.f[2] * 0.5]));
+      gl.uniform3fv(L2.base, rOpt.base); gl.uniform3fv(L2.glow, rOpt.glow); gl.uniform1f(L2.glowOn, rOpt.on ? 1 : 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sp); gl.enableVertexAttribArray(L2.p); gl.vertexAttribPointer(L2.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sn); gl.enableVertexAttribArray(L2.nrm); gl.vertexAttribPointer(L2.nrm, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.sl); gl.enableVertexAttribArray(L2.lay); gl.vertexAttribPointer(L2.lay, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.ss); gl.enableVertexAttribArray(L2.slp); gl.vertexAttribPointer(L2.slp, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, SI);
+      const tri = Math.min(nSurf, Math.floor((Math.round(nPts * prog) * nSurf) / Math.max(1, nPts) / 3) * 3);
+      gl.drawElements(gl.TRIANGLES, tri, gl.UNSIGNED_INT, 0);
+      gl.disableVertexAttribArray(L2.nrm); gl.disableVertexAttribArray(L2.lay); gl.disableVertexAttribArray(L2.slp);
+      return;
     }
-    attrs(B.pp, B.pc);
-    const pxPerMm = cv.height / 2 / (Math.tan(FOV / 2) * cam.dist);
-    const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, P.layer * pxPerMm)));
-    if (k === 1) gl.drawArrays(gl.LINE_STRIP, 0, count);
-    else {
-      const n = G.n;
-      for (let s = 0; s < count; s += n * k) gl.drawArrays(gl.LINE_STRIP, s, Math.min(n + 1, count - s));
-      const last = Math.max(0, count - n - 1);
-      gl.drawArrays(gl.LINE_STRIP, last, count - last);
+    gl.useProgram(LP);
+    gl.uniformMatrix4fv(L1.m, false, mt.M);
+    gl.uniform1f(L1.n, cam.dist * 0.6); gl.uniform1f(L1.f, cam.dist * 1.6);
+    gl.uniform3fv(L1.bg, bg); gl.uniform1f(L1.fog, mode === 'gcode' ? 0.35 : 0.6);
+    lines(B.gp, B.gc, gl.LINES, 0, nGrid);
+    if (mode === 'gcode' && sim) {
+      const shown = Math.max(1, Math.round((nG * prog) / 2));
+      lines(B.qp, B.qc, gl.LINES, 0, shown * 2);
+      if (nOv) {
+        let lo = 0, hi = nOv;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (ovIdx[mid] < shown) lo = mid + 1; else hi = mid; }
+        gl.disable(gl.DEPTH_TEST); lines(B.op, B.oc, gl.LINES, 0, lo * 2); gl.enable(gl.DEPTH_TEST);
+      }
+    } else {
+      if (nTpl) lines(B.tp, B.tc, gl.LINES, 0, nTpl);
+      if (nBot) lines(B.bp, B.bc, gl.LINES, 0, nBot);
+      const count = Math.max(2, Math.round(nPts * prog));
+      if (nMesh) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, B.mp); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+        gl.disableVertexAttribArray(L1.c); gl.vertexAttrib3fv(L1.c, pal.fill);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
+        const bandsShown = Math.floor(count / (G.L * meshStep));
+        gl.drawArrays(gl.TRIANGLES, 0, Math.min(nMesh, Math.max(0, bandsShown - 1) * G.L * 6));
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.pp); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.pc); gl.enableVertexAttribArray(L1.c); gl.vertexAttribPointer(L1.c, 3, gl.FLOAT, false, 0, 0);
+      const pxPerMm = cv.height / 2 / (Math.tan(FOV / 2) * cam.dist);
+      const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, (P.layer / G.rpl) * pxPerMm)));
+      if (k === 1) gl.drawArrays(gl.LINE_STRIP, 0, count);
+      else {
+        const n = G.n;
+        for (let s = 0; s < count; s += n * k) gl.drawArrays(gl.LINE_STRIP, s, Math.min(n + 1, count - s));
+        const last = Math.max(0, count - n - 1);
+        gl.drawArrays(gl.LINE_STRIP, last, count - last);
+      }
     }
+    if (nGhost) { gl.disable(gl.DEPTH_TEST); lines(B.hp, B.hc, gl.LINES, 0, nGhost); gl.enable(gl.DEPTH_TEST); }
   }
   function fit() {
     cam.tx = P.cx; cam.ty = P.cy; cam.tz = (A ? A.zMax : P.H) * 0.45;
     const R = Math.max(G ? G.rOut : P.dBot / 2, (A ? A.zMax : P.H) * 0.62);
     cam.dist = (R * 1.35) / Math.tan(FOV / 2);
   }
-  function reset() { cam.yaw = -2.2; cam.pitch = 0.42; fit(); draw(); }
+  function reset() { cam.yaw = -1.8; cam.pitch = 0.38; fit(); draw(); }
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
@@ -1334,8 +2218,7 @@ function makeView() {
     q.x = e.clientX; q.y = e.clientY;
     if (ptr.size === 1) {
       if (q.b === 2 || q.sh) {
-        const e2 = eyePos(), f = norm(sub([cam.tx, cam.ty, cam.tz], e2)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
-        const k = (2 * cam.dist * Math.tan(FOV / 2)) / cv.clientHeight;
+        const f = norm(sub([cam.tx, cam.ty, cam.tz], eyePos())), s = norm(cross(f, [0, 0, 1])), u = cross(s, f), k = (2 * cam.dist * Math.tan(FOV / 2)) / cv.clientHeight;
         cam.tx += (-dx * s[0] + dy * u[0]) * k; cam.ty += (-dx * s[1] + dy * u[1]) * k; cam.tz += (-dx * s[2] + dy * u[2]) * k;
       } else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.3, Math.min(1.5, cam.pitch + dy * 0.008)); }
     } else if (ptr.size === 2) {
@@ -1350,44 +2233,197 @@ function makeView() {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = Math.max(30, Math.min(3000, cam.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('dblclick', reset);
-  const rePal = () => { palette(); if (G) { colors(); setGrid(); setTemplate(); } draw(); };
+  const rePal = () => { palette(); if (G) { colors(); setGrid(); setTemplate(); setBottom(); setGhost(); } if (sim) setGcode(sim); draw(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rePal);
   new MutationObserver(rePal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   palette();
-  async function snapshotPNG(size) {
+  async function capture(w, h, mode) {
+    const ow = cv.width, oh = cv.height;
+    cv.width = w; cv.height = h;
+    drawNow(mode);
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    cv.width = ow; cv.height = oh;
     drawNow();
-    const c2 = document.createElement('canvas');
-    c2.width = c2.height = size;
-    const x = c2.getContext('2d'), s = Math.min(cv.width, cv.height);
-    x.drawImage(cv, (cv.width - s) / 2, (cv.height - s) / 2, s, s, 0, 0, size, size);
-    const blob = await new Promise((res) => c2.toBlob(res, 'image/png'));
     return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
   }
-  return { setPath, colors, draw, reset, fit, snapshotPNG, setTemplate };
+  return { setPath, colors, setGcode, setGhost, legend, draw, drawNow, reset, fit, capture, hasSurface: !!U32 };
 }
+
+/* UI: šablon, editor krive, STL/slika/tekst, kalibracija, pregled G-koda, export, serija, preseti, PWA */
 const view = makeView();
 
+/* ---------- režimi prikaza ---------- */
+function setMode(m) {
+  viewMode = m === 'render' ? (view && view.hasSurface ? 'render' : 'design') : m;
+  $('#cmode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(viewMode === 'design' ? b.dataset.m === colorMode : b.dataset.m === viewMode)));
+  $('#rpanel').hidden = viewMode !== 'render';
+  $('#progLab').textContent = viewMode === 'gcode' ? 'Korak' : 'Do visine';
+  updateProgOut();
+  if (view) { view.legend(); view.setGhost(); view.draw(); }
+}
+function updateProgOut() {
+  const v = +$('#prog').value;
+  if (v >= 1000) { $('#progOut').textContent = 'sve'; return; }
+  if (viewMode === 'gcode' && REVIEW) { const k = Math.max(1, Math.round((REVIEW.sim.n * v) / 1000)); $('#progOut').textContent = `linija ${REVIEW.sim.line[k - 1]}`; return; }
+  if (G && A) $('#progOut').textContent = `${fmt(G.z0 + ((A.zMax - G.z0) * v) / 1000, 0)} mm`;
+}
 $('#cmode').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  colorMode = b.dataset.m;
-  $('#cmode').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  if (view && G) { view.colors(); view.draw(); }
+  const m = b.dataset.m;
+  if (m === 'render') { if (view && !view.hasSurface) toast('Ovaj pregledač ne podržava render.'); setMode('render'); return; }
+  if (m === 'gcode') { if (REVIEW) setMode('gcode'); else startReview(); return; }
+  colorMode = m;
+  if (view && G) view.colors();
+  setMode('design');
 });
-$('#prog').addEventListener('input', (e) => {
-  const v = +e.target.value;
-  $('#progOut').textContent = v >= 1000 ? 'sve' : `${fmt(G.z0 + ((A.zMax - G.z0) * v) / 1000, 0)} mm`;
-  if (view) view.draw();
-});
+$('#prog').addEventListener('input', () => { updateProgOut(); if (view) { view.setGhost(); view.draw(); } });
+$('#ghost').addEventListener('change', () => { if (view) { view.setGhost(); view.draw(); } });
 $('#resetView').addEventListener('click', () => view && view.reset());
+['rBase', 'rGlow', 'rOn'].forEach((id) => $('#' + id).addEventListener('input', () => view && view.draw()));
+$('#rSave').addEventListener('click', async () => {
+  if (!view) return;
+  const png = await view.capture(1600, 1600, 'render');
+  if (png) saveFile(baseName() + '-render.png', png);
+});
+
+/* ---------- reakcije na promenu parametara ---------- */
+function onParamChanged(k) {
+  if (k === '*' || k === 'text' || k === 'textFont' || k === 'textSize') refreshMask(k === '*');
+  if (TPL && (k === 'base' || k === '*')) { planTemplate(); if (k === 'base' && P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  if (REVIEW) closeReview();
+}
+
+/* ---------- prilagođeni blokovi u panelu ---------- */
+function syncCustom() {
+  const cal = NP.calibBands(P);
+  const ct = $('#calT');
+  if (ct) ct.innerHTML = '<tr><th>Traka</th><th>Visina</th><th>Amplituda</th><th>Vrh–dolina</th></tr>' +
+    cal.map((b) => `<tr><td>${b.i}</td><td>${fmt(b.z0, 1)}–${fmt(b.z1, 1)} mm</td><td>${fmt(b.amp, 2)} mm</td><td>${fmt(b.pp, 2)} mm</td></tr>`).join('');
+  const cr = $('#calRes');
+  if (cr && document.activeElement !== cr) {
+    cr.innerHTML = '<option value="">Izaberi poslednju čistu traku…</option>' + cal.map((b) => `<option value="${b.pp}">Traka ${b.i}: vrh–dolina ${fmt(b.pp, 2)} mm</option>`).join('');
+    cr.value = '';
+  }
+  const si = $('#stlInfo');
+  if (si) si.textContent = ASSETS.stl ? `${ASSETS.stl.name}: Ø${fmt(2 * ASSETS.stl.rmax * P.stlScale, 1)} × ${fmt(P.H, 1)} mm, ${ASSETS.stl.tris} trouglova` : 'Nije učitan STL.';
+  const ti = $('#texInfo');
+  if (ti && ASSETS.tex) ti.textContent = `Slika: ${ASSETS.tex.name}. Svetlo ide napolje, tamno unutra.`;
+  drawProfileEditor();
+}
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'calRes' || !e.target.value) return;
+  snapshot();
+  P.clearance = Math.round((+e.target.value + P.margin) * 100) / 100;
+  P.ductH = Math.max(P.ductH, P.clearance);
+  P.clearMeasured = true;
+  ['clearance', 'ductH'].forEach((k) => fromTpl.delete(k));
+  commit(); schedule(0);
+  toast(`Granica postavljena: vrh–dolina do ${fmt(+e.target.value, 2)} mm.`);
+});
+
+/* editor krive profila */
+let peDrag = -1, peFrozen = 0;
+function peGeom() {
+  const svg = $('#peSvg'), W = svg.clientWidth, H = svg.clientHeight, pts = NP.cleanProfile(P.profile);
+  const dMax = peFrozen || Math.max(60, ...pts.map((q) => q[1])) * 1.15, pad = { l: 30, r: 10, t: 12, b: 22 };
+  const X = (d) => pad.l + (W - pad.l - pad.r) * (0.5 + d / dMax), Y = (u) => H - pad.b - (H - pad.t - pad.b) * u;
+  const toD = (px) => ((px - pad.l) / (W - pad.l - pad.r) - 0.5) * dMax, toU = (py) => (H - pad.b - py) / (H - pad.t - pad.b);
+  return { svg, W, H, pts, dMax, X, Y, toD, toU, pad };
+}
+function drawProfileEditor() {
+  const svg = $('#peSvg');
+  if (!svg || svg.closest('[hidden]') || !svg.clientWidth) return;
+  const g = peGeom(), f = NP.monotone(g.pts);
+  let right = '', left = '';
+  for (let k = 0; k <= 100; k++) { const u = k / 100, d = f(u); right += `${k ? 'L' : 'M'}${g.X(d / 2).toFixed(1)} ${g.Y(u).toFixed(1)}`; left = `L${g.X(-d / 2).toFixed(1)} ${g.Y(u).toFixed(1)}` + left; }
+  let out = `<line x1="${g.X(0)}" x2="${g.X(0)}" y1="${g.pad.t}" y2="${g.H - g.pad.b}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+  out += `<path d="${right}${left.replace(/^L/, 'L')}Z" fill="color-mix(in srgb,var(--slate) 12%,transparent)" stroke="none"/>`;
+  out += `<path d="${right}" fill="none" stroke="var(--slate)" stroke-width="2"/>`;
+  out += `<text x="${g.pad.l - 4}" y="${g.Y(0) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">0</text><text x="${g.pad.l - 4}" y="${g.Y(1) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(P.H, 0)}</text>`;
+  g.pts.forEach((q, i) => {
+    out += `<circle cx="${g.X(q[1] / 2)}" cy="${g.Y(q[0])}" r="18" fill="transparent" data-i="${i}" style="cursor:grab"/>`;
+    out += `<circle cx="${g.X(q[1] / 2)}" cy="${g.Y(q[0])}" r="6.5" fill="var(--bg)" stroke="var(--slate)" stroke-width="2.5" pointer-events="none"/>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
+  svg.innerHTML = out;
+  $('#peInfo').textContent = `${g.pts.length} tačaka · najširi Ø${fmt(Math.max(...g.pts.map((q) => q[1])), 1)} mm · visina ${fmt(P.H, 0)} mm`;
+}
+function peSet(pts) { P.profile = pts.map((q) => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 10) / 10]); fromTpl.delete('profile'); onParamChanged('profile'); drawProfileEditor(); schedule(60); }
+document.addEventListener('pointerdown', (e) => {
+  const svg = e.target.closest && e.target.closest('#peSvg');
+  if (!svg) return;
+  const g = peGeom(), r = svg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const hit = e.target.dataset && e.target.dataset.i != null ? +e.target.dataset.i : -1;
+  snapshot();
+  peFrozen = g.dMax;
+  if (hit >= 0) { peDrag = hit; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  const u = Math.min(0.99, Math.max(0.01, g.toU(py))), d = Math.max(10, Math.abs(g.toD(px)) * 2);
+  if (g.pts.some((q) => Math.abs(q[0] - u) < 0.03)) return;
+  const pts = g.pts.concat([[u, d]]).sort((a, b) => a[0] - b[0]);
+  peSet(pts);
+  peDrag = pts.findIndex((q) => q[0] === u);
+  svg.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', (e) => {
+  if (peDrag < 0) return;
+  const g = peGeom(), r = g.svg.getBoundingClientRect(), pts = g.pts.map((q) => q.slice()), i = peDrag;
+  if (i >= pts.length) return;
+  let u = g.toU(e.clientY - r.top);
+  const d = Math.min(246, Math.max(10, Math.abs(g.toD(e.clientX - r.left)) * 2));
+  if (i === 0) u = 0; else if (i === pts.length - 1) u = 1; else u = Math.min(pts[i + 1][0] - 0.01, Math.max(pts[i - 1][0] + 0.01, u));
+  pts[i] = [u, d];
+  peSet(pts);
+});
+document.addEventListener('pointerup', () => { if (peDrag >= 0 || peFrozen) { peDrag = -1; peFrozen = 0; commit(); drawProfileEditor(); } });
+document.addEventListener('dblclick', (e) => {
+  if (!e.target.closest || !e.target.closest('#peSvg') || e.target.dataset.i == null) return;
+  const pts = NP.cleanProfile(P.profile), i = +e.target.dataset.i;
+  if (pts.length <= 2 || i === 0 || i === pts.length - 1) { toast('Krajnje tačke ostaju; dodaj tačku klikom na prazno.'); return; }
+  snapshot(); pts.splice(i, 1); peSet(pts); commit();
+});
+new ResizeObserver(() => drawProfileEditor()).observe($('#ctls'));
+
+/* STL i slika */
+async function loadSTL(file) {
+  try {
+    toast('Učitavam STL…');
+    const r = await stlAsync(await file.arrayBuffer());
+    r.name = file.name;
+    setAsset('stl', r);
+    snapshot();
+    P.section = 'stl'; P.stlScale = 1; P.H = Math.round(r.H * 10) / 10;
+    if (TPL && P.base === 'bottom' && TPL.plan.outline) alignToBottom(false);
+    commit(); fitted = false; schedule(0);
+    toast(`STL učitan: ${fmt(r.H, 1)} mm visine, Ø${fmt(2 * r.rmax, 1)} mm.`);
+  } catch (err) { toast('STL nije učitan: ' + (err.message || err)); }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#stlDrop')) $('#stlFile').click();
+  if (e.target.closest('#texBtn')) $('#texFile').click();
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'stlFile' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; loadSTL(f); }
+  if (e.target.id === 'texFile' && e.target.files[0]) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    try { setAsset('tex', await loadTexture(f)); snapshot(); P.tex = 'image'; commit(); schedule(0); }
+    catch (err) { toast('Slika nije učitana.'); }
+  }
+});
+document.addEventListener('dragover', (e) => { if (e.target.closest && e.target.closest('#stlDrop')) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (!e.target.closest || !e.target.closest('#stlDrop')) return;
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) loadSTL(f);
+});
 
 /* ---------- šablon ---------- */
 function planTemplate() {
-  TPL.plan = NP.planTemplate(TPL.sc, P.base === 'ring' ? 'ring' : 'bottom');
+  TPL.plan = NP.planTemplate(TPL.sc, P.base === 'bottom' ? 'bottom' : 'ring');
   const sc = TPL.sc, plan = TPL.plan, segs = [];
-  if (plan.cutStart > 0 && P.base !== 'ring') {
-    for (let i = Math.max(1, sc.firstLayer); i < plan.cutStart; i++) if (sc.extr[i]) segs.push(sc.xAt[i - 1], sc.yAt[i - 1], sc.zAt[i], sc.xAt[i], sc.yAt[i], sc.zAt[i]);
-  }
+  if (plan.cutStart > 0 && P.base === 'bottom') for (let i = Math.max(1, sc.firstLayer); i < plan.cutStart; i++) if (sc.extr[i]) segs.push(sc.xAt[i - 1], sc.yAt[i - 1], sc.zAt[i], sc.xAt[i], sc.yAt[i], sc.zAt[i]);
   TPL.segs = new Float32Array(segs);
   renderTplInfo();
 }
@@ -1396,30 +2432,27 @@ function alignToBottom(user) {
   if (!o) return;
   if (user) snapshot();
   P.cx = o.cx; P.cy = o.cy; P.z0 = TPL.plan.z0;
-  if (user && o.circular) P.section = 'circle';
-  P.dBot = NP.matchBottom(P, o.r, TPL.plan.z0);
-  ['cx', 'cy', 'z0', 'dBot'].forEach((k) => fromTpl.add(k));
-  if (user) { commit(); recompute(); if (view) { view.fit(); view.draw(); } }
+  if (user && o.circular && P.section !== 'stl') P.section = 'circle';
+  Object.assign(P, NP.matchBottom(P, o.r, TPL.plan.z0, ASSETS));
+  ['cx', 'cy', 'z0', 'dBot', 'stlScale'].forEach((k) => fromTpl.add(k));
+  if (user) { commit(); fitted = false; schedule(0); }
 }
 function applyMachine() {
   const mc = TPL.plan.mc;
-  for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
-  if (P.base === 'ring' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
+  for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
+  if (P.base !== 'bottom' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
 }
 async function loadTemplate(file) {
   try {
     toast('Učitavam šablon…');
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const tf = await NP.openTemplate(bytes, file.name);
+    const tf = await NP.openTemplate(new Uint8Array(await file.arrayBuffer()), file.name);
     const sc = NP.scanGcode(tf.text);
     snapshot();
     TPL = { tf, sc, name: file.name };
-    planTemplate();
-    applyMachine();
+    planTemplate(); applyMachine();
     if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false);
-    commit();
-    recompute();
-    if (view) { view.fit(); view.draw(); }
+    if (REVIEW) closeReview();
+    commit(); fitted = false; schedule(0);
     toast(TPL.plan.errors.length ? 'Šablon učitan, ali ima grešaka. Pogledaj panel.' : 'Šablon učitan.');
   } catch (err) { toast(err.message || String(err)); }
 }
@@ -1427,19 +2460,13 @@ function renderTplInfo() {
   const box = $('#tplInfo');
   $('#align').hidden = !(TPL && TPL.plan.outline && P.base === 'bottom');
   if (!TPL) { box.innerHTML = ''; return; }
-  const c = TPL.sc.cfg, pl = TPL.plan, mc = pl.mc;
-  const strip = (v) => (v == null ? '–' : String(v).replace(/^"|"$/g, ''));
-  const rows = [
-    ['Fajl', TPL.name],
-    ['Štampač', strip(c.printer_model || c.printer_settings_id)],
-    ['Filament', strip(c.filament_settings_id || c.filament_type)],
-    ['Mlaznica', mc.nozzle ? mc.nozzle + ' mm' : '–'],
-    ['Spiral vase', mc.spiral === 1 ? 'da' : mc.spiral === 0 ? 'ne' : '–'],
-    ['Z brzina, limit', mc.vzMax ? mc.vzMax + ' mm/s' : 'nije u fajlu'],
-    ['Protok, limit', mc.flowMax ? mc.flowMax + ' mm³/s' : '–'],
-  ];
-  if (P.base === 'bottom') rows.push(['Dno', `${pl.layersKept} slojeva, vrh na ${fmt(pl.z0, 2)} mm`]);
-  if (pl.outline) rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}`]);
+  const c = TPL.sc.cfg, pl = TPL.plan, mc = pl.mc, strip = (v) => (v == null ? '–' : String(v).replace(/^"|"$/g, ''));
+  const rows = [['Fajl', TPL.name], ['Štampač', strip(c.printer_model || c.printer_settings_id)], ['Filament', strip(c.filament_settings_id || c.filament_type)],
+    ['Mlaznica', mc.nozzle ? mc.nozzle + ' mm' : '–'], ['Spiral vase', mc.spiral === 1 ? 'da' : mc.spiral === 0 ? 'ne' : '–'],
+    ['Z brzina, limit', mc.vzMax ? mc.vzMax + ' mm/s' : 'nije u fajlu'], ['Protok, limit', mc.flowMax ? mc.flowMax + ' mm³/s' : '–']];
+  if (P.base === 'bottom') rows.push(['Dno iz šablona', `${pl.layersKept} slojeva, vrh na ${fmt(pl.z0, 2)} mm`]);
+  else rows.push(['Iz šablona se koristi', 'samo start i kraj']);
+  if (pl.outline && P.base === 'bottom') rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}`]);
   if (TPL.last) rows.push(['Kraj, Z pomeren', `${TPL.last.shifted} komandi, npr. ${TPL.last.examples.map((e) => `${fmt(e[0], 1)}→${fmt(e[1], 1)}`).join(', ')}`]);
   const msgs = [...pl.errors.map((m) => ['err', m]), ...pl.warnings.map((m) => ['warn', m]), ...pl.notes.map((m) => ['', m])];
   box.innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
@@ -1453,6 +2480,12 @@ $('#tplFile').addEventListener('change', (e) => { const f = e.target.files[0]; i
 ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
 drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadTemplate(f); });
 $('#align').addEventListener('click', () => alignToBottom(true));
+function flashTemplate() {
+  $('#tplSec').open = true;
+  drop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
+  toast('Prvo učitaj šablon: isečen .gcode.3mf iz Bambu Studija.');
+}
 
 /* ---------- preuzimanje ---------- */
 const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
@@ -1460,93 +2493,175 @@ async function saveFile(name, data) {
   if (inClaude()) {
     let dl = null;
     try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
-    if (!dl) { toast('Preuzimanje ovde nije dostupno. Otvori talas.html na računaru.'); return false; }
+    if (!dl) { toast('Preuzimanje ovde nije dostupno. Otvori alat na luka5715.github.io/Talas-3D.'); return false; }
     let fname = name, bytes = data;
     if (!/\.(json|txt|zip|csv|md|png)$/i.test(name)) { bytes = NP.zipOne(name, data); fname = name.replace(/\.(gcode\.3mf|gcode|3mf)$/i, '') + '.zip'; }
-    try { await dl.save({ filename: fname, data: new Blob([bytes]) }); toast(fname.endsWith('.zip') && fname !== name ? `Sačuvano kao ${fname}. Raspakuj ga i dobićeš ${name}.` : `Sačuvano: ${fname}`); return true; }
+    try { await dl.save({ filename: fname, data: new Blob([bytes]) }); toast(fname !== name ? `Sačuvano kao ${fname}. Raspakuj ga i dobićeš ${name}.` : `Sačuvano: ${fname}`); return true; }
     catch (err) {
       const code = err && err.code;
-      toast(code === 'declined' ? 'Preuzimanje otkazano.' : code === 'rate_limited' ? 'Sačekaj trenutak pa probaj ponovo.' : code === 'host_unavailable' ? 'Ova aplikacija ne može da čuva fajlove. Otvori alat u pregledaču ili na računaru.' : 'Preuzimanje nije uspelo.');
+      toast(code === 'declined' ? 'Preuzimanje otkazano.' : code === 'rate_limited' ? 'Sačekaj trenutak pa probaj ponovo.' : code === 'host_unavailable' ? 'Ova aplikacija ne može da čuva fajlove. Otvori alat u pregledaču.' : 'Preuzimanje nije uspelo.');
       return false;
     }
   }
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
-  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })), a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
   toast(`Preuzeto: ${name}`);
   return true;
 }
-const PRE = 'Pre prve štampe otvori fajl u Bambu Studiju i pogledaj pregled: dno, prelaz na zid i podizanje glave na kraju. Prvi put budi pored štampača.';
+const PRE = 'Pre prve štampe pregledaj fajl i u Bambu Studiju: dno, prelaz na zid i podizanje glave na kraju. Prvi put budi pored štampača.';
 const setNote = () => { $('#dlNote').textContent = (inClaude() ? 'U Claude prikazu fajl stiže kao .zip; raspakuj ga i dobićeš .gcode.3mf. ' : '') + PRE; };
-setNote();
-setTimeout(setNote, 1500);
-
+setNote(); setTimeout(setNote, 1500);
 const baseName = () => (TPL ? TPL.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$/i, '') : 'talas') + '-talas';
-function confirmDlg(title, items) {
+function sliceInfoFor(a, asm) {
+  const aFil = Math.PI * (P.filD / 2) ** 2, usedMm = TPL.plan.keptE + a.filLen, usedG = ((usedMm * aFil) / 1000) * P.density;
+  return NP.updateSliceInfo(TPL.tf.sliceInfo, { predictionSec: (asm.info.totalMin || a.time / 60) * 60, weightG: usedG, usedM: usedMm / 1000, usedG });
+}
+function confirmDlg(title, items, yes) {
   return new Promise((res) => {
     $('#mTitle').textContent = title;
     $('#mBody').innerHTML = `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    $('#mYes').textContent = yes || 'Ipak nastavi';
     const m = $('#modal');
-    m.hidden = false;
-    $('#mYes').focus();
+    m.hidden = false; $('#mYes').focus();
     const done = (v) => { m.hidden = true; $('#mYes').onclick = $('#mNo').onclick = null; res(v); };
-    $('#mYes').onclick = () => done(true);
-    $('#mNo').onclick = () => done(false);
+    $('#mYes').onclick = () => done(true); $('#mNo').onclick = () => done(false);
   });
 }
+
+/* ---------- pregled celog G-koda pre preuzimanja ---------- */
 let busy = false;
-async function export3mf() {
-  if (busy) return;
-  if (!TPL) {
-    const d = $('#tplSec'); d.open = true;
-    drop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
-    toast('Prvo učitaj šablon: isečen .gcode.3mf iz Bambu Studija.');
-    return;
-  }
+async function startReview() {
+  if (busy || !G) return;
+  if (!TPL) { flashTemplate(); return; }
   if (TPL.plan.errors.length) { toast('Šablon ima grešku: ' + TPL.plan.errors[0]); return; }
-  const bad = CH.filter((c) => c.level === 'err' || c.level === 'warn');
-  if (bad.length && !(await confirmDlg('Provere nisu sve u redu', bad.map((c) => `${c.title}: ${c.detail}`)))) return;
-  busy = true; $('#exp').disabled = $('#exp2').disabled = true;
+  busy = true;
   try {
-    toast('Pravim G-code…');
+    toast('Pravim i proveravam ceo G-code…');
     await new Promise((r) => setTimeout(r, 30));
     const asm = NP.assemble(TPL.sc, TPL.plan, G, A);
-    TPL.last = asm.info;
-    renderTplInfo();
-    if (TPL.tf.kind === 'gcode') { await saveFile(baseName() + '.gcode', new TextEncoder().encode(asm.text)); return; }
-    const aFil = Math.PI * (P.filD / 2) ** 2, usedMm = TPL.plan.keptE + A.filLen, usedG = ((usedMm * aFil) / 1000) * P.density;
-    const sliceInfo = NP.updateSliceInfo(TPL.tf.sliceInfo, { predictionSec: (asm.info.totalMin || A.time / 60) * 60, weightG: usedG, usedM: usedMm / 1000, usedG });
-    const thumb = view ? await view.snapshotPNG(512) : null;
-    const res = await NP.build3mf(TPL.tf, asm.text, { sliceInfo, thumb });
+    TPL.last = asm.info; renderTplInfo();
+    const sim = NP.simulateGcode(asm.text, { maxH: P.maxH });
+    REVIEW = { asm, sim, g: G, a: A };
+    $('#prog').value = 1000;
+    if (view) view.setGcode(sim);
+    setMode('gcode');
+    renderReview();
+    $('#review').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  } catch (err) { toast('Pregled nije uspeo: ' + (err.message || err)); }
+  finally { busy = false; }
+}
+function renderReview() {
+  const s = REVIEW.sim.stats, info = REVIEW.asm.info, errs = CH.filter((c) => c.level === 'err'), warns = CH.filter((c) => c.level === 'warn');
+  const bad = s.flagged > 0 || errs.length > 0;
+  $('#review').hidden = false;
+  $('#review').classList.toggle('bad', bad);
+  $('#rvTitle').textContent = bad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
+  const aFil = Math.PI * (P.filD / 2) ** 2;
+  const rows = [['Linija', s.lines.toLocaleString('sr-RS')], ['Ekstruzija / prazni hodovi', `${s.extr.toLocaleString('sr-RS')} / ${s.travel.toLocaleString('sr-RS')}`],
+    ['Vreme štampe', hm((info.totalMin || A.time / 60) * 60)], ['Filament', `${fmt(s.eTotal / 1000, 1)} m, ${fmt((s.eTotal * aFil) / 1000 * P.density, 0)} g`],
+    ['Najviši Z', `${fmt(s.maxZ, 1)} mm`], ['Z na kraju', `${fmt(s.finalZ, 1)} mm`], ['Z pomeren u završnom delu', `${info.shifted} komandi`], ['Slojeva', String(info.layers)]];
+  $('#rvStats').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const items = [];
+  if (s.flagged) items.push(['err', `${s.flagged} pokreta ide niže od već odštampanog ili iznad maksimalne visine. Prvi: linija ${s.examples[0].line}, Z ${fmt(s.examples[0].z, 2)} mm, materijal do ${fmt(s.examples[0].zPrinted, 2)} mm.`]);
+  else items.push(['ok', 'Nijedan prazan hod ne prolazi kroz odštampani deo, a nijedan pokret ne ide iznad maksimalne visine.']);
+  for (const c of errs) items.push(['err', `${c.title}: ${c.detail}`]);
+  for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
+  $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
+}
+function closeReview() {
+  REVIEW = null;
+  $('#review').hidden = true;
+  if (viewMode === 'gcode') setMode('design');
+}
+async function saveReviewed() {
+  if (!REVIEW || busy) return;
+  const s = REVIEW.sim.stats, problems = CH.filter((c) => c.level === 'err').map((c) => `${c.title}: ${c.detail}`);
+  if (s.flagged) problems.unshift(`${s.flagged} rizičnih pokreta u G-kodu`);
+  if (problems.length && !(await confirmDlg('G-code ima problema', problems, 'Ipak preuzmi'))) return;
+  busy = true;
+  try {
+    if (TPL.tf.kind === 'gcode') { await saveFile(baseName() + '.gcode', new TextEncoder().encode(REVIEW.asm.text)); return; }
+    const thumb = view ? await view.capture(512, 512, 'design') : null;
+    const res = await NP.build3mf(TPL.tf, REVIEW.asm.text, { sliceInfo: sliceInfoFor(REVIEW.a, REVIEW.asm), thumb });
     await saveFile(baseName() + '.gcode.3mf', res.bytes);
   } catch (err) { toast('Export nije uspeo: ' + (err.message || err)); }
-  finally { busy = false; $('#exp').disabled = $('#exp2').disabled = false; }
+  finally { busy = false; }
 }
-$('#exp').addEventListener('click', export3mf);
-$('#exp2').addEventListener('click', export3mf);
-$('#expWall').addEventListener('click', () => saveFile(baseName() + '-zid.gcode', new TextEncoder().encode(NP.wallOnlyGcode(G, A))));
+$('#exp').addEventListener('click', startReview);
+$('#exp2').addEventListener('click', startReview);
+$('#rvSave').addEventListener('click', saveReviewed);
+$('#rvBack').addEventListener('click', closeReview);
+$('#expWall').addEventListener('click', () => G && saveFile(baseName() + '-putanja.gcode', new TextEncoder().encode(NP.bodyOnlyGcode(G, A))));
 
-/* ---------- preseti, undo ---------- */
+/* ---------- serija porudžbina ---------- */
+const TR = { š: 's', đ: 'dj', č: 'c', ć: 'c', ž: 'z', Š: 'S', Đ: 'Dj', Č: 'C', Ć: 'C', Ž: 'Z' };
+const slug = (s) => (s.replace(/[šđčćžŠĐČĆŽ]/g, (c) => TR[c]).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'ime');
+function parseNames(txt) {
+  const out = [];
+  for (const line of txt.split(/\r?\n/)) {
+    let v = line.split(/[;,\t]/)[0].trim().replace(/^"|"$/g, '').trim();
+    if (!v || (!out.length && /^(ime|name|naziv)$/i.test(v))) continue;
+    out.push(v.slice(0, 40));
+  }
+  return out;
+}
+$('#batchLoad').addEventListener('click', () => $('#batchFile').click());
+$('#batchFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) { $('#batchNames').value = parseNames(await f.text()).join('\n'); updateBatchCount(); }
+});
+function updateBatchCount() { const n = parseNames($('#batchNames').value).length; $('#batchRun').textContent = n ? `Napravi seriju (${n})` : 'Napravi seriju'; }
+$('#batchNames').addEventListener('input', updateBatchCount);
+$('#batchRun').addEventListener('click', async () => {
+  if (busy) return;
+  if (!TPL) { flashTemplate(); return; }
+  if (TPL.plan.errors.length) { toast('Šablon ima grešku: ' + TPL.plan.errors[0]); return; }
+  const names = parseNames($('#batchNames').value);
+  if (!names.length) { toast('Upiši bar jedno ime, jedno po redu.'); return; }
+  if (names.length > 40) { toast('Najviše 40 imena po seriji, zbog memorije pregledača.'); return; }
+  busy = true;
+  const files = [], notes = [], keepMask = ASSETS.mask || null, st = $('#batchStatus');
+  try {
+    for (let i = 0; i < names.length; i++) {
+      st.textContent = `${i + 1} / ${names.length}: ${names[i]}`;
+      const p = JSON.parse(JSON.stringify(P));
+      p.text = names[i];
+      setAsset('mask', makeMask(p));
+      const r = await computeAsync(p);
+      const ch = NP.checks(r.g, r.a, r.hc, { errors: [], warnings: [], footprint: NP.footprint(r.g, TPL.plan) }).filter((c) => c.level === 'err');
+      if (ch.length) notes.push(`${names[i]}: ${ch[0].title.toLowerCase()}`);
+      const asm = NP.assemble(TPL.sc, TPL.plan, r.g, r.a);
+      let base = slug(names[i]), k = 2;
+      while (files.some((f) => f.name.startsWith(base + '.'))) base = `${slug(names[i])}-${k++}`;
+      if (TPL.tf.kind === 'gcode') files.push({ name: base + '.gcode', bytes: new TextEncoder().encode(asm.text) });
+      else files.push({ name: base + '.gcode.3mf', bytes: (await NP.build3mf(TPL.tf, asm.text, { sliceInfo: sliceInfoFor(r.a, asm) })).bytes });
+    }
+    st.textContent = `Gotovo: ${files.length} fajlova.` + (notes.length ? ` Proveri: ${notes.join('; ')}.` : '');
+    await saveFile(`serija-${files.length}.zip`, NP.zipMany(files));
+  } catch (err) { st.textContent = 'Serija nije završena: ' + (err.message || err); }
+  finally { setAsset('mask', keepMask); busy = false; }
+});
+
+/* ---------- preseti ---------- */
 function userPresets() { return store.get(LS_U) || []; }
-function fillPresets(sel) {
+function fillPresets() {
   const u = userPresets();
   $('#preset').innerHTML = '<option value="">Preseti…</option><optgroup label="Ugrađeni">' + PRESETS.map((p, i) => `<option value="b${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' +
     (u.length ? '<optgroup label="Moji">' + u.map((p, i) => `<option value="u${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' : '');
-  $('#preset').value = sel || '';
+  $('#preset').value = '';
 }
-const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'clearance', 'clearMeasured', 'margin', 'headR', 'slopeMax'];
 function applyPreset(p) {
   snapshot();
   const keep = {};
   for (const k of MACHINE) keep[k] = P[k];
-  if (TPL && P.base === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
-  P = Object.assign({}, NP.DEFAULTS, p, keep);
+  if (TPL && (p.base || 'bottom') === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
+  P = sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: P.tex }, p, keep));
   if (TPL) { planTemplate(); if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
-  commit(); recompute();
-  if (view) { view.fit(); view.draw(); }
+  onParamChanged('*');
+  commit(); fitted = false; schedule(0);
 }
 $('#preset').addEventListener('change', (e) => {
   const v = e.target.value;
@@ -1558,13 +2673,13 @@ $('#preset').addEventListener('change', (e) => {
 $('#psave').addEventListener('click', () => {
   const name = $('#pname').value.trim() || `Preset ${userPresets().length + 1}`;
   const u = userPresets().filter((x) => x.name !== name);
-  u.push({ name, p: Object.assign({}, P) });
+  u.push({ name, p: JSON.parse(JSON.stringify(P)) });
   store.set(LS_U, u);
   fillPresets();
   $('#pname').value = '';
   toast(`Preset „${name}" sačuvan u ovom pregledaču.`);
 });
-$('#pexp').addEventListener('click', () => saveFile(baseName() + '.json', new TextEncoder().encode(JSON.stringify({ app: 'talas', v: 1, params: P }, null, 1))));
+$('#pexp').addEventListener('click', () => saveFile(baseName() + '.json', new TextEncoder().encode(JSON.stringify({ app: 'talas', v: 2, params: P }, null, 1))));
 $('#pimp').addEventListener('click', () => $('#presetFile').click());
 $('#presetFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
@@ -1572,20 +2687,14 @@ $('#presetFile').addEventListener('change', async (e) => {
   if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    const p = j && j.params ? j.params : j;
-    const clean = {};
-    for (const k of Object.keys(NP.DEFAULTS)) if (k in p && typeof p[k] === typeof NP.DEFAULTS[k]) clean[k] = p[k];
-    applyPreset(clean);
+    applyPreset(sanitize(Object.assign({}, NP.DEFAULTS, j && j.params ? j.params : j)));
     toast('Preset uvezen.');
   } catch (err) { toast('To nije ispravan preset (.json).'); }
 });
-function undo() { if (!hist.length) return; fut.push(JSON.stringify(P)); P = JSON.parse(hist.pop()); afterHist(); }
-function redo() { if (!fut.length) return; hist.push(JSON.stringify(P)); P = JSON.parse(fut.pop()); afterHist(); }
-function afterHist() { if (TPL) planTemplate(); syncControls(); recompute(); }
-$('#undo').addEventListener('click', undo);
-$('#redo').addEventListener('click', redo);
 document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const el = document.activeElement;
+  if (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range') return;
   if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
   else if ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
 });
@@ -1597,13 +2706,26 @@ function toast(msg) {
   clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4200);
 }
 
-/* ---------- start ---------- */
-fillPresets();
-syncControls();
-recompute();
-if (view) { view.fit(); view.draw(); }
+/* ---------- instalacija (PWA na GitHub Pages) ---------- */
+if (location.hostname.endsWith('github.io') && 'serviceWorker' in navigator) {
+  const l = document.createElement('link');
+  l.rel = 'manifest'; l.href = 'manifest.webmanifest';
+  document.head.appendChild(l);
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
+$('#install').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('#install').hidden = true; });
 
+/* ---------- start ---------- */
+window.TALAS_DEBUG = () => ({ worker: !!worker, P: JSON.parse(JSON.stringify(P)), checks: CH.map((c) => `${c.id}:${c.level}`), review: !!REVIEW, mode: viewMode, n: G ? G.x.length : 0 });
+fillPresets();
+startWorker();
+syncControls();
+setMode('design');
+if (P.text) refreshMask(true); else schedule(0);
+
+}
 </script>
 </body>
 </html>

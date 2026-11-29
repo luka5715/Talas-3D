@@ -1,0 +1,201 @@
+/* UI: proračun u Web Workeru, reljef (tekst i slika), pokazatelji, provere, razmotan zid */
+const WORKER_GLUE = `
+const assets = {};
+const bufs = (o, acc) => { if (!o || typeof o !== 'object') return acc; if (ArrayBuffer.isView(o)) { if (!acc.includes(o.buffer)) acc.push(o.buffer); return acc; } for (const k in o) bufs(o[k], acc); return acc; };
+self.onmessage = (e) => {
+  const m = e.data;
+  try {
+    if (m.type === 'asset') { if (m.value) assets[m.name] = m.value; else delete assets[m.name]; return; }
+    if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, [r.grid.buffer]); return; }
+    if (m.type === 'gen') {
+      const g = NP.generate(m.p, assets), a = NP.analyze(g), hc = NP.headCheck(g, 2500);
+      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, b: g.bottom, r: g.rel }, []);
+      bufs(a, tr);
+      self.postMessage({ type: 'gen', id: m.id, g, a, hc }, tr);
+    }
+  } catch (err) { self.postMessage({ type: 'err', id: m.id, msg: String((err && err.message) || err) }); }
+};`;
+
+let worker = null, wid = 0;
+const pending = new Map();
+function startWorker() {
+  try {
+    const src = document.getElementById('core').textContent + '\n' + WORKER_GLUE;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    worker.onmessage = (e) => {
+      const m = e.data, cb = pending.get(m.id);
+      if (!cb) return;
+      pending.delete(m.id);
+      if (m.type === 'err') cb.reject(new Error(m.msg)); else cb.resolve(m);
+    };
+    worker.onerror = (e) => {
+      e.preventDefault && e.preventDefault();
+      worker = null;
+      for (const [, cb] of pending) cb.reject(new Error('noworker'));
+      pending.clear();
+    };
+    for (const k of Object.keys(ASSETS)) worker.postMessage({ type: 'asset', name: k, value: ASSETS[k] });
+  } catch (e) { worker = null; }
+}
+function wcall(msg, transfer) {
+  if (!worker) return Promise.reject(new Error('noworker'));
+  const id = ++wid;
+  msg.id = id;
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage(msg, transfer || []); });
+}
+async function computeAsync(p) {
+  if (worker) {
+    try { return await wcall({ type: 'gen', p }); }
+    catch (e) { if (e.message !== 'noworker') throw e; }
+  }
+  const g = NP.generate(p, ASSETS), a = NP.analyze(g);
+  return { g, a, hc: NP.headCheck(g, 2500) };
+}
+async function stlAsync(buf) {
+  if (worker) {
+    try { return (await wcall({ type: 'stl', buf }, [buf])).r; }
+    catch (e) { if (e.message !== 'noworker') throw e; }
+  }
+  return NP.stlRadialGrid(NP.parseSTL(new Uint8Array(buf)));
+}
+function setAsset(name, value) {
+  if (value) ASSETS[name] = value; else delete ASSETS[name];
+  if (worker) worker.postMessage({ type: 'asset', name, value: value || null });
+}
+
+/* ---------- reljef: maska teksta i slika ---------- */
+function boxBlur(src, w, h, r, passes) {
+  let a = Float32Array.from(src), b = new Float32Array(a.length);
+  for (let pass = 0; pass < passes; pass++) {
+    for (let y = 0; y < h; y++) {
+      let acc = 0;
+      for (let x = -r; x <= r; x++) acc += a[y * w + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        b[y * w + x] = acc / (2 * r + 1);
+        acc += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += b[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        a[y * w + x] = acc / (2 * r + 1);
+        acc += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
+      }
+    }
+  }
+  return Uint8Array.from(a, (v) => Math.round(v));
+}
+function makeMask(p) {
+  if (!p.text) return null;
+  const PX = 8, cap = 0.72, fontPx = Math.round((p.textSize / cap) * PX);
+  const fam = p.textFont === 'serif' ? '"Source Serif 4", Georgia, serif' : 'Inter, Arial, sans-serif';
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = `700 ${fontPx}px ${fam}`;
+  const tw = Math.ceil(x.measureText(p.text).width), pad = Math.round(3 * PX);
+  c.width = Math.max(8, tw + 2 * pad); c.height = Math.round(fontPx * 1.45 + 2 * pad);
+  const y = c.getContext('2d');
+  y.fillStyle = '#000'; y.fillRect(0, 0, c.width, c.height);
+  y.fillStyle = '#fff'; y.font = `700 ${fontPx}px ${fam}`; y.textAlign = 'center'; y.textBaseline = 'middle';
+  y.fillText(p.text, c.width / 2, c.height / 2 + fontPx * 0.04);
+  const img = y.getImageData(0, 0, c.width, c.height).data, raw = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < raw.length; i++) raw[i] = img[i * 4];
+  const data = boxBlur(raw, c.width, c.height, Math.max(1, Math.round(0.45 * PX)), 3);
+  return { key: NP.textKey(p), data, w: c.width, h: c.height, wmm: c.width / PX, hmm: c.height / PX };
+}
+let maskTimer = 0;
+function refreshMask(now) {
+  clearTimeout(maskTimer);
+  const run = () => { setAsset('mask', P.text ? makeMask(P) : null); schedule(0); };
+  if (now) run(); else maskTimer = setTimeout(run, 200);
+}
+async function loadTexture(file) {
+  const bmp = await createImageBitmap(file);
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d'), s = Math.min(bmp.width, bmp.height);
+  x.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S).data, g = new Uint8Array(S * S);
+  for (let i = 0; i < g.length; i++) g[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+  return { data: boxBlur(g, S, S, 2, 2), w: S, h: S, name: file.name };
+}
+
+/* ---------- proračun ---------- */
+let timer = 0, reqId = 0;
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(recompute, ms); }
+async function recompute() {
+  const my = ++reqId;
+  $('#busy').hidden = false;
+  let res;
+  try { res = await computeAsync(JSON.parse(JSON.stringify(P))); }
+  catch (err) { if (my === reqId) { $('#busy').hidden = true; toast('Greška u proračunu: ' + err.message); } return; }
+  if (my !== reqId) return;
+  $('#busy').hidden = true;
+  G = res.g; A = res.a; HC = res.hc;
+  const tplState = TPL ? { errors: TPL.plan.errors, warnings: TPL.plan.warnings, footprint: NP.footprint(G, TPL.plan) } : null;
+  CH = NP.checks(G, A, HC, tplState);
+  renderKpis(); renderChecks(); drawUnroll(); syncCustom();
+  if (view) {
+    view.setPath();
+    if (!fitted) { view.fit(); fitted = true; }
+    if (viewMode !== 'gcode') view.draw();
+  }
+  store.set(LS_P, P);
+}
+let fitted = false;
+
+const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+function renderKpis() {
+  const slow = A.time0 > 0 ? Math.round((100 * (A.time - A.time0)) / A.time0) : 0;
+  const k = [
+    [hm(A.time), (G.bottom ? 'dno i zid' : 'zid') + (slow > 0 ? `, +${slow}% zbog limita` : '')],
+    [`${fmt(A.mass, 0)} g`, `${fmt(A.filLen / 1000, 1)} m filamenta`],
+    [fmt(G.loops, 0), G.dw ? 'slojeva, dupli zid' : 'krugova spirale'],
+    [`${fmt(A.maxSlope, 1)}°`, 'najveći nagib'],
+    [`${fmt(P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp), 2)} mm`, 'vrh–dolina'],
+    [`${fmt(A.zMax, 1)} mm`, 'visina'],
+  ];
+  $('#kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+const LVL = { ok: 'U redu', info: 'Info', warn: 'Pažnja', err: 'Greška' };
+function renderChecks() {
+  $('#checks').innerHTML = CH.map((c) => `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('');
+}
+
+const unrollSvg = $('#unrollSvg');
+function drawUnroll() {
+  if (!G) return;
+  const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
+  if (!W || !H) return;
+  const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
+  const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / N));
+  const zMid = G.z0 + (G.zTop - G.z0) * 0.5;
+  const L0 = Math.max(0, Math.floor(((zMid - G.z0) / P.layer) * G.rpl) - 4);
+  const rows = 8, base = G.pre + L0 * n;
+  if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
+  const s = [0];
+  for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
+  let z0 = Infinity, z1 = -Infinity;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) { const v = G.z[base + r * n + k]; if (v < z0) z0 = v; if (v > z1) z1 = v; }
+  const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = s[span - 1] || 1, zr = Math.max(z1 - z0, 0.5);
+  const X = (v) => pad.l + ((W - pad.l - pad.r) * v) / sMax, Y = (v) => H - pad.b - ((H - pad.t - pad.b) * (v - z0)) / zr;
+  let out = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = z0 + (zr * i) / 3, y = Y(v);
+    out += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${(v - z0).toFixed(1)}</text>`;
+  }
+  const stepS = sMax > 60 ? 20 : sMax > 24 ? 10 : 5;
+  if (W >= 420) for (let v = 0; v <= sMax; v += stepS) out += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${v}</text>`;
+  for (let r = 0; r < rows; r++) {
+    let d = '';
+    for (let k = 0; k < span; k++) d += (k ? 'L' : 'M') + X(s[k]).toFixed(1) + ' ' + Y(G.z[base + r * n + k]).toFixed(1);
+    out += `<path d="${d}" fill="none" stroke="var(--slate)" stroke-opacity="${0.45 + (0.55 * r) / rows}" stroke-width="1.6"/>`;
+  }
+  unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  unrollSvg.innerHTML = out;
+  $('#unrollCap').textContent = ['none', 'noise'].includes(P.pattern)
+    ? `${rows} susednih krugova na sredini visine. Z i dužina po obimu u mm.`
+    : `${rows} susednih krugova na sredini visine. Talasna dužina ≈ ${fmt(sMax / 3, 1)} mm. Z i dužina po obimu u mm.`;
+}
+new ResizeObserver(() => drawUnroll()).observe($('#unroll'));

@@ -76,7 +76,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // usklađivanje sa dnom
   const p = Object.assign({}, NP.DEFAULTS, { cx: plan.outline.cx, cy: plan.outline.cy, z0: plan.z0, vzMax: plan.mc.vzMax, flowMax: plan.mc.flowMax, maxH: plan.mc.maxH });
-  p.dBot = NP.matchBottom(p, plan.outline.r, plan.z0);
+  Object.assign(p, NP.matchBottom(p, plan.outline.r, plan.z0));
   const gt = NP.generate(p), at = NP.analyze(gt);
   const fp = NP.footprint(gt, plan);
   ok(fp < 0.1, `zid naleže na dno: odstupanje ${fp.toFixed(4)} mm (dBot ${p.dBot})`);

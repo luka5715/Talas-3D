@@ -1,0 +1,228 @@
+/* UI: stanje, preseti, kontrole, undo */
+const NP = window.NP;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bez pamćenja */ } },
+};
+const LS_P = 'talas.params.v2', LS_U = 'talas.presets.v1';
+const fmt = NP.fmt;
+const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV',
+  'clearance', 'clearMeasured', 'margin', 'noseR', 'coneAngle', 'blockR', 'ductH', 'headR', 'slopeMax'];
+
+const PRESETS = [
+  { name: 'Abažur – talasi', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, rampIn: 8, base: 'bottom' } },
+  { name: 'Abažur – kupola sa bajonetom', p: { H: 150, profileMode: 'curve', profile: [[0, 150], [0.35, 170], [0.75, 152], [1, 112]], section: 'circle', pattern: 'waves', nWaves: 20, amp: 0.7, rampIn: 8, base: 'own', hole: 'bayonet' } },
+  { name: 'Vaza – twist', p: { H: 180, profileMode: 'simple', dBot: 90, dTop: 110, bulge: 18, section: 'circle', pattern: 'twist', nWaves: 12, amp: 0.9, twist: 0.6, rampIn: 8, rampOut: 6, base: 'own', hole: 'none' } },
+  { name: 'Riblja kost', p: { H: 140, profileMode: 'simple', dBot: 120, dTop: 120, bulge: 6, section: 'circle', pattern: 'herringbone', wave: 'triangle', nWaves: 16, amp: 0.7, twist: 0.8, bandH: 20, rampIn: 8 } },
+  { name: 'Mreža (dijamanti)', p: { H: 150, profileMode: 'simple', dBot: 120, dTop: 130, bulge: 10, section: 'circle', pattern: 'lattice', nWaves: 14, amp: 0.8, twist: 0.6, rampIn: 8 } },
+  { name: 'Organski šum', p: { H: 150, profileMode: 'simple', dBot: 110, dTop: 120, bulge: 14, section: 'circle', pattern: 'noise', amp: 1.0, noiseScale: 35, noiseSeed: 7, noiseDetail: 3, rampIn: 8 } },
+  { name: 'Cvet sa trakama', p: { H: 150, profileMode: 'simple', dBot: 110, dTop: 130, bulge: 10, section: 'flower', lobes: 9, lobeDepth: 0.07, secTwist: 0.25, pattern: 'bands', nWaves: 27, amp: 0.7, bandH: 30, rampIn: 8, base: 'own', hole: 'none' } },
+  { name: 'Dupli zid – vaza', p: { H: 160, profileMode: 'simple', dBot: 100, dTop: 90, bulge: 16, section: 'circle', pattern: 'waves', nWaves: 14, amp: 0.7, doubleWall: true, base: 'own', hole: 'none' } },
+  { name: 'Abažur sa natpisom', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 8, section: 'circle', pattern: 'waves', nWaves: 24, amp: 0.4, text: 'Talas', textSize: 22, textZ: 80, textDepth: 0.6, base: 'own', hole: 'bayonet' } },
+  { name: 'Kalibracija amplitude', p: { H: 37, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'calib', wave: 'sine', nWaves: 12, calibBands: 6, calibStart: 0.25, calibStep: 0.25, bandH: 6, rampIn: 3, base: 'ring', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
+];
+
+function sanitize(src) {
+  const o = {};
+  for (const k of Object.keys(NP.DEFAULTS)) {
+    const d = NP.DEFAULTS[k], v = src[k];
+    if (Array.isArray(d)) o[k] = Array.isArray(v) ? v.map((r) => (Array.isArray(r) ? r.slice() : r)) : d.map((r) => r.slice());
+    else o[k] = v !== undefined && typeof v === typeof d ? v : d;
+  }
+  return o;
+}
+let P = sanitize(Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || {}));
+let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
+const ASSETS = {};
+const fromTpl = new Set();
+const hist = [], fut = [];
+let colorMode = 'height';
+
+/* ---------- šema kontrola ---------- */
+const simpleShape = (p) => p.profileMode === 'simple' && p.section !== 'stl';
+const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
+const own = (p) => p.base === 'own';
+const SCHEMA = [
+  { sec: 'Oblik', open: true, items: [
+    { k: 'profileMode', l: 'Profil', type: 'seg', opts: [['simple', 'Jednostavan'], ['curve', 'Kriva']], show: (p) => p.section !== 'stl' },
+    { k: 'H', l: 'Visina', min: 10, max: 250, step: 1, u: 'mm' },
+    { k: 'dBot', l: 'Prečnik dole', min: 20, max: 246, step: 0.5, u: 'mm', show: simpleShape },
+    { k: 'dTop', l: 'Prečnik gore', min: 10, max: 246, step: 0.5, u: 'mm', show: simpleShape },
+    { k: 'bulge', l: 'Ispupčenje', min: -40, max: 40, step: 0.5, u: 'mm', show: simpleShape },
+    { type: 'custom', id: 'profileEditor', show: (p) => p.profileMode === 'curve' && p.section !== 'stl' },
+    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet'], ['stl', 'STL']] },
+    { type: 'custom', id: 'stlLoad', show: (p) => p.section === 'stl' },
+    { k: 'stlScale', l: 'Razmera STL-a', min: 0.2, max: 4, step: 0.005, u: '×', show: (p) => p.section === 'stl' },
+    { k: 'sides', l: 'Broj strana', min: 3, max: 12, step: 1, u: '', show: (p) => p.section === 'polygon' },
+    { k: 'round', l: 'Zaobljenje', min: 0, max: 1, step: 0.05, u: '', show: (p) => p.section === 'polygon' },
+    { k: 'lobes', l: 'Latice', min: 3, max: 24, step: 1, u: '', show: (p) => p.section === 'flower' },
+    { k: 'lobeDepth', l: 'Dubina latica', min: 0, max: 0.25, step: 0.005, u: '', show: (p) => p.section === 'flower' },
+    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => p.section === 'polygon' || p.section === 'flower' },
+  ] },
+  { sec: 'Šara', open: true, items: [
+    { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
+      ['noise', 'Organski šum'], ['bands', 'Trake'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
+    { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
+    { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 60, step: 1, u: '', show: waveOn },
+    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' },
+    { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => ['twist', 'herringbone', 'lattice'].includes(p.pattern) },
+    { k: 'bandH', l: 'Visina trake', min: 3, max: 80, step: 1, u: 'mm', show: (p) => ['herringbone', 'bands', 'calib'].includes(p.pattern) },
+    { k: 'noiseScale', l: 'Veličina mrlja', min: 8, max: 120, step: 1, u: 'mm', show: (p) => p.pattern === 'noise' },
+    { k: 'noiseDetail', l: 'Detalji', min: 1, max: 6, step: 1, u: '', show: (p) => p.pattern === 'noise' },
+    { k: 'noiseSeed', l: 'Varijanta', min: 1, max: 99, step: 1, u: '', show: (p) => p.pattern === 'noise' },
+    { k: 'calibBands', l: 'Broj traka', min: 2, max: 10, step: 1, u: '', show: (p) => p.pattern === 'calib' },
+    { k: 'calibStart', l: 'Prva amplituda', min: 0.05, max: 1.5, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
+    { k: 'calibStep', l: 'Korak amplitude', min: 0.05, max: 1, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
+    { type: 'custom', id: 'calibTable', show: (p) => p.pattern === 'calib' },
+    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+    { k: 'rampOut', l: 'Ravan obod', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+  ] },
+  { sec: 'Tekst i tekstura', items: [
+    { k: 'text', l: 'Tekst na zidu', type: 'text', ph: 'npr. ime za porudžbinu' },
+    { k: 'textFont', l: 'Slova', type: 'seg', opts: [['sans', 'Bez serifa'], ['serif', 'Sa serifima']], show: (p) => !!p.text },
+    { k: 'textSize', l: 'Visina slova', min: 6, max: 60, step: 0.5, u: 'mm', show: (p) => !!p.text },
+    { k: 'textZ', l: 'Visina natpisa', min: 0, max: 250, step: 0.5, u: 'mm', show: (p) => !!p.text },
+    { k: 'textAngle', l: 'Ugao natpisa', min: -180, max: 180, step: 1, u: '°', show: (p) => !!p.text },
+    { k: 'textDepth', l: 'Reljef slova', min: -1, max: 1.2, step: 0.05, u: 'mm', show: (p) => !!p.text },
+    { k: 'tex', l: 'Tekstura', type: 'seg', opts: [['none', 'Bez'], ['image', 'Iz slike']] },
+    { type: 'custom', id: 'texLoad', show: (p) => p.tex === 'image' },
+    { k: 'texDepth', l: 'Dubina teksture', min: 0, max: 2, step: 0.05, u: 'mm', show: (p) => p.tex === 'image' },
+    { k: 'texRepU', l: 'Ponavljanje oko', min: 1, max: 24, step: 1, u: '×', show: (p) => p.tex === 'image' },
+    { k: 'texRepV', l: 'Ponavljanje uvis', min: 1, max: 16, step: 1, u: '×', show: (p) => p.tex === 'image' },
+  ] },
+  { sec: 'Zid i dno', items: [
+    { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['own', 'Sopstveno'], ['ring', 'Bez dna']] },
+    { k: 'z0', l: 'Vrh dna iz šablona', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
+    { k: 'bottomH', l: 'Debljina dna', min: 0.4, max: 6, step: 0.04, u: 'mm', show: own },
+    { k: 'hole', l: 'Otvor u dnu', type: 'seg', opts: [['none', 'Puno'], ['plain', 'Rupa'], ['bayonet', 'Bajonet E27']], show: own },
+    { k: 'holeD', l: 'Prečnik rupe', min: 10, max: 200, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
+    { k: 'notchD', l: 'Prečnik zareza', min: 10, max: 220, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'notches', l: 'Broj zareza', min: 1, max: 8, step: 1, u: '', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'notchW', l: 'Širina zareza', min: 5, max: 60, step: 0.5, u: '°', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'doubleWall', l: 'Dupli zid (jači, dva spojena zida)', type: 'check' },
+  ] },
+  { sec: 'Štampa', items: [
+    { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
+    { k: 'lineW', l: 'Širina linije', min: 0.3, max: 0.9, step: 0.01, u: 'mm' },
+    { k: 'vxy', l: 'Brzina', min: 10, max: 300, step: 5, u: 'mm/s' },
+    { k: 'firstV', l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base !== 'bottom' },
+    { k: 'cx', l: 'Centar X', min: 0, max: 256, step: 0.5, u: 'mm' },
+    { k: 'cy', l: 'Centar Y', min: 0, max: 256, step: 0.5, u: 'mm' },
+  ] },
+  { sec: 'Štampač i glava', help: 'Mere glave uzmi šublerom na hladnoj glavi, ili iz kalibracione štampe. Dok ih ne potvrdiš, provera sudara je samo okvirna.', items: [
+    { k: 'clearance', l: 'Dizna viri ispod bloka', min: 0.5, max: 8, step: 0.1, u: 'mm' },
+    { k: 'ductH', l: 'Ventilator iznad vrha dizne', min: 0.5, max: 15, step: 0.1, u: 'mm' },
+    { k: 'clearMeasured', l: 'Izmereno na mom štampaču', type: 'check' },
+    { type: 'custom', id: 'calibResult' },
+    { k: 'margin', l: 'Rezerva', min: 0, max: 2, step: 0.1, u: 'mm' },
+    { k: 'noseR', l: 'Poluprečnik dizne', min: 1, max: 6, step: 0.1, u: 'mm' },
+    { k: 'coneAngle', l: 'Nagib konusa dizne', min: 10, max: 80, step: 1, u: '°' },
+    { k: 'blockR', l: 'Poluprečnik bloka', min: 3, max: 25, step: 0.5, u: 'mm' },
+    { k: 'headR', l: 'Poluprečnik glave', min: 8, max: 45, step: 1, u: 'mm' },
+    { k: 'slopeMax', l: 'Najveći nagib', min: 5, max: 45, step: 1, u: '°' },
+    { k: 'vzMax', l: 'Z brzina, najviše', min: 2, max: 60, step: 0.5, u: 'mm/s' },
+    { k: 'flowMax', l: 'Protok, najviše', min: 3, max: 40, step: 0.5, u: 'mm³/s' },
+    { k: 'accel', l: 'Ubrzanje', min: 500, max: 20000, step: 100, u: 'mm/s²' },
+    { k: 'accelZ', l: 'Ubrzanje Z', min: 100, max: 5000, step: 50, u: 'mm/s²' },
+    { k: 'jerkXY', l: 'Jerk XY', min: 1, max: 30, step: 0.5, u: 'mm/s' },
+    { k: 'jerkZ', l: 'Jerk Z', min: 0.2, max: 10, step: 0.1, u: 'mm/s' },
+    { k: 'maxH', l: 'Najveća visina', min: 50, max: 320, step: 1, u: 'mm' },
+    { k: 'density', l: 'Gustina filamenta', min: 0.9, max: 1.6, step: 0.01, u: 'g/cm³' },
+  ] },
+];
+const ITEMS = SCHEMA.flatMap((s) => s.items);
+
+function customHTML(id) {
+  if (id === 'profileEditor') return `<div class="ctl" data-c="profileEditor"><span class="lab">Kriva profila<span class="mini">prevuci tačku · klik dodaje · dupli klik briše</span></span><div class="pe" id="pe"><svg id="peSvg" role="img" aria-label="Kriva profila"></svg></div><p class="mini" id="peInfo"></p></div>`;
+  if (id === 'stlLoad') return `<div class="ctl" data-c="stlLoad"><div class="drop" id="stlDrop" tabindex="0" role="button">Prevuci STL ili klikni (oblik se uzima kao spoljna površina oko vertikalne ose)</div><input type="file" id="stlFile" accept=".stl" hidden><p class="mini" id="stlInfo"></p></div>`;
+  if (id === 'texLoad') return `<div class="ctl" data-c="texLoad"><button class="btn" id="texBtn" type="button">Učitaj sliku (PNG, JPG)</button><input type="file" id="texFile" accept="image/*" hidden><p class="mini" id="texInfo">Svetlo na slici ide napolje, tamno unutra.</p></div>`;
+  if (id === 'calibTable') return `<div class="ctl" data-c="calibTable"><table class="calt" id="calT"></table><p class="mini">Štampaj bez dna, prati glavu i zaustavi štampu kad dizna počne da struže.</p></div>`;
+  if (id === 'calibResult') return `<div class="ctl" data-c="calibResult"><label for="calRes">Rezultat kalibracije</label><select id="calRes"></select></div>`;
+  return '';
+}
+function ctlHTML(it) {
+  if (it.type === 'custom') return customHTML(it.id);
+  const id = 'c-' + it.k, tag = `<span class="tag" data-tag="${it.k}" hidden>iz šablona</span>`;
+  if (it.type === 'seg') return `<div class="ctl" data-k="${it.k}"><span class="lab">${esc(it.l)}${tag}</span><div class="seg" role="group" aria-label="${esc(it.l)}">` +
+    it.opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="false">${esc(l)}</button>`).join('') + '</div></div>';
+  if (it.type === 'select') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}</label><select id="${id}">` +
+    it.opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('') + '</select></div>';
+  if (it.type === 'check') return `<div class="ctl" data-k="${it.k}"><label class="chk" for="${id}"><input type="checkbox" id="${id}"> ${esc(it.l)}</label></div>`;
+  if (it.type === 'text') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}</label><input type="text" id="${id}" maxlength="40" placeholder="${esc(it.ph || '')}" autocomplete="off"></div>`;
+  return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}${tag}</label><div class="row">` +
+    `<input type="range" id="r-${it.k}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${esc(it.l)}">` +
+    `<input type="number" id="${id}" min="${it.min}" max="${it.max}" step="${it.step}" inputmode="decimal"><span class="u">${esc(it.u || '')}</span></div></div>`;
+}
+$('#ctls').innerHTML = SCHEMA.map((s) => `<details${s.open ? ' open' : ''}><summary>${esc(s.sec)}</summary>` +
+  (s.help ? `<p class="help">${esc(s.help)}</p>` : '') + s.items.map(ctlHTML).join('') + '</details>').join('');
+
+function syncControls() {
+  for (const it of ITEMS) {
+    const box = it.type === 'custom' ? document.querySelector(`.ctl[data-c="${it.id}"]`) : document.querySelector(`.ctl[data-k="${it.k}"]`);
+    if (!box) continue;
+    box.hidden = it.show ? !it.show(P) : false;
+    if (it.type === 'custom') continue;
+    const v = P[it.k];
+    if (it.type === 'seg') box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    else if (it.type === 'select') box.querySelector('select').value = v;
+    else if (it.type === 'check') box.querySelector('input').checked = !!v;
+    else if (it.type === 'text') { const t = box.querySelector('input'); if (document.activeElement !== t) t.value = v; }
+    else {
+      const r = box.querySelector('input[type=range]'), n = box.querySelector('input[type=number]');
+      if (document.activeElement !== n) n.value = +Number(v).toFixed(4);
+      r.value = v;
+    }
+    const tag = box.querySelector(`[data-tag="${it.k}"]`);
+    if (tag) tag.hidden = !fromTpl.has(it.k);
+  }
+  $('#undo').disabled = !hist.length;
+  $('#redo').disabled = !fut.length;
+  syncCustom();
+}
+
+let snapPending = null;
+function snapshot() { if (!snapPending) snapPending = JSON.stringify(P); }
+function commit() {
+  if (snapPending && snapPending !== JSON.stringify(P)) { hist.push(snapPending); if (hist.length > 120) hist.shift(); fut.length = 0; }
+  snapPending = null;
+  syncControls();
+}
+function setParam(k, v, ms) {
+  const it = ITEMS.find((i) => i.k === k);
+  if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
+  P[k] = v;
+  fromTpl.delete(k);
+  onParamChanged(k);
+  syncControls();
+  schedule(ms == null ? 90 : ms);
+}
+
+$('#ctls').addEventListener('input', (e) => {
+  const box = e.target.closest('.ctl[data-k]');
+  if (!box) return;
+  snapshot();
+  const k = box.dataset.k;
+  if (e.target.type === 'range' || e.target.type === 'number') {
+    if (e.target.type === 'number' && e.target.value === '') return;
+    setParam(k, e.target.value);
+  } else if (e.target.tagName === 'SELECT') { setParam(k, e.target.value); commit(); }
+  else if (e.target.type === 'checkbox') { setParam(k, e.target.checked); commit(); }
+  else if (e.target.type === 'text') setParam(k, e.target.value.slice(0, 40), 250);
+});
+$('#ctls').addEventListener('change', (e) => { if (e.target.closest('.ctl[data-k]')) commit(); });
+$('#ctls').addEventListener('click', (e) => {
+  const b = e.target.closest('.ctl[data-k] .seg button');
+  if (!b) return;
+  snapshot();
+  setParam(b.closest('.ctl').dataset.k, b.dataset.v);
+  commit();
+});
+
+function undo() { if (!hist.length) return; fut.push(JSON.stringify(P)); P = sanitize(JSON.parse(hist.pop())); afterHist(); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(P)); P = sanitize(JSON.parse(fut.pop())); afterHist(); }
+function afterHist() { onParamChanged('*'); syncControls(); schedule(0); }
+$('#undo').addEventListener('click', undo);
+$('#redo').addEventListener('click', redo);
