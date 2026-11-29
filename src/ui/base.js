@@ -54,7 +54,7 @@ let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
 let BASE = null, DIFF = null, TRIAL = null, PROJ = null;
 const RAW = { stl: null, tex: null };
 const ASSETS = {};
-const fromTpl = new Set();
+const fromTpl = new Set(), fromRoll = new Set();
 const hist = [], fut = [];
 let colorMode = 'height';
 
@@ -263,7 +263,7 @@ function syncControls() {
       r.value = v;
     }
     const tag = box.querySelector(`[data-tag="${it.k}"]`);
-    if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k); tag.hidden = !fromTpl.has(it.k) && !lk; tag.textContent = lk ? 'zaključano' : 'iz šablona'; }
+    if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k), rl = fromRoll.has(it.k); tag.hidden = !fromTpl.has(it.k) && !lk && !rl; tag.textContent = lk ? 'zaključano' : rl ? 'iz rolne' : 'iz šablona'; }
     box.classList.toggle('locked', !!(P.jointLock && NP.JOINT_KEYS.includes(it.k)));
   }
   $('#undo').disabled = !hist.length;
@@ -283,7 +283,7 @@ function setParam(k, v, ms) {
   const it = ITEMS.find((i) => i.k === k);
   if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
   P[k] = v;
-  fromTpl.delete(k);
+  fromTpl.delete(k); fromRoll.delete(k);
   onParamChanged(k);
   syncControls();
   schedule(ms == null ? 90 : ms);

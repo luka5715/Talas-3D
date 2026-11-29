@@ -176,6 +176,8 @@ async function recompute() {
   const pl = curPlan();
   const tplState = pl ? { errors: pl.errors, warnings: pl.warnings, keptMsg: pl.keptMsg, footprint: NP.footprint(G, pl) } : null;
   CH = NP.checks(G, A, HC, tplState);
+  const fc = filCheck();
+  if (fc) CH.push(fc);
   renderKpis(); renderChecks(); drawUnroll(); syncCustom(); renderCool();
   afterRecompute();
   if (view) {

@@ -32,6 +32,8 @@ const DEFAULTS = Object.freeze({
   // gornji rub: talas, ravan ili blago uvučen; prelaz na postolje
   rim: 'wave', rimH: 8, rimIn: 4, joinStyle: 'flush', joinGap: 1.5,
   // sklop: grlo, sijalica, naleganje na postolje, zaključan spoj
+  // rolna za ovaj model (podešavanja su u biblioteci rolni i u projektu)
+  filId: '', filName: '',
   holder: 'aling', holderTop: 25, bulb: 'A60', bulbD: 60, bulbL: 108, bulbMargin: 0, seatAuto: true, seatZ: 0, jointName: '', jointLock: false,
   // štampa
   layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
@@ -951,7 +953,9 @@ function machineFromConfig(cfg, fi) {
     fanRamp: num('full_fan_speed_layer'), slowTime: num('slow_down_layer_time'), slowMin: num('slow_down_min_speed'), slowOn: num('slow_down_for_layer_cooling'),
     ovhOn: num('enable_overhang_bridge_fan'), ovhFan: num('overhang_fan_speed'), ovhThr: num('overhang_fan_threshold'),
     bed: cfgNum(cfg, plate, idx), bed0: cfgNum(cfg, plate + '_initial_layer', idx), plate: cfg.curr_bed_type || '',
+    vendor: (cfgStr(cfg, 'filament_vendor', idx) || '').replace(/^"|"$/g, ''), color: (cfgStr(cfg, 'filament_colour', idx) || '').replace(/^"|"$/g, '').slice(0, 7),
   };
+  o.printer = String(cfg.printer_model || '').replace(/^"|"$/g, '').trim();
   o.spiral = cfgNum(cfg, 'spiral_mode');
   o.relE = cfgNum(cfg, 'use_relative_e_distances');
   return o;
@@ -1860,7 +1864,7 @@ async function build3mf(tf, gcode, ex) {
 
 /* ---------------- sklop: presek, spoj sa postoljem, grlo i sijalica ---------------- */
 
-const TALAS_VERSION = '3.3';
+const TALAS_VERSION = '3.4';
 // mere spoja abažura i postolja: kad je spoj zaključan, ove vrednosti ostaju iste dok se menja oblik
 const JOINT_KEYS = ['base', 'bottomH', 'hole', 'holeD', 'notchD', 'notches', 'notchW', 'bayClear'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k]; return r; };
@@ -2160,6 +2164,143 @@ function bottomPatch(pIn, assets, targetR) {
   return patch;
 }
 
+/* ---------------- filament: rolne, katalog, Bambu profili, slaganje sa šablonom ---------------- */
+
+// polja rolne ↔ ključevi Bambu profila (isti nazivi kao u CONFIG_BLOCK-u isečenog fajla)
+const FIL_MAP = [['temp', 'nozzle_temperature'], ['temp0', 'nozzle_temperature_initial_layer'], ['tLo', 'nozzle_temperature_range_low'], ['tHi', 'nozzle_temperature_range_high'],
+  ['flowMax', 'filament_max_volumetric_speed'], ['density', 'filament_density'], ['diameter', 'filament_diameter'], ['flowRatio', 'filament_flow_ratio'],
+  ['fanOff', 'close_fan_the_first_x_layers'], ['fanMin', 'fan_min_speed'], ['fanMax', 'fan_max_speed'], ['fanCoolTime', 'fan_cooling_layer_time'], ['fanRamp', 'full_fan_speed_layer'],
+  ['slowTime', 'slow_down_layer_time'], ['slowMin', 'slow_down_min_speed'], ['slowOn', 'slow_down_for_layer_cooling'], ['ovhOn', 'enable_overhang_bridge_fan'], ['ovhFan', 'overhang_fan_speed'],
+  ['ovhThr', 'overhang_fan_threshold'], ['chamber', 'chamber_temperatures'], ['hrc', 'required_nozzle_HRC']];
+const BED_KEYS = { textured: 'textured_plate_temp', hot: 'hot_plate_temp', eng: 'eng_plate_temp', cool: 'cool_plate_temp', supertack: 'supertack_plate_temp' };
+const plateKey = (plate) => { const k = PLATE_KEYS[String(plate || '').trim()] || 'hot_plate_temp'; return Object.keys(BED_KEYS).find((b) => BED_KEYS[b] === k) || 'hot'; };
+const makeId = () => 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+// vrednost iz Bambu profila: niz po varijanti ekstrudera ili običan tekst
+function pv(v, vi) {
+  if (v == null) return null;
+  const a = Array.isArray(v) ? v : [v];
+  if (!a.length) return null;
+  return String(a[Math.min(Math.max(0, vi || 0), a.length - 1)]).trim().replace(/^"|"$/g, '');
+}
+function pnum(v, vi) { const t = pv(v, vi); if (t == null || t === '' || t === 'nil') return null; const f = parseFloat(t.replace('%', '')); return isFinite(f) ? f : null; }
+function filSettings(get) {
+  const s = { beds: {}, beds0: {} };
+  for (const [k, key] of FIL_MAP) { const v = get(key); if (v != null) s[k] = v; }
+  for (const b of Object.keys(BED_KEYS)) { const v = get(BED_KEYS[b]), v0 = get(BED_KEYS[b] + '_initial_layer'); if (v != null) s.beds[b] = v; if (v0 != null) s.beds0[b] = v0; }
+  return s;
+}
+// Bambu profil sa nasleđivanjem: roditelj (inherits) pa include šabloni pa sam profil. ext(name) daje roditelja kog nema u fajlovima.
+function resolveProfile(name, byName, ext, seen) {
+  seen = seen || new Set();
+  if (seen.has(name)) throw new Error(`Profil „${name}" nasleđuje sam sebe.`);
+  seen.add(name);
+  const d = byName.get(name) || (ext && ext(name));
+  if (!d) { const e = new Error(`Nedostaje osnovni profil „${name}". Učitaj ga zajedno sa ovim fajlom (u Bambu Studiju: izaberi taj profil, pa File → Export → Export Preset).`); e.missing = name; throw e; }
+  const par = d.inherits ? String(Array.isArray(d.inherits) ? d.inherits[0] : d.inherits).trim() : '';
+  const out = Object.assign({}, par ? resolveProfile(par, byName, ext, seen) : {});
+  for (const inc of [].concat(d.include || [])) { const t = byName.get(inc) || (ext && ext(inc)); if (t) for (const k of Object.keys(t)) if (!['name', 'inherits', 'include', 'from', 'instantiation', 'type', 'setting_id'].includes(k)) out[k] = t[k]; }
+  for (const k of Object.keys(d)) if (k !== 'include') out[k] = d[k];
+  return out;
+}
+// Rolna iz razrešenog Bambu profila; vrednosti za „Direct Drive Standard" (obična dizna P2S).
+function rollFromProfileMap(map, meta) {
+  meta = meta || {};
+  const variants = [].concat(map.filament_extruder_variant || []).map(String), vi = Math.max(0, variants.findIndex((v) => /Direct Drive Standard/i.test(v)));
+  const name = pv(map.name) || pv(map.filament_settings_id) || 'Filament';
+  const compat = [].concat(map.compatible_printers || []).map(String).filter(Boolean);
+  const nz = compat.map((c) => /(\d+(?:\.\d+)?)\s*nozzle/.exec(c)).filter(Boolean).map((m) => +m[1]);
+  return {
+    id: meta.id || makeId(), name: meta.name || name.replace(/\s*@.*$/, ''), profile: name, product: name.replace(/\s*@.*$/, ''),
+    vendor: pv(map.filament_vendor) || '', type: (pv(map.filament_type) || '').toUpperCase(), source: meta.source || 'mine', srcNote: meta.srcNote || '',
+    printer: meta.printer != null ? meta.printer : (compat[0] || '').replace(/\s+\d+(?:\.\d+)?\s*nozzle.*$/i, ''), nozzle: meta.nozzle != null ? meta.nozzle : nz.length ? nz[0] : null,
+    color: meta.color || (pv(map.default_filament_colour) || '').slice(0, 7), s: filSettings((k) => pnum(map[k], vi)),
+  };
+}
+// Rolna iz isečenog fajla: aktivni filament iz CONFIG_BLOCK-a (vrednosti su po filamentu na ploči).
+function rollFromConfig(cfg, fi, meta) {
+  meta = meta || {};
+  const idx = fi ? fi.index : 0, str = (k) => String(cfgStr(cfg, k, idx) || '').replace(/^"|"$/g, '').trim();
+  const profile = str('filament_settings_id').replace(/\s*\([^()]*\.3mf\)\s*$/i, '') || str('filament_type') || 'Filament';
+  const pm = String(cfg.printer_model || '').replace(/^"|"$/g, '').trim();
+  return {
+    id: meta.id || makeId(), name: meta.name || profile.replace(/\s*@.*$/, ''), profile, product: profile.replace(/\s*@.*$/, ''), vendor: str('filament_vendor'), type: str('filament_type').toUpperCase(),
+    source: 'mine', srcNote: meta.file ? `sačuvano iz ${meta.file}` : '', printer: pm, nozzle: cfgNum(cfg, 'nozzle_diameter'), plate: String(cfg.curr_bed_type || '').replace(/^"|"$/g, '').trim(),
+    color: (str('filament_colour') || '').slice(0, 7), filIndex: idx, filCount: fi ? fi.count : 1, s: filSettings((k) => cfgNum(cfg, k, idx)),
+  };
+}
+// Bambu profil (ključevi i nizovi) iz rolne, da uvezen korisnički profil može da nasledi rolnu iz kataloga.
+function profileMapFromRoll(r) {
+  const m = { name: r.profile, filament_vendor: [r.vendor], filament_type: [r.type], from: 'system' };
+  for (const [k, key] of FIL_MAP) if (r.s[k] != null) m[key] = [String(r.s[k]) + (k === 'ovhThr' ? '%' : '')];
+  for (const b of Object.keys(BED_KEYS)) { if (r.s.beds && r.s.beds[b] != null) m[BED_KEYS[b]] = [String(r.s.beds[b])]; if (r.s.beds0 && r.s.beds0[b] != null) m[BED_KEYS[b] + '_initial_layer'] = [String(r.s.beds0[b])]; }
+  if (r.printer) m.compatible_printers = [`${r.printer}${r.nozzle ? ` ${r.nozzle} nozzle` : ''}`];
+  return m;
+}
+const isFilamentProfile = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && (o.type === 'filament' || o.filament_type != null || o.filament_settings_id != null || o.nozzle_temperature != null);
+// Uvoz profila iz Bambu Studija: više JSON objekata odjednom, roditelji iz istih fajlova ili iz kataloga (catalogByName).
+function importFilamentProfiles(objs, catalogByName) {
+  const byName = new Map(), rolls = [], errors = [];
+  const list = [].concat(objs || []).filter(isFilamentProfile);
+  for (const o of list) if (o.name) byName.set(String(o.name), o);
+  const ext = (n) => (catalogByName && catalogByName.get(n) ? profileMapFromRoll(catalogByName.get(n)) : null);
+  // profil koji drugi u istom uvozu nasleđuju je samo osnova, ne posebna rolna
+  const parents = new Set(list.map((o) => (o.inherits ? String(Array.isArray(o.inherits) ? o.inherits[0] : o.inherits).trim() : '')).filter(Boolean));
+  for (const o of list) {
+    if (o.instantiation === 'false' || o.instantiation === false) continue;
+    if (o.name && parents.has(String(o.name)) && list.length > 1) continue;
+    const name = String(o.name || pv(o.filament_settings_id) || '');
+    try {
+      const map = name && byName.has(name) ? resolveProfile(name, byName, ext) : Object.assign({}, o);
+      rolls.push(rollFromProfileMap(map, { source: 'mine', srcNote: 'uvezeno iz Bambu Studija' + (o.inherits ? `, nasleđuje „${pv(o.inherits)}"` : '') }));
+    } catch (e) { errors.push({ name, missing: e.missing || null, msg: e.message }); }
+  }
+  return { rolls, errors };
+}
+const filFamily = (t) => String(t || '').toUpperCase().replace(/[-+ ].*$/, '');
+// Da li rolna odgovara filamentu iz šablona. Vraća najgori nivo i poruke.
+function filamentMatch(roll, tpl) {
+  const items = [], add = (level, text) => items.push({ level, text });
+  if (!roll) return { level: 'ok', items };
+  const rs = roll.s || {};
+  if (!tpl) {
+    add('info', `Rolna „${roll.name}" (${roll.profile}). Učitaj šablon isečen sa ovim profilom; start šablona određuje zagrevanje.`);
+    return { level: 'info', items };
+  }
+  const ts = tpl.s || {}, ta = String(roll.type || '').toUpperCase(), tb = String(tpl.type || '').toUpperCase(), np = (x) => String(x || '').trim().toLowerCase();
+  if (ta && tb && filFamily(ta) !== filFamily(tb))
+    add('err', `Rolna je ${ta}, a šablon je isečen za ${tb} („${tpl.profile}"). Start šablona zagreva diznu na ${fmt(ts.temp0 != null ? ts.temp0 : ts.temp, 0)} °C i ploču za ${tb}, pa izbor rolne nije dovoljan. U Bambu Studiju izaberi „${roll.profile}", iseci bilo koji predmet i učitaj taj šablon.`);
+  else if (ta && tb && ta !== tb) add('warn', `Rolna je ${ta}, a šablon ${tb} („${tpl.profile}"); proveri temperature i dizne.`);
+  else if (np(roll.profile) !== np(tpl.profile)) add('warn', `Isti materijal (${ta || tb}), drugi profil: šablon „${tpl.profile}", rolna „${roll.profile}".`);
+  if (roll.nozzle && tpl.nozzle && Math.abs(roll.nozzle - tpl.nozzle) > 0.01) add('err', `Profil rolne je za diznu ${roll.nozzle} mm, a šablon za ${tpl.nozzle} mm.`);
+  if (roll.printer && tpl.printer && np(roll.printer) !== np(tpl.printer)) add('warn', `Profil rolne je za ${roll.printer}, a šablon za ${tpl.printer}.`);
+  const same = filFamily(ta) === filFamily(tb) || !ta || !tb;
+  const t0 = ts.temp0 != null ? ts.temp0 : ts.temp, r0 = rs.temp0 != null ? rs.temp0 : rs.temp;
+  if (same && t0 != null && r0 != null && Math.abs(t0 - r0) >= 5)
+    add('warn', `Prvi sloj ide na ${fmt(t0, 0)} °C iz starta šablona, a rolna traži ${fmt(r0, 0)} °C` + (rs.temp != null && Math.abs(rs.temp - t0) >= 1 ? `; od drugog sloja Talas prebacuje na ${fmt(rs.temp, 0)} °C.` : '.'));
+  const pk = plateKey(tpl.plate), rb = rs.beds ? rs.beds[pk] : null, tb0 = ts.beds0 && ts.beds0[pk] != null ? ts.beds0[pk] : ts.beds ? ts.beds[pk] : null;
+  if (rb === 0) add('err', `Profil rolne ne dozvoljava ploču „${tpl.plate}" (temperatura 0).`);
+  else if (same && rb != null && tb0 != null && Math.abs(rb - tb0) >= 5) add('warn', `Ploča „${tpl.plate}": start šablona greje na ${fmt(tb0, 0)} °C, rolna traži ${fmt(rb, 0)} °C; od drugog sloja Talas prebacuje na ${fmt(rb, 0)} °C.`);
+  if ((rs.hrc || 0) > 3) add('warn', 'Abrazivan filament: treba kaljena dizna.');
+  if (!items.length) add('ok', `Šablon je isečen sa istim profilom („${tpl.profile}").`);
+  const rank = { ok: 0, info: 1, warn: 2, err: 3 }, level = items.reduce((m, q) => (rank[q.level] > rank[m] ? q.level : m), 'ok');
+  return { level, items };
+}
+// Parametri Talasa iz rolne: protok, gustina, hlađenje i temperature od drugog sloja (posle starta iz šablona).
+function rollPatch(roll, tpl) {
+  const s = roll.s || {}, o = {};
+  if (s.flowMax > 0) o.flowMax = s.flowMax;
+  if (s.density > 0) o.density = s.density;
+  Object.assign(o, coolingFromFilament({ fanOff: s.fanOff, fanMin: s.fanMin, fanMax: s.fanMax, fanCoolTime: s.fanCoolTime, fanRamp: s.fanRamp, slowTime: s.slowTime, slowMin: s.slowMin, slowOn: s.slowOn, ovhOn: s.ovhOn, ovhFan: s.ovhFan, ovhThr: s.ovhThr, temp: s.temp, temp0: s.temp0 }));
+  delete o.bed2;
+  const pk = plateKey(tpl ? tpl.plate : roll.plate), rb = s.beds ? s.beds[pk] : null, rb0 = s.beds0 ? s.beds0[pk] : null;
+  if (tpl) {
+    const ts = tpl.s || {}, t0 = ts.temp0 != null ? ts.temp0 : ts.temp, b0 = ts.beds0 && ts.beds0[plateKey(tpl.plate)] != null ? ts.beds0[plateKey(tpl.plate)] : null;
+    o.temp2 = s.temp != null && t0 != null && Math.abs(s.temp - t0) >= 1 ? s.temp : 0;
+    o.bed2 = rb != null && rb > 0 && b0 != null && Math.abs(rb - b0) >= 1 ? rb : 0;
+  } else o.bed2 = rb != null && rb0 != null && rb > 0 && rb !== rb0 ? rb : 0;
+  return o;
+}
+
 /* ---------------- vreme, trošak, projekat, verzije, ispravke ---------------- */
 
 // Varijante koje vredi preračunati: koliko bi jedna promena uštedela.
@@ -2353,7 +2494,7 @@ async function exportJob(T, params, assets, o) {
 const API = {
   DEFAULTS, withDefaults, radiusAt, monotone, cleanProfile, profileFn, sectionFactor, waveFn, zOffset, envelope, calibBands, noiseComps, designZ0,
   slojeva, makeShape, sampleBest, generate, holeRadius, analyze, plannerTimes, fanFor, fanSchedule, headAllowed, headCheck, checks, textKey, exportJob, auxFanCmds,
-  TALAS_VERSION, JOINT_KEYS, HOLDERS, BULBS, bulbOf, wallRadii, cleanCurve, curveOf, secOne, cleanKeys, sectionFn, ribShape, ribsFn, outlineAt, rimInfo, junctionTarget, bottomPatch, bottomOuter, standIn, bulbCenter, rimFade, shadeSection, stlSection, stlSliceZ, stlRmaxAt, stlRingAt, stlGridRange, jointMeasure, bulbProfile, bulbCheck, whatIfVariants, costCalc,
+  TALAS_VERSION, JOINT_KEYS, HOLDERS, BULBS, bulbOf, wallRadii, cleanCurve, curveOf, secOne, cleanKeys, sectionFn, ribShape, ribsFn, outlineAt, rimInfo, junctionTarget, bottomPatch, bottomOuter, standIn, bulbCenter, rimFade, FIL_MAP, BED_KEYS, plateKey, resolveProfile, rollFromProfileMap, rollFromConfig, profileMapFromRoll, importFilamentProfiles, filamentMatch, rollPatch, filFamily, pnum, shadeSection, stlSection, stlSliceZ, stlRmaxAt, stlRingAt, stlGridRange, jointMeasure, bulbProfile, bulbCheck, whatIfVariants, costCalc,
   fingerprint, sameFingerprint, packProject, unpackProject, designStats, diffVersions, pathDelta, fixFor, pointNear, pick,
   bodyLines, bodyOnlyGcode, wallOnlyGcode: bodyOnlyGcode, parseWords, cfgNum, cfgStr, filamentIndex, machineFromConfig, coolingFromFilament,
   scanBytes, scanGcode, layerOutlineBytes, keptSegments, planTemplate, footprint, matchBottom, assemble,

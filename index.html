@@ -118,6 +118,16 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .skrow .skname{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);min-width:64px}.skrow .skname i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .skrow label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px}.skrow input{width:62px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg);font-size:14px}
 .skrow select{width:auto;flex:0 0 auto;min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}.skrow button{margin-left:auto}
+.fnow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px}.fnow.lvl-err{border-color:var(--red)}.fnow.lvl-warn{border-color:var(--warn)}.fnow.lvl-ok{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+.fnow .kv{margin:6px 0}.fnow .msgs{margin:6px 0 4px}.fnhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fnhead b{font-size:15px}
+.fsw{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:0 0 auto;display:inline-block}
+.fbadge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap}.fbadge.src-p2s{color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent)}
+.fbadge.src-maker{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}.fbadge.src-mine{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.flist{display:grid;gap:8px;margin:6px 0}.fcard{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.fcard.on{border-color:var(--slate);box-shadow:0 0 0 1px var(--slate) inset}
+.fcard .fsub{margin:3px 0 0;font-size:13px;color:var(--mut)}.fcard .fset{margin:2px 0 0;font-size:12.5px;color:var(--mut)}.fcard .fixes{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fcard select{min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;padding:0 6px}.fuse{font-size:13px;color:var(--slate);font-weight:600}
+.fform{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.fform input[type=text]{flex:1;min-width:140px;min-height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);font-size:15px}.fform input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:6px;padding:0;background:none}
+.ffil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ffil input{grid-column:1/-1;min-height:40px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--bg);font-size:15px}.ffil select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}
 .dvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}.dvcol+.dvcol{margin-left:10px}.dvbar .chk{min-height:36px}.dvcol{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 .dvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dvgrid figure{margin:0}.dvgrid img{width:100%;aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:block}.dvgrid figcaption{font-size:13px;color:var(--mut);margin-top:4px}
 .dvgrid[aria-busy=true]{opacity:.6}
@@ -272,6 +282,25 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       </div>
       <ul class="plog" id="plog"></ul>
     </details>
+    <details id="filSec"><summary>Filament i rolne</summary>
+      <p class="help">Rolna je filament sa podešavanjima za tvoj P2S i diznu 0,4. Jednom je izabereš, a Talas preuzme protok, gustinu, hlađenje i temperaturu; start i zagrevanje ostaju iz šablona, pa Talas proverava da li je šablon isečen za isti filament.</p>
+      <div class="lh"><span class="lab">Za ovaj model</span><i data-info="filNow"></i></div>
+      <div id="filNow" class="fnow"></div>
+      <div class="brow"><button class="btn" id="filFromTpl" type="button" disabled>Sačuvaj filament iz ovog .gcode.3mf</button><i data-info="filFromTpl"></i></div>
+      <div class="lh" style="margin-top:10px"><span class="lab">Filteri</span><i data-info="filFilters"></i></div>
+      <div class="ffil"><select id="filVendor" aria-label="Proizvođač"></select><select id="filType" aria-label="Materijal"></select><input type="search" id="filQ" placeholder="pretraga, npr. Silk ili Dark Copper" aria-label="Pretraga filamenta" autocomplete="off"></div>
+      <div class="hrow" style="margin-top:12px"><h2>Moje rolne</h2><i data-info="filMine"></i></div>
+      <div id="filMine" class="flist"></div>
+      <div class="hrow" style="margin-top:12px"><h2>Katalog proizvođača</h2><i data-info="filCat"></i></div>
+      <p class="mini" id="filCatInfo"></p>
+      <div id="filCat" class="flist"></div>
+      <div class="stack">
+        <div class="brow"><button class="btn" id="filImpBtn" type="button">Uvezi profil iz Bambu Studija (.json, .zip)</button><i data-info="filImpBtn"></i></div>
+        <div class="brow"><button class="btn" id="filExp" type="button">Izvezi moje rolne (.json)</button><i data-info="filExp"></i></div>
+        <div class="brow"><button class="btn" id="filImp" type="button">Uvezi moje rolne</button><i data-info="filImp"></i></div>
+      </div>
+      <input type="file" id="filImpFile" accept=".json,.zip,.bbscfg,.bbsflmt" multiple hidden><input type="file" id="filImpRolls" accept=".json" hidden>
+    </details>
     <details open id="tplSec"><summary>Šablon i export</summary>
       <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>
       <div class="lh"><span class="lab">Šablon (.gcode.3mf)</span><i data-info="tplDrop"></i></div>
@@ -375,6 +404,8 @@ const DEFAULTS = Object.freeze({
   // gornji rub: talas, ravan ili blago uvučen; prelaz na postolje
   rim: 'wave', rimH: 8, rimIn: 4, joinStyle: 'flush', joinGap: 1.5,
   // sklop: grlo, sijalica, naleganje na postolje, zaključan spoj
+  // rolna za ovaj model (podešavanja su u biblioteci rolni i u projektu)
+  filId: '', filName: '',
   holder: 'aling', holderTop: 25, bulb: 'A60', bulbD: 60, bulbL: 108, bulbMargin: 0, seatAuto: true, seatZ: 0, jointName: '', jointLock: false,
   // štampa
   layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
@@ -1294,7 +1325,9 @@ function machineFromConfig(cfg, fi) {
     fanRamp: num('full_fan_speed_layer'), slowTime: num('slow_down_layer_time'), slowMin: num('slow_down_min_speed'), slowOn: num('slow_down_for_layer_cooling'),
     ovhOn: num('enable_overhang_bridge_fan'), ovhFan: num('overhang_fan_speed'), ovhThr: num('overhang_fan_threshold'),
     bed: cfgNum(cfg, plate, idx), bed0: cfgNum(cfg, plate + '_initial_layer', idx), plate: cfg.curr_bed_type || '',
+    vendor: (cfgStr(cfg, 'filament_vendor', idx) || '').replace(/^"|"$/g, ''), color: (cfgStr(cfg, 'filament_colour', idx) || '').replace(/^"|"$/g, '').slice(0, 7),
   };
+  o.printer = String(cfg.printer_model || '').replace(/^"|"$/g, '').trim();
   o.spiral = cfgNum(cfg, 'spiral_mode');
   o.relE = cfgNum(cfg, 'use_relative_e_distances');
   return o;
@@ -2203,7 +2236,7 @@ async function build3mf(tf, gcode, ex) {
 
 /* ---------------- sklop: presek, spoj sa postoljem, grlo i sijalica ---------------- */
 
-const TALAS_VERSION = '3.3';
+const TALAS_VERSION = '3.4';
 // mere spoja abažura i postolja: kad je spoj zaključan, ove vrednosti ostaju iste dok se menja oblik
 const JOINT_KEYS = ['base', 'bottomH', 'hole', 'holeD', 'notchD', 'notches', 'notchW', 'bayClear'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k]; return r; };
@@ -2503,6 +2536,143 @@ function bottomPatch(pIn, assets, targetR) {
   return patch;
 }
 
+/* ---------------- filament: rolne, katalog, Bambu profili, slaganje sa šablonom ---------------- */
+
+// polja rolne ↔ ključevi Bambu profila (isti nazivi kao u CONFIG_BLOCK-u isečenog fajla)
+const FIL_MAP = [['temp', 'nozzle_temperature'], ['temp0', 'nozzle_temperature_initial_layer'], ['tLo', 'nozzle_temperature_range_low'], ['tHi', 'nozzle_temperature_range_high'],
+  ['flowMax', 'filament_max_volumetric_speed'], ['density', 'filament_density'], ['diameter', 'filament_diameter'], ['flowRatio', 'filament_flow_ratio'],
+  ['fanOff', 'close_fan_the_first_x_layers'], ['fanMin', 'fan_min_speed'], ['fanMax', 'fan_max_speed'], ['fanCoolTime', 'fan_cooling_layer_time'], ['fanRamp', 'full_fan_speed_layer'],
+  ['slowTime', 'slow_down_layer_time'], ['slowMin', 'slow_down_min_speed'], ['slowOn', 'slow_down_for_layer_cooling'], ['ovhOn', 'enable_overhang_bridge_fan'], ['ovhFan', 'overhang_fan_speed'],
+  ['ovhThr', 'overhang_fan_threshold'], ['chamber', 'chamber_temperatures'], ['hrc', 'required_nozzle_HRC']];
+const BED_KEYS = { textured: 'textured_plate_temp', hot: 'hot_plate_temp', eng: 'eng_plate_temp', cool: 'cool_plate_temp', supertack: 'supertack_plate_temp' };
+const plateKey = (plate) => { const k = PLATE_KEYS[String(plate || '').trim()] || 'hot_plate_temp'; return Object.keys(BED_KEYS).find((b) => BED_KEYS[b] === k) || 'hot'; };
+const makeId = () => 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+// vrednost iz Bambu profila: niz po varijanti ekstrudera ili običan tekst
+function pv(v, vi) {
+  if (v == null) return null;
+  const a = Array.isArray(v) ? v : [v];
+  if (!a.length) return null;
+  return String(a[Math.min(Math.max(0, vi || 0), a.length - 1)]).trim().replace(/^"|"$/g, '');
+}
+function pnum(v, vi) { const t = pv(v, vi); if (t == null || t === '' || t === 'nil') return null; const f = parseFloat(t.replace('%', '')); return isFinite(f) ? f : null; }
+function filSettings(get) {
+  const s = { beds: {}, beds0: {} };
+  for (const [k, key] of FIL_MAP) { const v = get(key); if (v != null) s[k] = v; }
+  for (const b of Object.keys(BED_KEYS)) { const v = get(BED_KEYS[b]), v0 = get(BED_KEYS[b] + '_initial_layer'); if (v != null) s.beds[b] = v; if (v0 != null) s.beds0[b] = v0; }
+  return s;
+}
+// Bambu profil sa nasleđivanjem: roditelj (inherits) pa include šabloni pa sam profil. ext(name) daje roditelja kog nema u fajlovima.
+function resolveProfile(name, byName, ext, seen) {
+  seen = seen || new Set();
+  if (seen.has(name)) throw new Error(`Profil „${name}" nasleđuje sam sebe.`);
+  seen.add(name);
+  const d = byName.get(name) || (ext && ext(name));
+  if (!d) { const e = new Error(`Nedostaje osnovni profil „${name}". Učitaj ga zajedno sa ovim fajlom (u Bambu Studiju: izaberi taj profil, pa File → Export → Export Preset).`); e.missing = name; throw e; }
+  const par = d.inherits ? String(Array.isArray(d.inherits) ? d.inherits[0] : d.inherits).trim() : '';
+  const out = Object.assign({}, par ? resolveProfile(par, byName, ext, seen) : {});
+  for (const inc of [].concat(d.include || [])) { const t = byName.get(inc) || (ext && ext(inc)); if (t) for (const k of Object.keys(t)) if (!['name', 'inherits', 'include', 'from', 'instantiation', 'type', 'setting_id'].includes(k)) out[k] = t[k]; }
+  for (const k of Object.keys(d)) if (k !== 'include') out[k] = d[k];
+  return out;
+}
+// Rolna iz razrešenog Bambu profila; vrednosti za „Direct Drive Standard" (obična dizna P2S).
+function rollFromProfileMap(map, meta) {
+  meta = meta || {};
+  const variants = [].concat(map.filament_extruder_variant || []).map(String), vi = Math.max(0, variants.findIndex((v) => /Direct Drive Standard/i.test(v)));
+  const name = pv(map.name) || pv(map.filament_settings_id) || 'Filament';
+  const compat = [].concat(map.compatible_printers || []).map(String).filter(Boolean);
+  const nz = compat.map((c) => /(\d+(?:\.\d+)?)\s*nozzle/.exec(c)).filter(Boolean).map((m) => +m[1]);
+  return {
+    id: meta.id || makeId(), name: meta.name || name.replace(/\s*@.*$/, ''), profile: name, product: name.replace(/\s*@.*$/, ''),
+    vendor: pv(map.filament_vendor) || '', type: (pv(map.filament_type) || '').toUpperCase(), source: meta.source || 'mine', srcNote: meta.srcNote || '',
+    printer: meta.printer != null ? meta.printer : (compat[0] || '').replace(/\s+\d+(?:\.\d+)?\s*nozzle.*$/i, ''), nozzle: meta.nozzle != null ? meta.nozzle : nz.length ? nz[0] : null,
+    color: meta.color || (pv(map.default_filament_colour) || '').slice(0, 7), s: filSettings((k) => pnum(map[k], vi)),
+  };
+}
+// Rolna iz isečenog fajla: aktivni filament iz CONFIG_BLOCK-a (vrednosti su po filamentu na ploči).
+function rollFromConfig(cfg, fi, meta) {
+  meta = meta || {};
+  const idx = fi ? fi.index : 0, str = (k) => String(cfgStr(cfg, k, idx) || '').replace(/^"|"$/g, '').trim();
+  const profile = str('filament_settings_id').replace(/\s*\([^()]*\.3mf\)\s*$/i, '') || str('filament_type') || 'Filament';
+  const pm = String(cfg.printer_model || '').replace(/^"|"$/g, '').trim();
+  return {
+    id: meta.id || makeId(), name: meta.name || profile.replace(/\s*@.*$/, ''), profile, product: profile.replace(/\s*@.*$/, ''), vendor: str('filament_vendor'), type: str('filament_type').toUpperCase(),
+    source: 'mine', srcNote: meta.file ? `sačuvano iz ${meta.file}` : '', printer: pm, nozzle: cfgNum(cfg, 'nozzle_diameter'), plate: String(cfg.curr_bed_type || '').replace(/^"|"$/g, '').trim(),
+    color: (str('filament_colour') || '').slice(0, 7), filIndex: idx, filCount: fi ? fi.count : 1, s: filSettings((k) => cfgNum(cfg, k, idx)),
+  };
+}
+// Bambu profil (ključevi i nizovi) iz rolne, da uvezen korisnički profil može da nasledi rolnu iz kataloga.
+function profileMapFromRoll(r) {
+  const m = { name: r.profile, filament_vendor: [r.vendor], filament_type: [r.type], from: 'system' };
+  for (const [k, key] of FIL_MAP) if (r.s[k] != null) m[key] = [String(r.s[k]) + (k === 'ovhThr' ? '%' : '')];
+  for (const b of Object.keys(BED_KEYS)) { if (r.s.beds && r.s.beds[b] != null) m[BED_KEYS[b]] = [String(r.s.beds[b])]; if (r.s.beds0 && r.s.beds0[b] != null) m[BED_KEYS[b] + '_initial_layer'] = [String(r.s.beds0[b])]; }
+  if (r.printer) m.compatible_printers = [`${r.printer}${r.nozzle ? ` ${r.nozzle} nozzle` : ''}`];
+  return m;
+}
+const isFilamentProfile = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && (o.type === 'filament' || o.filament_type != null || o.filament_settings_id != null || o.nozzle_temperature != null);
+// Uvoz profila iz Bambu Studija: više JSON objekata odjednom, roditelji iz istih fajlova ili iz kataloga (catalogByName).
+function importFilamentProfiles(objs, catalogByName) {
+  const byName = new Map(), rolls = [], errors = [];
+  const list = [].concat(objs || []).filter(isFilamentProfile);
+  for (const o of list) if (o.name) byName.set(String(o.name), o);
+  const ext = (n) => (catalogByName && catalogByName.get(n) ? profileMapFromRoll(catalogByName.get(n)) : null);
+  // profil koji drugi u istom uvozu nasleđuju je samo osnova, ne posebna rolna
+  const parents = new Set(list.map((o) => (o.inherits ? String(Array.isArray(o.inherits) ? o.inherits[0] : o.inherits).trim() : '')).filter(Boolean));
+  for (const o of list) {
+    if (o.instantiation === 'false' || o.instantiation === false) continue;
+    if (o.name && parents.has(String(o.name)) && list.length > 1) continue;
+    const name = String(o.name || pv(o.filament_settings_id) || '');
+    try {
+      const map = name && byName.has(name) ? resolveProfile(name, byName, ext) : Object.assign({}, o);
+      rolls.push(rollFromProfileMap(map, { source: 'mine', srcNote: 'uvezeno iz Bambu Studija' + (o.inherits ? `, nasleđuje „${pv(o.inherits)}"` : '') }));
+    } catch (e) { errors.push({ name, missing: e.missing || null, msg: e.message }); }
+  }
+  return { rolls, errors };
+}
+const filFamily = (t) => String(t || '').toUpperCase().replace(/[-+ ].*$/, '');
+// Da li rolna odgovara filamentu iz šablona. Vraća najgori nivo i poruke.
+function filamentMatch(roll, tpl) {
+  const items = [], add = (level, text) => items.push({ level, text });
+  if (!roll) return { level: 'ok', items };
+  const rs = roll.s || {};
+  if (!tpl) {
+    add('info', `Rolna „${roll.name}" (${roll.profile}). Učitaj šablon isečen sa ovim profilom; start šablona određuje zagrevanje.`);
+    return { level: 'info', items };
+  }
+  const ts = tpl.s || {}, ta = String(roll.type || '').toUpperCase(), tb = String(tpl.type || '').toUpperCase(), np = (x) => String(x || '').trim().toLowerCase();
+  if (ta && tb && filFamily(ta) !== filFamily(tb))
+    add('err', `Rolna je ${ta}, a šablon je isečen za ${tb} („${tpl.profile}"). Start šablona zagreva diznu na ${fmt(ts.temp0 != null ? ts.temp0 : ts.temp, 0)} °C i ploču za ${tb}, pa izbor rolne nije dovoljan. U Bambu Studiju izaberi „${roll.profile}", iseci bilo koji predmet i učitaj taj šablon.`);
+  else if (ta && tb && ta !== tb) add('warn', `Rolna je ${ta}, a šablon ${tb} („${tpl.profile}"); proveri temperature i dizne.`);
+  else if (np(roll.profile) !== np(tpl.profile)) add('warn', `Isti materijal (${ta || tb}), drugi profil: šablon „${tpl.profile}", rolna „${roll.profile}".`);
+  if (roll.nozzle && tpl.nozzle && Math.abs(roll.nozzle - tpl.nozzle) > 0.01) add('err', `Profil rolne je za diznu ${roll.nozzle} mm, a šablon za ${tpl.nozzle} mm.`);
+  if (roll.printer && tpl.printer && np(roll.printer) !== np(tpl.printer)) add('warn', `Profil rolne je za ${roll.printer}, a šablon za ${tpl.printer}.`);
+  const same = filFamily(ta) === filFamily(tb) || !ta || !tb;
+  const t0 = ts.temp0 != null ? ts.temp0 : ts.temp, r0 = rs.temp0 != null ? rs.temp0 : rs.temp;
+  if (same && t0 != null && r0 != null && Math.abs(t0 - r0) >= 5)
+    add('warn', `Prvi sloj ide na ${fmt(t0, 0)} °C iz starta šablona, a rolna traži ${fmt(r0, 0)} °C` + (rs.temp != null && Math.abs(rs.temp - t0) >= 1 ? `; od drugog sloja Talas prebacuje na ${fmt(rs.temp, 0)} °C.` : '.'));
+  const pk = plateKey(tpl.plate), rb = rs.beds ? rs.beds[pk] : null, tb0 = ts.beds0 && ts.beds0[pk] != null ? ts.beds0[pk] : ts.beds ? ts.beds[pk] : null;
+  if (rb === 0) add('err', `Profil rolne ne dozvoljava ploču „${tpl.plate}" (temperatura 0).`);
+  else if (same && rb != null && tb0 != null && Math.abs(rb - tb0) >= 5) add('warn', `Ploča „${tpl.plate}": start šablona greje na ${fmt(tb0, 0)} °C, rolna traži ${fmt(rb, 0)} °C; od drugog sloja Talas prebacuje na ${fmt(rb, 0)} °C.`);
+  if ((rs.hrc || 0) > 3) add('warn', 'Abrazivan filament: treba kaljena dizna.');
+  if (!items.length) add('ok', `Šablon je isečen sa istim profilom („${tpl.profile}").`);
+  const rank = { ok: 0, info: 1, warn: 2, err: 3 }, level = items.reduce((m, q) => (rank[q.level] > rank[m] ? q.level : m), 'ok');
+  return { level, items };
+}
+// Parametri Talasa iz rolne: protok, gustina, hlađenje i temperature od drugog sloja (posle starta iz šablona).
+function rollPatch(roll, tpl) {
+  const s = roll.s || {}, o = {};
+  if (s.flowMax > 0) o.flowMax = s.flowMax;
+  if (s.density > 0) o.density = s.density;
+  Object.assign(o, coolingFromFilament({ fanOff: s.fanOff, fanMin: s.fanMin, fanMax: s.fanMax, fanCoolTime: s.fanCoolTime, fanRamp: s.fanRamp, slowTime: s.slowTime, slowMin: s.slowMin, slowOn: s.slowOn, ovhOn: s.ovhOn, ovhFan: s.ovhFan, ovhThr: s.ovhThr, temp: s.temp, temp0: s.temp0 }));
+  delete o.bed2;
+  const pk = plateKey(tpl ? tpl.plate : roll.plate), rb = s.beds ? s.beds[pk] : null, rb0 = s.beds0 ? s.beds0[pk] : null;
+  if (tpl) {
+    const ts = tpl.s || {}, t0 = ts.temp0 != null ? ts.temp0 : ts.temp, b0 = ts.beds0 && ts.beds0[plateKey(tpl.plate)] != null ? ts.beds0[plateKey(tpl.plate)] : null;
+    o.temp2 = s.temp != null && t0 != null && Math.abs(s.temp - t0) >= 1 ? s.temp : 0;
+    o.bed2 = rb != null && rb > 0 && b0 != null && Math.abs(rb - b0) >= 1 ? rb : 0;
+  } else o.bed2 = rb != null && rb0 != null && rb > 0 && rb !== rb0 ? rb : 0;
+  return o;
+}
+
 /* ---------------- vreme, trošak, projekat, verzije, ispravke ---------------- */
 
 // Varijante koje vredi preračunati: koliko bi jedna promena uštedela.
@@ -2696,7 +2866,7 @@ async function exportJob(T, params, assets, o) {
 const API = {
   DEFAULTS, withDefaults, radiusAt, monotone, cleanProfile, profileFn, sectionFactor, waveFn, zOffset, envelope, calibBands, noiseComps, designZ0,
   slojeva, makeShape, sampleBest, generate, holeRadius, analyze, plannerTimes, fanFor, fanSchedule, headAllowed, headCheck, checks, textKey, exportJob, auxFanCmds,
-  TALAS_VERSION, JOINT_KEYS, HOLDERS, BULBS, bulbOf, wallRadii, cleanCurve, curveOf, secOne, cleanKeys, sectionFn, ribShape, ribsFn, outlineAt, rimInfo, junctionTarget, bottomPatch, bottomOuter, standIn, bulbCenter, rimFade, shadeSection, stlSection, stlSliceZ, stlRmaxAt, stlRingAt, stlGridRange, jointMeasure, bulbProfile, bulbCheck, whatIfVariants, costCalc,
+  TALAS_VERSION, JOINT_KEYS, HOLDERS, BULBS, bulbOf, wallRadii, cleanCurve, curveOf, secOne, cleanKeys, sectionFn, ribShape, ribsFn, outlineAt, rimInfo, junctionTarget, bottomPatch, bottomOuter, standIn, bulbCenter, rimFade, FIL_MAP, BED_KEYS, plateKey, resolveProfile, rollFromProfileMap, rollFromConfig, profileMapFromRoll, importFilamentProfiles, filamentMatch, rollPatch, filFamily, pnum, shadeSection, stlSection, stlSliceZ, stlRmaxAt, stlRingAt, stlGridRange, jointMeasure, bulbProfile, bulbCheck, whatIfVariants, costCalc,
   fingerprint, sameFingerprint, packProject, unpackProject, designStats, diffVersions, pathDelta, fixFor, pointNear, pick,
   bodyLines, bodyOnlyGcode, wallOnlyGcode: bodyOnlyGcode, parseWords, cfgNum, cfgStr, filamentIndex, machineFromConfig, coolingFromFilament,
   scanBytes, scanGcode, layerOutlineBytes, keptSegments, planTemplate, footprint, matchBottom, assemble,
@@ -2710,6 +2880,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API;
 </script>
 <script>
 {
+const CATALOG = {"built":"2026-11-29","bambuStudio":"23a3375 (24. 11. 2026)","azurefilm":"29. 11. 2026","printer":"Bambu Lab P2S 0.4 nozzle","items":[{"id":"bbl:Bambu ABS @BBL P2S","name":"Bambu ABS","profile":"Bambu ABS @BBL P2S","product":"Bambu ABS","vendor":"Bambu Lab","type":"ABS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":270,"temp0":260,"tLo":240,"tHi":280,"flowMax":16,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":65,"hrc":3}},{"id":"bbl:Bambu Support for ABS @BBL P2S","name":"Bambu Support for ABS","profile":"Bambu Support for ABS @BBL P2S","product":"Bambu Support for ABS","vendor":"Bambu Lab","type":"ABS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":270,"temp0":260,"tLo":240,"tHi":270,"flowMax":6,"density":1.16,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Bambu ABS-GF @BBL P2S","name":"Bambu ABS-GF","profile":"Bambu ABS-GF @BBL P2S","product":"Bambu ABS-GF","vendor":"Bambu Lab","type":"ABS-GF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":270,"temp0":260,"tLo":240,"tHi":280,"flowMax":12,"density":1.08,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":12,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":30,"ovhThr":10,"chamber":60,"hrc":3}},{"id":"bbl:Bambu ASA @BBL P2S 0.4 nozzle","name":"Bambu ASA","profile":"Bambu ASA @BBL P2S 0.4 nozzle","product":"Bambu ASA","vendor":"Bambu Lab","type":"ASA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":270,"temp0":270,"tLo":240,"tHi":280,"flowMax":18,"density":1.05,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":35,"fanCoolTime":35,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":65,"hrc":3}},{"id":"bbl:Bambu ASA-Aero @BBL P2S","name":"Bambu ASA-Aero","profile":"Bambu ASA-Aero @BBL P2S","product":"Bambu ASA-Aero","vendor":"Bambu Lab","type":"ASA-AERO","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":270,"temp0":270,"tLo":240,"tHi":280,"flowMax":6,"density":0.99,"diameter":1.75,"flowRatio":0.52,"fanOff":3,"fanMin":30,"fanMax":50,"fanCoolTime":30,"fanRamp":0,"slowTime":5,"slowMin":20,"slowOn":1,"ovhFan":50,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Bambu ASA-CF @BBL P2S 0.4 nozzle","name":"Bambu ASA-CF","profile":"Bambu ASA-CF @BBL P2S 0.4 nozzle","product":"Bambu ASA-CF","vendor":"Bambu Lab","type":"ASA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":275,"temp0":275,"tLo":250,"tHi":280,"flowMax":18,"density":1.02,"diameter":1.75,"flowRatio":0.9,"fanOff":3,"fanMin":10,"fanMax":25,"fanCoolTime":35,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Bambu Support For PA/PET @BBL P2S","name":"Bambu Support For PA/PET","profile":"Bambu Support For PA/PET @BBL P2S","product":"Bambu Support For PA/PET","vendor":"Bambu Lab","type":"PA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":280,"temp0":280,"tLo":260,"tHi":300,"flowMax":8,"density":1.22,"diameter":1.75,"flowRatio":1,"fanOff":3,"fanMin":0,"fanMax":60,"fanCoolTime":10,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":30,"ovhThr":95,"chamber":60,"hrc":3}},{"id":"bbl:Bambu Support G @BBL P2S","name":"Bambu Support G","profile":"Bambu Support G @BBL P2S","product":"Bambu Support G","vendor":"Bambu Lab","type":"PA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":280,"temp0":280,"tLo":260,"tHi":300,"flowMax":8,"density":1.22,"diameter":1.75,"flowRatio":1,"fanOff":3,"fanMin":0,"fanMax":60,"fanCoolTime":10,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":30,"ovhThr":95,"chamber":60,"hrc":3}},{"id":"bbl:Bambu PA-CF @BBL P2S","name":"Bambu PA-CF","profile":"Bambu PA-CF @BBL P2S","product":"Bambu PA-CF","vendor":"Bambu Lab","type":"PA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":260,"tHi":300,"flowMax":8,"density":1.09,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":2,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Bambu PAHT-CF @BBL P2S","name":"Bambu PAHT-CF","profile":"Bambu PAHT-CF @BBL P2S","product":"Bambu PAHT-CF","vendor":"Bambu Lab","type":"PA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":260,"tHi":300,"flowMax":8,"density":1.06,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":2,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Bambu PA6-GF @BBL P2S","name":"Bambu PA6-GF","profile":"Bambu PA6-GF @BBL P2S","product":"Bambu PA6-GF","vendor":"Bambu Lab","type":"PA-GF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":265,"temp0":265,"tLo":260,"tHi":300,"flowMax":10.5,"density":1.14,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":2,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Bambu PA6-CF @BBL P2S","name":"Bambu PA6-CF","profile":"Bambu PA6-CF @BBL P2S","product":"Bambu PA6-CF","vendor":"Bambu Lab","type":"PA6-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":275,"temp0":275,"tLo":260,"tHi":300,"flowMax":8,"density":1.1,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Bambu PC @BBL P2S 0.4 nozzle","name":"Bambu PC","profile":"Bambu PC @BBL P2S 0.4 nozzle","product":"Bambu PC","vendor":"Bambu Lab","type":"PC","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":280,"temp0":270,"tLo":260,"tHi":290,"flowMax":18,"density":1.185,"diameter":1.75,"flowRatio":0.94,"fanOff":3,"fanMin":10,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":60,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Bambu PC FR @BBL P2S 0.4 nozzle","name":"Bambu PC FR","profile":"Bambu PC FR @BBL P2S 0.4 nozzle","product":"Bambu PC FR","vendor":"Bambu Lab","type":"PC","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":280,"temp0":270,"tLo":260,"tHi":290,"flowMax":18,"density":1.19,"diameter":1.75,"flowRatio":0.94,"fanOff":3,"fanMin":10,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":60,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Bambu PET-CF @BBL P2S","name":"Bambu PET-CF","profile":"Bambu PET-CF @BBL P2S","product":"Bambu PET-CF","vendor":"Bambu Lab","type":"PET-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":80},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":80},"temp":270,"temp0":270,"tLo":260,"tHi":290,"flowMax":5,"density":1.29,"diameter":1.75,"flowRatio":0.9555,"fanOff":3,"fanMin":1,"fanMax":80,"fanCoolTime":80,"fanRamp":0,"slowTime":1,"slowMin":35,"slowOn":1,"ovhFan":75,"ovhThr":0,"chamber":50,"hrc":40}},{"id":"bbl:Bambu PETG Basic @BBL P2S 0.4 nozzle","name":"Bambu PETG Basic","profile":"Bambu PETG Basic @BBL P2S 0.4 nozzle","product":"Bambu PETG Basic","vendor":"Bambu Lab","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"temp":250,"temp0":245,"tLo":230,"tHi":270,"flowMax":15,"density":1.25,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":30,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":10,"slowOn":1,"ovhFan":50,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PETG HF @BBL P2S 0.4 nozzle","name":"Bambu PETG HF","profile":"Bambu PETG HF @BBL P2S 0.4 nozzle","product":"Bambu PETG HF","vendor":"Bambu Lab","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"temp":245,"temp0":230,"tLo":230,"tHi":270,"flowMax":21,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":30,"fanMax":60,"fanCoolTime":20,"fanRamp":0,"slowTime":10,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PETG Matte @BBL P2S 0.4 nozzle","name":"Bambu PETG Matte","profile":"Bambu PETG Matte @BBL P2S 0.4 nozzle","product":"Bambu PETG Matte","vendor":"Bambu Lab","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"temp":240,"temp0":240,"tLo":230,"tHi":270,"flowMax":13,"density":1.37,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":30,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":10,"slowOn":1,"ovhFan":40,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PETG Translucent @BBL P2S 0.4 nozzle","name":"Bambu PETG Translucent","profile":"Bambu PETG Translucent @BBL P2S 0.4 nozzle","product":"Bambu PETG Translucent","vendor":"Bambu Lab","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"temp":245,"temp0":250,"tLo":230,"tHi":270,"flowMax":6,"density":1.25,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":30,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PETG-CF @BBL P2S 0.4 nozzle","name":"Bambu PETG-CF","profile":"Bambu PETG-CF @BBL P2S 0.4 nozzle","product":"Bambu PETG-CF","vendor":"Bambu Lab","type":"PETG-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":60},"temp":255,"temp0":255,"tLo":240,"tHi":270,"flowMax":11.5,"density":1.25,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":5,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":6,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":10,"chamber":0,"hrc":40}},{"id":"bbl:Bambu PLA Basic @BBL P2S","name":"Bambu PLA Basic","profile":"Bambu PLA Basic @BBL P2S","product":"Bambu PLA Basic","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":21,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Dynamic @BBL P2S","name":"Bambu PLA Dynamic","profile":"Bambu PLA Dynamic @BBL P2S","product":"Bambu PLA Dynamic","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":21,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Galaxy @BBL P2S","name":"Bambu PLA Galaxy","profile":"Bambu PLA Galaxy @BBL P2S","product":"Bambu PLA Galaxy","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":21,"density":1.19,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Glow @BBL P2S","name":"Bambu PLA Glow","profile":"Bambu PLA Glow @BBL P2S","product":"Bambu PLA Glow","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":18,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":40}},{"id":"bbl:Bambu PLA Lite @BBL P2S 0.4 nozzle","name":"Bambu PLA Lite","profile":"Bambu PLA Lite @BBL P2S 0.4 nozzle","product":"Bambu PLA Lite","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":16,"density":1.4,"diameter":1.75,"flowRatio":1.01,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Marble @BBL P2S","name":"Bambu PLA Marble","profile":"Bambu PLA Marble @BBL P2S","product":"Bambu PLA Marble","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.22,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Matte @BBL P2S","name":"Bambu PLA Matte","profile":"Bambu PLA Matte @BBL P2S","product":"Bambu PLA Matte","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":22,"density":1.32,"diameter":1.75,"flowRatio":1.01,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Metal @BBL P2S","name":"Bambu PLA Metal","profile":"Bambu PLA Metal @BBL P2S","product":"Bambu PLA Metal","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":21,"density":1.25,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Palette @BBL P2S","name":"Bambu PLA Palette","profile":"Bambu PLA Palette @BBL P2S","product":"Bambu PLA Palette","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":18,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Pure @BBL P2S 0.4 nozzle","name":"Bambu PLA Pure","profile":"Bambu PLA Pure @BBL P2S 0.4 nozzle","product":"Bambu PLA Pure","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Silk @BBL P2S","name":"Bambu PLA Silk","profile":"Bambu PLA Silk @BBL P2S","product":"Bambu PLA Silk","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":230,"temp0":230,"tLo":190,"tHi":240,"flowMax":12,"density":1.32,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Silk+ @BBL P2S","name":"Bambu PLA Silk+","profile":"Bambu PLA Silk+ @BBL P2S","product":"Bambu PLA Silk+","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":35},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":35},"temp":230,"temp0":230,"tLo":190,"tHi":240,"flowMax":12,"density":1.27,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Sparkle @BBL P2S","name":"Bambu PLA Sparkle","profile":"Bambu PLA Sparkle @BBL P2S","product":"Bambu PLA Sparkle","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Tough @BBL P2S","name":"Bambu PLA Tough","profile":"Bambu PLA Tough @BBL P2S","product":"Bambu PLA Tough","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":21,"density":1.26,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Tough+ @BBL P2S","name":"Bambu PLA Tough+","profile":"Bambu PLA Tough+ @BBL P2S","product":"Bambu PLA Tough+","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":245,"temp0":245,"tLo":220,"tHi":250,"flowMax":21,"density":1.21,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Translucent @BBL P2S 0.4 nozzle","name":"Bambu PLA Translucent","profile":"Bambu PLA Translucent @BBL P2S 0.4 nozzle","product":"Bambu PLA Translucent","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":60,"hot":55,"eng":60,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":200,"tHi":240,"flowMax":12,"density":1.22,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Wood @BBL P2S","name":"Bambu PLA Wood","profile":"Bambu PLA Wood @BBL P2S","product":"Bambu PLA Wood","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":18,"density":1.21,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu Support For PLA @BBL P2S","name":"Bambu Support For PLA","profile":"Bambu Support For PLA @BBL P2S","product":"Bambu Support For PLA","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.3,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu Support For PLA/PETG @BBL P2S","name":"Bambu Support For PLA/PETG","profile":"Bambu Support For PLA/PETG @BBL P2S","product":"Bambu Support For PLA/PETG","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":60,"hot":60,"eng":60,"cool":35,"supertack":0},"beds0":{"textured":60,"hot":60,"eng":60,"cool":35,"supertack":0},"temp":210,"temp0":210,"tLo":190,"tHi":240,"flowMax":6,"density":1.19,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":20,"fanMax":30,"fanCoolTime":80,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu Support W @BBL P2S","name":"Bambu Support W","profile":"Bambu Support W @BBL P2S","product":"Bambu Support W","vendor":"Bambu Lab","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":40},"beds0":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":40},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.3,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA Aero @BBL P2S","name":"Bambu PLA Aero","profile":"Bambu PLA Aero @BBL P2S","product":"Bambu PLA Aero","vendor":"Bambu Lab","type":"PLA-AERO","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":220,"temp0":220,"tLo":210,"tHi":260,"flowMax":6,"density":1.21,"diameter":1.75,"flowRatio":0.6,"fanOff":1,"fanMin":30,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu PLA-CF @BBL P2S 0.4 nozzle","name":"Bambu PLA-CF","profile":"Bambu PLA-CF @BBL P2S 0.4 nozzle","product":"Bambu PLA-CF","vendor":"Bambu Lab","type":"PLA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":50},"beds0":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":50},"temp":230,"temp0":230,"tLo":210,"tHi":250,"flowMax":15,"density":1.22,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":40}},{"id":"bbl:Bambu PPA-CF @BBL P2S","name":"Bambu PPA-CF","profile":"Bambu PPA-CF @BBL P2S","product":"Bambu PPA-CF","vendor":"Bambu Lab","type":"PPA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":280,"tHi":320,"flowMax":8,"density":1.17,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":5,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Bambu PVA @BBL P2S","name":"Bambu PVA","profile":"Bambu PVA @BBL P2S","product":"Bambu PVA","vendor":"Bambu Lab","type":"PVA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":35},"beds0":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":35},"temp":240,"temp0":240,"tLo":210,"tHi":250,"flowMax":6,"density":1.27,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":7,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Bambu TPU 90A @BBL P2S","name":"Bambu TPU 90A","profile":"Bambu TPU 90A @BBL P2S","product":"Bambu TPU 90A","vendor":"Bambu Lab","type":"TPU","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":225,"temp0":225,"tLo":200,"tHi":240,"flowMax":2.8,"density":1.24,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":14,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":95,"chamber":0,"hrc":3}},{"id":"bbl:Bambu TPU 95A @BBL P2S","name":"Bambu TPU 95A","profile":"Bambu TPU 95A @BBL P2S","product":"Bambu TPU 95A","vendor":"Bambu Lab","type":"TPU","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":230,"temp0":230,"tLo":200,"tHi":250,"flowMax":3.6,"density":1.22,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":95,"chamber":0,"hrc":3}},{"id":"bbl:Bambu TPU 95A HF @BBL P2S","name":"Bambu TPU 95A HF","profile":"Bambu TPU 95A HF @BBL P2S","product":"Bambu TPU 95A HF","vendor":"Bambu Lab","type":"TPU","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":230,"temp0":230,"tLo":200,"tHi":250,"flowMax":12,"density":1.22,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":95,"chamber":0,"hrc":3}},{"id":"bbl:Bambu TPU for AMS @BBL P2S","name":"Bambu TPU for AMS","profile":"Bambu TPU for AMS @BBL P2S","product":"Bambu TPU for AMS","vendor":"Bambu Lab","type":"TPU-AMS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":230,"temp0":230,"tLo":220,"tHi":240,"flowMax":18,"density":1.26,"diameter":1.75,"flowRatio":0.97,"fanOff":1,"fanMin":30,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":10,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":25,"chamber":0,"hrc":3}},{"id":"az:abs-plus","name":"AzureFilm ABS Plus","profile":"AzureFilm ABS Plus","product":"AzureFilm ABS Plus","vendor":"AzureFilm","type":"ABS","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic ABS @BBL P2S","url":"https://azurefilm.com/product/abs-plus-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic ABS @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":85,"hot":85,"eng":85},"beds0":{"textured":85,"hot":85,"eng":85},"temp":250,"temp0":250,"flowMax":15,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":30,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"hrc":3,"makerFlow":82,"makerChamber":70,"dry":"75 °C, 4–6 h"}},{"id":"az:abs-prime","name":"AzureFilm ABS Prime","profile":"AzureFilm ABS Prime","product":"AzureFilm ABS Prime","vendor":"AzureFilm","type":"ABS","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic ABS @BBL P2S","url":"https://azurefilm.com/product/abs-prime-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic ABS @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":90,"hot":90,"eng":90},"beds0":{"textured":90,"hot":90,"eng":90},"temp":250,"temp0":250,"flowMax":15,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":30,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"hrc":3,"makerFlow":77,"makerChamber":70,"dry":"75 °C, 4–6 h"}},{"id":"az:asa-original","name":"AzureFilm ASA Original","profile":"AzureFilm ASA Original","product":"AzureFilm ASA Original","vendor":"AzureFilm","type":"ASA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic ASA @BBL P2S","url":"https://azurefilm.com/product/asa-original-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic ASA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":80,"hot":80,"eng":80},"beds0":{"textured":80,"hot":80,"eng":80},"temp":255,"temp0":255,"flowMax":12,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":35,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"hrc":3,"makerFlow":80,"makerChamber":70,"dry":"75 °C, 4–6 h"}},{"id":"az:asa-prime","name":"AzureFilm ASA Prime","profile":"AzureFilm ASA Prime","product":"AzureFilm ASA Prime","vendor":"AzureFilm","type":"ASA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic ASA @BBL P2S","url":"https://azurefilm.com/product/asa-prime-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic ASA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":90,"hot":90,"eng":90},"beds0":{"textured":90,"hot":90,"eng":90},"temp":255,"temp0":255,"flowMax":12,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":35,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"hrc":3,"makerFlow":72,"makerChamber":70,"dry":"75 °C, 4–6 h"}},{"id":"az:pc-abs","name":"AzureFilm PC ABS","profile":"AzureFilm PC ABS","product":"AzureFilm PC ABS","vendor":"AzureFilm","type":"PC","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PC @BBL P2S","url":"https://azurefilm.com/product/pc-abs-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PC @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":115,"hot":115,"eng":115},"beds0":{"textured":115,"hot":115,"eng":115},"temp":270,"temp0":270,"flowMax":16,"density":1.04,"diameter":1.75,"flowRatio":0.94,"fanOff":3,"fanMin":10,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":60,"ovhThr":25,"hrc":3,"makerFlow":60,"makerChamber":95,"dry":"80 °C, 4–6 h"}},{"id":"az:pctg-original","name":"AzureFilm PCTG Original","profile":"AzureFilm PCTG Original","product":"AzureFilm PCTG Original","vendor":"AzureFilm","type":"PCTG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PCTG @BBL P2S","url":"https://azurefilm.com/product/pctg-original-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PCTG @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":250,"temp0":250,"flowMax":6,"density":1.29,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":6,"makerChamber":40,"dry":"65 °C, 4–6 h"}},{"id":"az:petg-hyper-speed","name":"AzureFilm PETG Hyper Speed","profile":"AzureFilm PETG Hyper Speed","product":"AzureFilm PETG Hyper Speed","vendor":"AzureFilm","type":"PETG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG HF @BBL P2S 0.4 nozzle","url":"https://azurefilm.com/product/petg-hyper-speed-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG HF @BBL P2S 0.4 nozzle","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":250,"temp0":250,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":85,"makerChamber":40,"dry":"55 °C, 4–6 h"}},{"id":"az:petg-hyper-speed-neon","name":"AzureFilm PETG Hyper Speed Neon","profile":"AzureFilm PETG Hyper Speed Neon","product":"AzureFilm PETG Hyper Speed Neon","vendor":"AzureFilm","type":"PETG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG HF @BBL P2S 0.4 nozzle","url":"https://azurefilm.com/product/petg-neon-hyper-speed-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG HF @BBL P2S 0.4 nozzle","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":250,"temp0":250,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":85,"makerChamber":40,"dry":"55 °C, 4–6 h"}},{"id":"az:petg-hyper-speed-pastel","name":"AzureFilm PETG Hyper Speed Pastel","profile":"AzureFilm PETG Hyper Speed Pastel","product":"AzureFilm PETG Hyper Speed Pastel","vendor":"AzureFilm","type":"PETG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG HF @BBL P2S 0.4 nozzle","url":"https://azurefilm.com/product/petg-pastel-hyper-speed-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG HF @BBL P2S 0.4 nozzle","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":250,"temp0":250,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":85,"makerChamber":40,"dry":"55 °C, 4–6 h"}},{"id":"az:petg-hyper-speed-skin","name":"AzureFilm PETG Hyper Speed Skin","profile":"AzureFilm PETG Hyper Speed Skin","product":"AzureFilm PETG Hyper Speed Skin","vendor":"AzureFilm","type":"PETG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG HF @BBL P2S 0.4 nozzle","url":"https://azurefilm.com/product/petg-skin-hyper-speed-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG HF @BBL P2S 0.4 nozzle","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":250,"temp0":250,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":85,"makerChamber":40,"dry":"55 °C, 4–6 h"}},{"id":"az:petg-hyper-speed-transparent","name":"AzureFilm PETG Hyper Speed Transparent","profile":"AzureFilm PETG Hyper Speed Transparent","product":"AzureFilm PETG Hyper Speed Transparent","vendor":"AzureFilm","type":"PETG","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG HF @BBL P2S 0.4 nozzle","url":"https://azurefilm.com/product/transparent-petg-hyper-speed-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG HF @BBL P2S 0.4 nozzle","bedNote":"","nozzleNote":"","s":{"beds":{"textured":65,"hot":65,"eng":65},"beds0":{"textured":65,"hot":65,"eng":65},"temp":255,"temp0":255,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"hrc":3,"makerFlow":85,"makerChamber":40,"dry":"55 °C, 6–8 h"}},{"id":"az:petg-cf","name":"AzureFilm PETG CF","profile":"AzureFilm PETG CF","product":"AzureFilm PETG CF","vendor":"AzureFilm","type":"PETG-CF","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PETG-CF @BBL P2S","url":"https://azurefilm.com/product/petg-cf-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PETG-CF @BBL P2S","bedNote":"","nozzleNote":"proizvođač preporučuje diznu 0,6","s":{"beds":{"textured":60,"hot":60,"eng":60},"beds0":{"textured":60,"hot":60,"eng":60},"temp":250,"temp0":250,"flowMax":8,"density":1.25,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":5,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":6,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":10,"hrc":40,"makerFlow":8,"makerChamber":40,"dry":"60 °C, 8 h","hard":"obavezna"}},{"id":"az:pla-glitter","name":"AzureFilm PLA Glitter","profile":"AzureFilm PLA Glitter","product":"AzureFilm PLA Glitter","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/glitter-pla-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":12,"makerChamber":35,"dry":"45 °C, 4 h","hard":"preporučena"}},{"id":"az:pla-lumos","name":"AzureFilm PLA Lumos","profile":"AzureFilm PLA Lumos","product":"AzureFilm PLA Lumos","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-lumos-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h","hard":"preporučena"}},{"id":"az:pla-matte-hs","name":"AzureFilm PLA Matte HS","profile":"AzureFilm PLA Matte HS","product":"AzureFilm PLA Matte HS","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA High Speed @BBL P2S","url":"https://azurefilm.com/product/pla-matte-hs-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA High Speed @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":18,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":70,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-neon","name":"AzureFilm PLA Neon","profile":"AzureFilm PLA Neon","product":"AzureFilm PLA Neon","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-neon-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-original","name":"AzureFilm PLA Original","profile":"AzureFilm PLA Original","product":"AzureFilm PLA Original","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-original-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-pastel","name":"AzureFilm PLA Pastel","profile":"AzureFilm PLA Pastel","product":"AzureFilm PLA Pastel","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-pastel-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-pearl","name":"AzureFilm PLA Pearl","profile":"AzureFilm PLA Pearl","product":"AzureFilm PLA Pearl","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pearl-pla-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-silk","name":"AzureFilm PLA Silk","profile":"AzureFilm PLA Silk","product":"AzureFilm PLA Silk","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA Silk @BBL P2S","url":"https://azurefilm.com/product/pla-silk-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA Silk @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":7.5,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":74,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-silk-dual-color","name":"AzureFilm PLA Silk Dual Color","profile":"AzureFilm PLA Silk Dual Color","product":"AzureFilm PLA Silk Dual Color","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA Silk @BBL P2S","url":"https://azurefilm.com/product/pla-silk-dual-color-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA Silk @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":7.5,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":74,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-silk-rainbow","name":"AzureFilm PLA Silk Rainbow","profile":"AzureFilm PLA Silk Rainbow","product":"AzureFilm PLA Silk Rainbow","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA Silk @BBL P2S","url":"https://azurefilm.com/product/pla-silk-rainbow-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA Silk @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":7.5,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":74,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-silk-tri-color","name":"AzureFilm PLA Silk Tri Color","profile":"AzureFilm PLA Silk Tri Color","product":"AzureFilm PLA Silk Tri Color","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA Silk @BBL P2S","url":"https://azurefilm.com/product/pla-silk-tri-color-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA Silk @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":7.5,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":74,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-skin","name":"AzureFilm PLA Skin","profile":"AzureFilm PLA Skin","product":"AzureFilm PLA Skin","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-skin-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-strongman","name":"AzureFilm PLA Strongman","profile":"AzureFilm PLA Strongman","product":"AzureFilm PLA Strongman","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-strongman-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":74,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla-transparent","name":"AzureFilm PLA Transparent","profile":"AzureFilm PLA Transparent","product":"AzureFilm PLA Transparent","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/transparent-pla-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":225,"temp0":225,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":66,"makerChamber":35,"dry":"45 °C, 6–8 h"}},{"id":"az:pla-wood-lumberlay","name":"AzureFilm PLA Wood LumberLay","profile":"AzureFilm PLA Wood LumberLay","product":"AzureFilm PLA Wood LumberLay","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/refill-wood-pla-lumberlay/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"dizna bar 0,4 mm, proizvođač preporučuje 0,6","s":{"beds":{"textured":55,"hot":55,"eng":55},"beds0":{"textured":55,"hot":55,"eng":55},"temp":200,"temp0":200,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":15,"makerChamber":35,"dry":"45 °C, 4 h"}},{"id":"az:pla+","name":"AzureFilm PLA+","profile":"AzureFilm PLA+","product":"AzureFilm PLA+","vendor":"AzureFilm","type":"PLA","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA @BBL P2S","url":"https://azurefilm.com/product/pla-plus-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":45,"hot":45,"eng":45},"beds0":{"textured":45,"hot":45,"eng":45},"temp":210,"temp0":210,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":3,"makerFlow":20,"makerChamber":35,"dry":"45 °C, bar 8 h"}},{"id":"az:pla-cf","name":"AzureFilm PLA CF","profile":"AzureFilm PLA CF","product":"AzureFilm PLA CF","vendor":"AzureFilm","type":"PLA-CF","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic PLA-CF @BBL P2S","url":"https://azurefilm.com/product/pla-cf-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic PLA-CF @BBL P2S","bedNote":"","nozzleNote":"","s":{"beds":{"textured":45,"hot":45,"eng":45},"beds0":{"textured":45,"hot":45,"eng":45},"temp":220,"temp0":220,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.95,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":7,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"hrc":40,"makerFlow":25,"makerChamber":35,"dry":"50 °C, 6 h","hard":"obavezna"}},{"id":"az:tpu-95a","name":"AzureFilm TPU 95A","profile":"AzureFilm TPU 95A","product":"AzureFilm TPU 95A","vendor":"AzureFilm","type":"TPU","source":"maker","srcNote":"temperature: azurefilm.com (29. 11. 2026); protok, gustina i hlađenje: Generic TPU @BBL P2S","url":"https://azurefilm.com/product/tpu-95a-filament/","printer":"Bambu Lab P2S","nozzle":0.4,"base":"Generic TPU @BBL P2S","bedNote":"40–60 °C","nozzleNote":"","s":{"beds":{"textured":50,"hot":50,"eng":50},"beds0":{"textured":50,"hot":50,"eng":50},"temp":220,"temp0":220,"flowMax":3.2,"density":1.24,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":95,"hrc":3,"makerFlow":5,"makerChamber":35,"dry":"50 °C, 12 h"}},{"id":"bbl:Generic ABS @BBL P2S","name":"Generic ABS","profile":"Generic ABS @BBL P2S","product":"Generic ABS","vendor":"Generic","type":"ABS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":270,"temp0":260,"tLo":240,"tHi":280,"flowMax":15,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":30,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Generic ASA @BBL P2S","name":"Generic ASA","profile":"Generic ASA @BBL P2S","product":"Generic ASA","vendor":"Generic","type":"ASA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":260,"temp0":260,"tLo":240,"tHi":280,"flowMax":12,"density":1.04,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":80,"fanCoolTime":35,"fanRamp":0,"slowTime":3,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Generic BVOH @BBL P2S","name":"Generic BVOH","profile":"Generic BVOH @BBL P2S","product":"Generic BVOH","vendor":"Generic","type":"BVOH","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":40,"supertack":0},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":8,"density":1.13,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic EVA @BBL P2S","name":"Generic EVA","profile":"Generic EVA @BBL P2S","product":"Generic EVA","vendor":"Generic","type":"EVA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":210,"temp0":210,"tLo":175,"tHi":220,"flowMax":12,"density":0.94,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic HIPS @BBL P2S","name":"Generic HIPS","profile":"Generic HIPS @BBL P2S","product":"Generic HIPS","vendor":"Generic","type":"HIPS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"beds0":{"textured":90,"hot":90,"eng":90,"cool":0,"supertack":0},"temp":240,"temp0":240,"tLo":220,"tHi":270,"flowMax":8,"density":1.06,"diameter":1.75,"flowRatio":1,"fanOff":3,"fanMin":0,"fanMax":60,"fanCoolTime":10,"fanRamp":0,"slowTime":6,"slowMin":20,"slowOn":1,"ovhFan":80,"ovhThr":25,"chamber":0,"hrc":3}},{"id":"bbl:Generic PA @BBL P2S","name":"Generic PA","profile":"Generic PA @BBL P2S","product":"Generic PA","vendor":"Generic","type":"PA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":260,"temp0":260,"tLo":240,"tHi":280,"flowMax":12,"density":1.04,"diameter":1.75,"flowRatio":1,"fanOff":3,"fanMin":40,"fanMax":85,"fanCoolTime":65,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":95,"ovhThr":10,"chamber":60,"hrc":3}},{"id":"bbl:Generic PA-CF @BBL P2S","name":"Generic PA-CF","profile":"Generic PA-CF @BBL P2S","product":"Generic PA-CF","vendor":"Generic","type":"PA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":260,"tHi":300,"flowMax":8,"density":1.04,"diameter":1.75,"flowRatio":1,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":2,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Generic PC @BBL P2S","name":"Generic PC","profile":"Generic PC @BBL P2S","product":"Generic PC","vendor":"Generic","type":"PC","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":280,"temp0":270,"tLo":260,"tHi":290,"flowMax":16,"density":1.04,"diameter":1.75,"flowRatio":0.94,"fanOff":3,"fanMin":10,"fanMax":60,"fanCoolTime":30,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":60,"ovhThr":25,"chamber":60,"hrc":3}},{"id":"bbl:Generic PCTG @BBL P2S","name":"Generic PCTG","profile":"Generic PCTG @BBL P2S","product":"Generic PCTG","vendor":"Generic","type":"PCTG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":0},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":0},"temp":255,"temp0":255,"tLo":240,"tHi":270,"flowMax":6,"density":1.29,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":10,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Generic PE @BBL P2S","name":"Generic PE","profile":"Generic PE @BBL P2S","product":"Generic PE","vendor":"Generic","type":"PE","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":210,"temp0":210,"tLo":175,"tHi":220,"flowMax":8,"density":0.95,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PE-CF @BBL P2S","name":"Generic PE-CF","profile":"Generic PE-CF @BBL P2S","product":"Generic PE-CF","vendor":"Generic","type":"PE-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":210,"temp0":210,"tLo":175,"tHi":220,"flowMax":6,"density":0.95,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PETG @BBL P2S","name":"Generic PETG","profile":"Generic PETG @BBL P2S","product":"Generic PETG","vendor":"Generic","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"temp":255,"temp0":255,"tLo":220,"tHi":270,"flowMax":12,"density":1.27,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":40,"fanMax":90,"fanCoolTime":30,"fanRamp":0,"slowTime":12,"slowMin":20,"slowOn":1,"ovhFan":90,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Generic PETG HF @BBL P2S 0.4 nozzle","name":"Generic PETG HF","profile":"Generic PETG HF @BBL P2S 0.4 nozzle","product":"Generic PETG HF","vendor":"Generic","type":"PETG","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"temp":220,"temp0":220,"tLo":220,"tHi":270,"flowMax":16,"density":1.28,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":20,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":25,"slowMin":10,"slowOn":1,"ovhFan":90,"ovhThr":10,"chamber":0,"hrc":3}},{"id":"bbl:Generic PETG-CF @BBL P2S","name":"Generic PETG-CF","profile":"Generic PETG-CF @BBL P2S","product":"Generic PETG-CF","vendor":"Generic","type":"PETG-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"beds0":{"textured":70,"hot":70,"eng":70,"cool":0,"supertack":70},"temp":255,"temp0":255,"tLo":240,"tHi":270,"flowMax":11.5,"density":1.25,"diameter":1.75,"flowRatio":0.95,"fanOff":3,"fanMin":5,"fanMax":40,"fanCoolTime":30,"fanRamp":0,"slowTime":6,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":10,"chamber":0,"hrc":40}},{"id":"bbl:Generic PHA @BBL P2S","name":"Generic PHA","profile":"Generic PHA @BBL P2S","product":"Generic PHA","vendor":"Generic","type":"PHA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":6,"density":1.24,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PLA @BBL P2S","name":"Generic PLA","profile":"Generic PLA @BBL P2S","product":"Generic PLA","vendor":"Generic","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":45},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":45},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PLA High Speed @BBL P2S","name":"Generic PLA High Speed","profile":"Generic PLA High Speed @BBL P2S","product":"Generic PLA High Speed","vendor":"Generic","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":45},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":45},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":18,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PLA Silk @BBL P2S","name":"Generic PLA Silk","profile":"Generic PLA Silk @BBL P2S","product":"Generic PLA Silk","vendor":"Generic","type":"PLA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":35},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":35},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":7.5,"density":1.24,"diameter":1.75,"flowRatio":0.98,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PLA-CF @BBL P2S","name":"Generic PLA-CF","profile":"Generic PLA-CF @BBL P2S","product":"Generic PLA-CF","vendor":"Generic","type":"PLA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":50},"beds0":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":50},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":12,"density":1.24,"diameter":1.75,"flowRatio":0.95,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":7,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":40}},{"id":"bbl:Generic PP @BBL P2S","name":"Generic PP","profile":"Generic PP @BBL P2S","product":"Generic PP","vendor":"Generic","type":"PP","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":235,"temp0":235,"tLo":220,"tHi":250,"flowMax":12,"density":0.93,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PP-CF @BBL P2S","name":"Generic PP-CF","profile":"Generic PP-CF @BBL P2S","product":"Generic PP-CF","vendor":"Generic","type":"PP-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":235,"temp0":235,"tLo":220,"tHi":250,"flowMax":6,"density":1.01,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PP-GF @BBL P2S","name":"Generic PP-GF","profile":"Generic PP-GF @BBL P2S","product":"Generic PP-GF","vendor":"Generic","type":"PP-GF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"beds0":{"textured":55,"hot":55,"eng":55,"cool":35,"supertack":0},"temp":235,"temp0":235,"tLo":220,"tHi":250,"flowMax":6,"density":1.05,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":4,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic PPA-CF @BBL P2S","name":"Generic PPA-CF","profile":"Generic PPA-CF @BBL P2S","product":"Generic PPA-CF","vendor":"Generic","type":"PPA-CF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":280,"tHi":320,"flowMax":6.5,"density":1.17,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":35,"fanCoolTime":5,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":25,"chamber":60,"hrc":40}},{"id":"bbl:Generic PPA-GF @BBL P2S","name":"Generic PPA-GF","profile":"Generic PPA-GF @BBL P2S","product":"Generic PPA-GF","vendor":"Generic","type":"PPA-GF","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"beds0":{"textured":100,"hot":100,"eng":100,"cool":0,"supertack":0},"temp":290,"temp0":290,"tLo":280,"tHi":320,"flowMax":6,"density":1.17,"diameter":1.75,"flowRatio":0.96,"fanOff":3,"fanMin":10,"fanMax":30,"fanCoolTime":5,"fanRamp":0,"slowTime":2,"slowMin":20,"slowOn":1,"ovhFan":40,"ovhThr":0,"chamber":60,"hrc":40}},{"id":"bbl:Generic PVA @BBL P2S","name":"Generic PVA","profile":"Generic PVA @BBL P2S","product":"Generic PVA","vendor":"Generic","type":"PVA","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":35},"beds0":{"textured":55,"hot":55,"eng":55,"cool":45,"supertack":35},"temp":220,"temp0":220,"tLo":190,"tHi":240,"flowMax":16,"density":1.24,"diameter":1.75,"flowRatio":0.95,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":7,"slowMin":20,"slowOn":1,"ovhFan":100,"ovhThr":50,"chamber":0,"hrc":3}},{"id":"bbl:Generic TPU @BBL P2S","name":"Generic TPU","profile":"Generic TPU @BBL P2S","product":"Generic TPU","vendor":"Generic","type":"TPU","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":240,"temp0":240,"tLo":200,"tHi":250,"flowMax":3.2,"density":1.24,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":100,"fanMax":100,"fanCoolTime":100,"fanRamp":0,"slowTime":8,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":95,"chamber":0,"hrc":3}},{"id":"bbl:Generic TPU for AMS @BBL P2S","name":"Generic TPU for AMS","profile":"Generic TPU for AMS @BBL P2S","product":"Generic TPU for AMS","vendor":"Generic","type":"TPU-AMS","source":"p2s","srcNote":"Bambu Studio, profili 23a3375 (24. 11. 2026)","printer":"Bambu Lab P2S","nozzle":0.4,"color":"","s":{"beds":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"beds0":{"textured":35,"hot":35,"eng":35,"cool":30,"supertack":0},"temp":230,"temp0":230,"tLo":200,"tHi":250,"flowMax":10.5,"density":1.26,"diameter":1.75,"flowRatio":1,"fanOff":1,"fanMin":10,"fanMax":50,"fanCoolTime":40,"fanRamp":0,"slowTime":10,"slowMin":10,"slowOn":1,"ovhFan":100,"ovhThr":25,"chamber":0,"hrc":3}}]};
 /* UI: pomoć uz svaku opciju — mala „i" ikonica pored naziva, klik otvara šta opcija radi i kako se podešava.
    Ovaj fajl ide prvi, pa ne koristi pomoćne funkcije iz base.js na nivou fajla. */
 
@@ -2728,6 +2899,8 @@ const HELP_T = {
   cmode: 'Prikaz u 3D', ghost: 'Glava', stlOv: 'Original (STL)', decideBtn: 'Za odluku', resetView: 'Pogled', prog: 'Do visine',
   rBase: 'Boja filamenta', rGlow: 'Boja svetla', rOn: 'Sijalica upaljena', rStand: 'Postolje u renderu', rStandCol: 'Boja postolja', rSave: 'Sačuvaj sliku',
   asmAng: 'Ugao preseka', asmSnap: 'Kroz zarez ili između zareza', asmZoom: 'Uvećaj spoj', asmJoin: 'Uvećaj prelaz',
+  filNow: 'Filament za ovaj model', filFromTpl: 'Sačuvaj filament iz .gcode.3mf', filMine: 'Moje rolne', filCat: 'Katalog proizvođača', filFilters: 'Filteri',
+  filImpBtn: 'Uvezi profil iz Bambu Studija', filExp: 'Izvezi moje rolne', filImp: 'Uvezi moje rolne',
   dvLight: 'Upaljeno ili ugašeno', dvSil: 'Samo silueta', dvStand: 'Postolje na slikama', dvColors: 'Boje na slikama', dvSave: 'Sačuvaj kao jednu sliku',
 };
 
@@ -2859,13 +3032,13 @@ const HELP = {
   headR: ['Do koje udaljenosti od dizne se proverava sudar (ventilator i kućište glave).', '25 mm; veća vrednost je strožija provera.'],
   slopeMax: ['Najveći dozvoljeni nagib putanje, tj. koliko strmo dizna ide gore-dole dok ide napred, u stepenima.', '20°. Strmija putanja slabije pritiska sloj ispod i može da struže; to je granica za proveru „Nagib putanje".'],
   vzMax: ['Najveća brzina po Z osi; ako talas traži bržu, Talas uspori ceo pokret.', 'Iz šablona (P2S 20 mm/s).'],
-  flowMax: ['Najveći protok filamenta u mm³/s; iznad njega Talas usporava.', 'Iz aktivnog filamenta u šablonu: Generic PLA 12, Bambu PLA Basic oko 21.'],
+  flowMax: ['Najveći protok filamenta u mm³/s; iznad njega Talas usporava.', 'Iz rolne („Filament i rolne") ili aktivnog filamenta u šablonu: Generic PLA 12, Bambu PLA Basic oko 21.'],
   accel: ['Ubrzanje glave po XY, za procenu vremena kao u firmveru.', 'Iz šablona; ne menjaj ručno osim ako znaš da štampač radi drugačije.'],
   accelZ: ['Ubrzanje po Z osi, za procenu vremena.', 'Iz šablona.'],
   jerkXY: ['Najveća promena brzine bez kočenja po X i Y; određuje koliko glava usporava na oštrim uglovima i žlebovima.', 'Iz šablona (P2S 9 mm/s).'],
   jerkZ: ['Isto za Z osu.', 'Iz šablona.'],
   maxH: ['Najveća visina štampe; Talas upozori ako predmet pređe.', 'P2S oko 250 mm.'],
-  density: ['Gustina filamenta, za računanje mase iz zapremine.', 'Iz filamenta u šablonu: PLA oko 1,24, PETG 1,27 g/cm³.'],
+  density: ['Gustina filamenta, za računanje mase iz zapremine.', 'Iz rolne ili filamenta u šablonu: PLA oko 1,24, PETG 1,27 g/cm³.'],
   /* šablon i export */
   tplDrop: ['Isečen fajl iz Bambu Studija. Iz njega Talas uzima start i kraj G-koda, limite štampača, aktivni filament i hlađenje, a dno samo ako tako izabereš.', 'U Bambu Studiju: Slice, pa File → Export → Export plate sliced file. Prevuci fajl ovde ili klikni.'],
   tplCut: ['Koji deo šablona ostaje u gotovom fajlu: samo start i kraj (Talas pravi dno ili bez dna), dno do izabranog sloja, ili ceo predmet sa non-planar zidom na vrhu.', 'Za LAMBA abažur: „Samo start i kraj · Talas pravi dno". Dno iz šablona biraj samo kad ti treba baš to dno.'],
@@ -2894,6 +3067,15 @@ const HELP = {
   libCmp: ['Prikazuje dva izabrana uzorka jedan pored drugog, ugašeno i upaljeno.', 'Označi tačno dva uzorka u listi.'],
   libExp: ['Pakuje sve uzorke i fotografije u .zip, za rezervu ili drugi uređaj.', ''],
   libImp: ['Dodaje uzorke iz .zip biblioteke; postojeći uzorci ostaju.', ''],
+  /* filament i rolne */
+  filNow: ['Rolna izabrana za ovaj model, sa podešavanjima koja Talas koristi, i provera da li je šablon isečen za isti filament.', 'Talas iz rolne uzima protok, gustinu, hlađenje i temperaturu od drugog sloja. Start i prvi sloj (zagrevanje) dolaze iz šablona, pa šablon mora biti isečen za isti materijal; crvena poruka znači da nije.'],
+  filFromTpl: ['Čuva aktivni filament iz učitanog .gcode.3mf kao tvoju rolnu: profil, štampač i diznu, temperature, ploču, protok, gustinu, hlađenje i boju.', 'Posle čuvanja upiši naziv koji ćeš prepoznati, na primer „V12 – providni crveni". Rolna se odmah koristi za ovaj model.'],
+  filMine: ['Tvoje rolne, svaka sa svojim podešavanjima i oznakom porekla: „Moj profil" (iz tvog fajla ili uvezen), „Zvanični P2S profil" ili „Preporuka proizvođača".', 'Postavi AMS slot rolne da te Talas podseti na mapiranje pri slanju. „Koristi za ovaj model" primeni rolnu.'],
+  filCat: ['Zvanični profili iz Bambu Studija za P2S i diznu 0,4 (Bambu Lab i Generic) i preporuke proizvođača AzureFilm.', 'AzureFilm ne objavljuje P2S profile: temperature su sa stranice proizvoda, a protok, gustina i hlađenje iz Bambu Generic profila istog materijala. „Dodaj u moje rolne" pravi rolnu sa tvojim nazivom i bojom.'],
+  filFilters: ['Sužavaju katalog proizvođača: proizvođač, materijal i pretraga po nazivu. Moje rolne se uvek vide sve.', 'Izbor „ASA" prikazuje ASA proizvode svih proizvođača.'],
+  filImpBtn: ['Uvozi profil filamenta izvezen iz Bambu Studija (.json ili .zip sa više profila).', 'Ako profil nasleđuje drugi koji nije zvanični P2S profil, izaberi oba fajla odjednom; Talas spoji osnovni profil i izmene.'],
+  filExp: ['Snima sve tvoje rolne u .json fajl, za rezervu ili drugi uređaj.', ''],
+  filImp: ['Učitava rolne iz .json fajla; rolna sa istom oznakom se zameni novom.', ''],
   /* trošak */
   'cost-filKg': ['Cena kilograma filamenta za abažur.', 'Upiši stvarnu cenu kalema; Talas je množi sa masom abažura iz dizajna.'],
   'cost-waste': ['Dodatak na masu filamenta za čišćenje dizne, probe i neuspele štampe.', '5–10 %.'],
@@ -3063,7 +3245,7 @@ let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
 let BASE = null, DIFF = null, TRIAL = null, PROJ = null;
 const RAW = { stl: null, tex: null };
 const ASSETS = {};
-const fromTpl = new Set();
+const fromTpl = new Set(), fromRoll = new Set();
 const hist = [], fut = [];
 let colorMode = 'height';
 
@@ -3272,7 +3454,7 @@ function syncControls() {
       r.value = v;
     }
     const tag = box.querySelector(`[data-tag="${it.k}"]`);
-    if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k); tag.hidden = !fromTpl.has(it.k) && !lk; tag.textContent = lk ? 'zaključano' : 'iz šablona'; }
+    if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k), rl = fromRoll.has(it.k); tag.hidden = !fromTpl.has(it.k) && !lk && !rl; tag.textContent = lk ? 'zaključano' : rl ? 'iz rolne' : 'iz šablona'; }
     box.classList.toggle('locked', !!(P.jointLock && NP.JOINT_KEYS.includes(it.k)));
   }
   $('#undo').disabled = !hist.length;
@@ -3292,7 +3474,7 @@ function setParam(k, v, ms) {
   const it = ITEMS.find((i) => i.k === k);
   if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
   P[k] = v;
-  fromTpl.delete(k);
+  fromTpl.delete(k); fromRoll.delete(k);
   onParamChanged(k);
   syncControls();
   schedule(ms == null ? 90 : ms);
@@ -3503,6 +3685,8 @@ async function recompute() {
   const pl = curPlan();
   const tplState = pl ? { errors: pl.errors, warnings: pl.warnings, keptMsg: pl.keptMsg, footprint: NP.footprint(G, pl) } : null;
   CH = NP.checks(G, A, HC, tplState);
+  const fc = filCheck();
+  if (fc) CH.push(fc);
   renderKpis(); renderChecks(); drawUnroll(); syncCustom(); renderCool();
   afterRecompute();
   if (view) {
@@ -4143,7 +4327,8 @@ function TALAS_TPLW(self, NP) {
           if (sc.cfg[k] != null) cfg[k] = String(sc.cfg[k]).replace(/^"|"$/g, '');
         prog(id, 0.95, 'Plan dna');
         const plans = makePlans(m.opts);
-        const summary = { name: m.name, kind: tf.kind, size: tf.gbytes.length, lines: sc.lines, layers: sc.layers.length, firstLayer: sc.firstLayer, spiralLayer: sc.spiralLayer, spiralBy: sc.spiralBy, maxExtrZ: sc.maxExtrZ, cfg, fi, mc };
+        const roll = NP.rollFromConfig(sc.cfg, fi, { file: m.name });
+        const summary = { name: m.name, kind: tf.kind, size: tf.gbytes.length, lines: sc.lines, layers: sc.layers.length, firstLayer: sc.firstLayer, spiralLayer: sc.spiralLayer, spiralBy: sc.spiralBy, maxExtrZ: sc.maxExtrZ, cfg, fi, mc, roll };
         send({ type: 'open', id, summary, plans }, [plans.segs.buffer]);
         return;
       }
@@ -4428,8 +4613,9 @@ function applyMachine() {
   const mc = TPL.summary.mc;
   for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
   const cool = NP.coolingFromFilament(mc.filament);
-  for (const k of Object.keys(cool)) { P[k] = cool[k]; fromTpl.add(k); }
+  for (const k of Object.keys(cool)) { P[k] = cool[k]; fromTpl.add(k); fromRoll.delete(k); }
   if (P.base !== 'bottom' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
+  reapplyRoll();
 }
 async function openInWorker(file, onProg) {
   const buf = await file.arrayBuffer();
@@ -4512,7 +4698,8 @@ function renderTplInfo() {
   renderCut();
   const pl = curPlan();
   $('#align').hidden = !(pl && pl.outline && P.base === 'bottom' && !P.sample);
-  $('#expFil').textContent = TPL ? `Export za filament ${TPL.summary.mc.filament.index + 1}: ${TPL.summary.mc.filament.name} · ${fmt(TPL.summary.mc.filament.flowMax, 1)} mm³/s · ${fmt(TPL.summary.mc.filament.density, 2)} g/cm³` : '';
+  $('#expFil').textContent = TPL ? `Export za filament ${TPL.summary.mc.filament.index + 1}: ${TPL.summary.mc.filament.name}` + (curRoll() ? ` · rolna ${curRoll().name}` : '') + ` · ${fmt(P.flowMax, 1)} mm³/s · ${fmt(P.density, 2)} g/cm³` : '';
+  if (typeof renderFil === 'function') renderFil();
   if (!TPL) { box.innerHTML = ''; return; }
   const S = TPL.summary, c = S.cfg, mc = S.mc, f = mc.filament;
   const rows = [['Fajl', `${TPL.name} · ${fmt(S.size / 1e6, 1)} MB G-koda, ${S.lines.toLocaleString('sr-RS')} linija`],
@@ -4617,19 +4804,23 @@ function renderReview() {
   const bad = !r.ok;
   $('#review').hidden = false;
   $('#review').classList.toggle('bad', bad);
-  $('#rvTitle').textContent = bad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
-  const f = TPL.summary.mc.filament;
+  const filBad = !!curRoll() && filMatch().level === 'err';
+  $('#review').classList.toggle('bad', bad || filBad);
+  $('#rvTitle').textContent = bad || filBad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
+  const f = TPL.summary.mc.filament, roll = curRoll(), fm = filMatch();
   const rows = [['Linija', s.lines.toLocaleString('sr-RS')], ['Ekstruzija / prazni hodovi', `${s.extr.toLocaleString('sr-RS')} / ${s.travel.toLocaleString('sr-RS')}`],
     ['Vreme štampe', hm((info.totalMin || r.sum.time / 60) * 60)], ['Filament', `${f.name} · ${fmt(f.flowMax, 1)} mm³/s · ${fmt(f.density, 2)} g/cm³`],
     ['Potrošnja', `${fmt(r.usedG || r.sum.mass, 0)} g, ${fmt(s.eTotal / 1000, 1)} m`], ['Šablon', r.plan ? r.plan.keptMsg : '–'],
     ['Ventilator', fanText(info.fanLog)], ['Najviši Z / Z na kraju', `${fmt(s.maxZ, 1)} / ${fmt(s.finalZ, 1)} mm`],
     ['Z pomeren u kraju', `${info.shifted || 0} komandi (G0–G3)` + (info.wipeSkipped ? `, brisanje šablona izbačeno` : '')], ['Slojeva', String(info.layers || '–')]];
+  if (roll) rows.push(['Rolna', `${roll.name} · ${roll.profile}` + (roll.slot ? ` · ${slotLab(roll.slot)}, u šablonu filament ${f.index + 1}` : '')]);
   rows.push(['Provereni prazni hodovi', `${(s.checked || 0).toLocaleString('sr-RS')}, od prvog sloja do kraja; start i servis se samo prikazuju`]);
   if (s.stride0 > 1) rows.push(['Prikaz šablona', `svaki ${s.stride0}. pokret; provera je puna`]);
   $('#rvStats').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const items = [];
   if (!s.headHits && !s.high) items.push(['ok', `Prazni hodovi od prvog sloja do kraja (${r.plan && r.plan.layersKept ? 'zadržani deo šablona, ' : ''}dolazak, prelaz sa dna na zid, parkiranje) ne prolaze kroz odštampano; provereno celom glavom: dizna, blok i ventilator.`]);
   for (const t of r.reasons) items.push(['err', t]);
+  if (roll) for (const q of fm.items) if (q.level === 'err' || q.level === 'warn') items.push([q.level, `Filament: ${q.text}`]);
   for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
   $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
   $('#rvSave').textContent = 'Preuzmi ' + (r.ext || '.gcode.3mf');
@@ -4643,6 +4834,8 @@ async function saveReviewed() {
   if (!REVIEW || busy) return;
   const r = REVIEW.r;
   if (!r.ok && !(await confirmDlg('G-code ima problema', r.reasons, 'Ipak preuzmi'))) return;
+  const fm = curRoll() ? filMatch() : null;
+  if (fm && fm.level === 'err' && !(await confirmDlg('Šablon nije za ovu rolnu', fm.items.filter((q) => q.level === 'err').map((q) => q.text).concat(['Bezbednije je da u Bambu Studiju iseciš model sa profilom rolne i učitaš taj šablon, ili da u „Filament i rolne" izabereš filament iz šablona.']), 'Ipak preuzmi'))) return;
   if (!r.bytes) { toast('Fajl nije napravljen.'); return; }
   await saveFile(baseName() + (P.sample ? '-uzorak' : '') + (r.ext || '.gcode.3mf'), r.bytes);
 }
@@ -4744,6 +4937,7 @@ function applyPreset(p) {
   if (TPL && (p.base || 'bottom') === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
   for (const k of COOL) keep[k] = P[k];
   if (P.jointLock) for (const k of NP.JOINT_KEYS.concat(['jointLock', 'jointName'])) keep[k] = P[k];
+  keep.filId = P.filId; keep.filName = P.filName;
   if (TPL) { keep.keepLayers = P.keepLayers; keep.stack = P.stack; }
   P = sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: P.tex }, p, keep));
   if (TPL) { if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false); renderTplInfo(); }
@@ -4809,6 +5003,241 @@ window.TALAS_DEBUG = () => ({ worker: !!worker, tplWorker: !!TW.w && !TW.local, 
   tpl: TPL ? { name: TPL.name, layers: TPL.summary.layers, filament: TPL.summary.mc.filament.name, kept: curPlan() && curPlan().keptMsg, segs: TPL.segs.length / 6 } : null,
   rev: REVIEW ? { ok: REVIEW.r.ok, reasons: REVIEW.r.reasons, stats: REVIEW.r.sim.stats, info: REVIEW.r.info } : null });
 // pokretanje je na kraju studio.js
+
+/* UI: filament i rolne — moje rolne, katalog proizvođača, uvoz profila iz Bambu Studija, slaganje rolne i šablona */
+const LS_R = 'talas.rolls.v1';
+let ROLLS = (store.get(LS_R) || []).filter((r) => r && r.id && r.s);
+const CAT = (typeof CATALOG !== 'undefined' && CATALOG.items) || [];
+const CAT_BY_ID = new Map(CAT.map((r) => [r.id, r])), CAT_BY_PROFILE = new Map(CAT.map((r) => [r.profile, r]));
+const FIL = { vendor: '', type: '', q: '', limit: 12, form: null };
+const SRC_LAB = { p2s: 'Zvanični P2S profil', maker: 'Preporuka proizvođača', mine: 'Moj profil' };
+const AMS_SLOTS = [['', 'AMS: nije postavljeno']].concat(['A', 'B', 'C', 'D'].flatMap((u) => [1, 2, 3, 4].map((n) => [u + n, `AMS slot ${u}${n}`]))).concat([['ext', 'Spoljni kalem']]);
+const PLATE_SR = { textured: 'Textured PEI', hot: 'Smooth PEI / High Temp', eng: 'Engineering', cool: 'Cool Plate', supertack: 'SuperTack' };
+const rid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+function saveRolls() { store.set(LS_R, ROLLS); }
+function findRoll(id) { return (id && (ROLLS.find((r) => r.id === id) || CAT_BY_ID.get(id))) || null; }
+function curRoll() { return findRoll(P.filId); }
+function tplRoll() { return TPL && TPL.summary && TPL.summary.roll ? TPL.summary.roll : null; }
+function filMatch() { return NP.filamentMatch(curRoll(), tplRoll()); }
+const slotLab = (s) => (AMS_SLOTS.find((q) => q[0] === s) || ['', ''])[1];
+const tplBase = () => (TPL ? TPL.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$/i, '') : '');
+
+// kratak opis podešavanja rolne za karticu i tabelu
+function plateOf(r) { const t = tplRoll(); return NP.plateKey(t ? t.plate : r.plate || 'Textured PEI Plate'); }
+function rollLine(r) {
+  const s = r.s, pk = plateOf(r), b = s.beds ? s.beds[pk] : null;
+  const parts = [`${fmt(s.temp, 0)} °C` + (s.temp0 != null && s.temp0 !== s.temp ? ` (prvi sloj ${fmt(s.temp0, 0)})` : '')];
+  if (b != null) parts.push(b > 0 ? `ploča ${fmt(b, 0)} °C` : `ploča ${PLATE_SR[pk]}: ne`);
+  if (s.flowMax) parts.push(`${fmt(s.flowMax, s.flowMax % 1 ? 1 : 0)} mm³/s`);
+  if (s.density) parts.push(`${fmt(s.density, 2)} g/cm³`);
+  return parts.join(' · ');
+}
+function coolText(s) {
+  const n = Math.round(s.fanOff || 0), first = n % 10 === 1 && n % 100 !== 11 ? 'prvi' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'prva' : 'prvih';
+  const off = s.fanOff != null ? (n > 0 ? `ugašen ${n === 1 ? 'prvi sloj' : `${first} ${n} ${slojeva(n)}`}` : 'od prvog sloja') : '';
+  const fan = s.fanMin != null && s.fanMax != null ? (s.fanMin === s.fanMax ? `${fmt(s.fanMax, 0)} %` : `${fmt(s.fanMin, 0)}–${fmt(s.fanMax, 0)} % prema vremenu sloja`) : '';
+  return [off, fan, s.slowTime != null ? `sloj bar ${fmt(s.slowTime, 0)} s` : ''].filter(Boolean).join(', ');
+}
+function rollTable(r) {
+  const s = r.s, pk = plateOf(r), b = s.beds ? s.beds[pk] : null, t = tplRoll();
+  const rows = [['Filament', r.profile !== r.name ? `${r.profile}` : r.product || r.profile], ['Štampač i dizna', [r.printer || 'nije navedeno', r.nozzle ? `${String(r.nozzle).replace('.', ',')} mm` : ''].filter(Boolean).join(' · ')],
+    ['Temperatura dizne', `${fmt(s.temp, 0)} °C` + (s.temp0 != null && s.temp0 !== s.temp ? `, prvi sloj ${fmt(s.temp0, 0)} °C` : '') + (s.tLo != null && s.tHi != null ? ` (opseg ${fmt(s.tLo, 0)}–${fmt(s.tHi, 0)})` : '')],
+    ['Ploča', `${t ? t.plate || PLATE_SR[pk] : r.plate || PLATE_SR[pk]} · ` + (b == null ? 'nema podatak' : b > 0 ? `${fmt(b, 0)} °C` : 'ne preporučuje se') + (r.bedNote ? ` (proizvođač: ${r.bedNote})` : '')],
+    ['Najveći protok', s.flowMax ? `${fmt(s.flowMax, s.flowMax % 1 ? 1 : 0)} mm³/s` + (s.makerFlow ? ` (proizvođač navodi do ${fmt(s.makerFlow, 0)} mm³/s, za brze hotende)` : '') : '–'],
+    ['Gustina', s.density ? `${fmt(s.density, 2)} g/cm³` : '–'], ['Hlađenje', coolText(s) || '–']];
+  if (s.makerChamber) rows.push(['Komora (proizvođač)', `${fmt(s.makerChamber, 0)} °C`]);
+  else if (s.chamber > 0) rows.push(['Komora', `${fmt(s.chamber, 0)} °C`]);
+  if (s.dry) rows.push(['Sušenje', s.dry]);
+  if ((s.hrc || 0) > 3 || s.hard) rows.push(['Dizna', `kaljena ${s.hard === 'preporučena' ? 'preporučena' : 'obavezna'}`]);
+  if (r.nozzleNote) rows.push(['Napomena', r.nozzleNote]);
+  if (r.slot) rows.push(['AMS', slotLab(r.slot) + (t ? ` · u šablonu je filament ${t.filIndex + 1}` : '')]);
+  return `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+}
+const badge = (r) => `<span class="fbadge src-${r.source}">${esc(SRC_LAB[r.source] || 'Profil')}</span>`;
+const swatch = (r) => `<i class="fsw" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : 'transparent'}"></i>`;
+
+function renderFilNow() {
+  const el = $('#filNow'), r = curRoll(), t = tplRoll();
+  if (!r) {
+    el.className = 'fnow';
+    el.innerHTML = (P.filId ? `<p class="mini errt">Rolna „${esc(P.filName || P.filId)}" više nije u biblioteci.</p>` : '<p class="mini">Za ovaj model nije izabrana rolna.</p>') +
+      (t ? `<p class="mini">Koristi se filament iz šablona: <b>${esc(t.profile)}</b> (filament ${t.filIndex + 1}), ${esc(rollLine(t))}.</p>` : '<p class="mini">Izaberi rolnu ispod ili učitaj šablon.</p>');
+    return;
+  }
+  const m = filMatch(), acts = [];
+  if (t && (m.level === 'err' || m.level === 'warn')) acts.push('<button class="btn sm" type="button" data-fil="tplpick">Učitaj šablon za ovu rolnu</button>', '<button class="btn sm" type="button" data-fil="usetpl">Koristi filament iz šablona</button>');
+  if (!t) acts.push('<button class="btn sm" type="button" data-fil="tplpick">Učitaj šablon</button>');
+  acts.push('<button class="btn sm quiet" type="button" data-fil="clear">Ne koristi rolnu</button>');
+  el.className = 'fnow lvl-' + m.level;
+  el.innerHTML = `<div class="fnhead">${swatch(r)}<b>${esc(r.name)}</b>${badge(r)}</div>` + (r.srcNote ? `<p class="mini">${esc(r.srcNote)}</p>` : '') + rollTable(r) +
+    `<ul class="msgs">${m.items.map((q) => `<li class="${q.level === 'info' ? 'warn' : q.level}">${esc(q.text)}</li>`).join('')}</ul><div class="fixes">${acts.join('')}</div>`;
+}
+function rollCard(r, mine) {
+  const active = P.filId === r.id, f = FIL.form && FIL.form.id === r.id ? FIL.form : null;
+  let h = `<div class="fcard${active ? ' on' : ''}" data-rid="${esc(r.id)}"><div class="fnhead">${swatch(r)}<b>${esc(r.name)}</b>${badge(r)}</div>`;
+  h += `<p class="fsub">${esc([r.vendor, r.type, r.profile !== r.name ? r.profile : ''].filter(Boolean).join(' · '))}</p><p class="fset">${esc(rollLine(r))}${r.s && coolText(r.s) ? ' · ' + esc(coolText(r.s)) : ''}</p>`;
+  if (r.srcNote && !mine) h += `<p class="fset">${esc(r.srcNote)}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">stranica proizvođača</a>` : ''}</p>`;
+  if (f) {
+    h += `<div class="fform"><input type="text" data-ff="name" maxlength="60" value="${esc(f.name)}" aria-label="Naziv rolne" placeholder="npr. V12 – providni crveni"><input type="color" data-ff="color" value="${esc(/^#[0-9a-f]{6}$/i.test(f.color || '') ? f.color : '#c8c8c8')}" aria-label="Boja rolne">` +
+      `<button class="btn sm" type="button" data-fil="formok">Sačuvaj</button><button class="btn sm quiet" type="button" data-fil="formno">Otkaži</button></div>`;
+  }
+  h += '<div class="fixes">' + (active ? '<span class="fuse">Koristi se za ovaj model</span>' : `<button class="btn sm" type="button" data-fil="use">Koristi za ovaj model</button>`);
+  if (mine) {
+    h += `<select data-fil="slot" aria-label="AMS slot rolne">${AMS_SLOTS.map(([v, l]) => `<option value="${v}"${(r.slot || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    h += `<button class="btn sm quiet" type="button" data-fil="ren">Preimenuj</button><button class="btn sm quiet" type="button" data-fil="del">Obriši</button>`;
+  } else h += `<button class="btn sm quiet" type="button" data-fil="add">Dodaj u moje rolne</button>`;
+  return h + '</div></div>';
+}
+function filPass(r) {
+  if (FIL.vendor && r.vendor !== FIL.vendor) return false;
+  if (FIL.type && NP.filFamily(r.type) !== FIL.type) return false;
+  if (FIL.q) { const q = FIL.q.toLowerCase(); if (![r.name, r.profile, r.vendor, r.type, r.srcNote].join(' ').toLowerCase().includes(q)) return false; }
+  return true;
+}
+function renderFilFilters() {
+  const all = ROLLS.concat(CAT), vendors = [...new Set(all.map((r) => r.vendor).filter(Boolean))].sort((a, b) => (a === 'Bambu Lab' ? -1 : b === 'Bambu Lab' ? 1 : a === 'AzureFilm' ? -1 : b === 'AzureFilm' ? 1 : a.localeCompare(b)));
+  const types = [...new Set(all.map((r) => NP.filFamily(r.type)).filter(Boolean))].sort((a, b) => { const o = ['PLA', 'PETG', 'PCTG', 'ASA', 'ABS', 'TPU', 'PC']; const ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+  const vs = $('#filVendor'), ts = $('#filType');
+  if (document.activeElement !== vs) vs.innerHTML = '<option value="">Svi proizvođači</option>' + vendors.map((v) => `<option${v === FIL.vendor ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  if (document.activeElement !== ts) ts.innerHTML = '<option value="">Svi materijali</option>' + types.map((v) => `<option${v === FIL.type ? ' selected' : ''}>${esc(v)}</option>`).join('');
+}
+function renderFil() {
+  if (!$('#filSec')) return;
+  renderFilNow();
+  renderFilFilters();
+  $('#filFromTpl').disabled = !tplRoll();
+  // moje rolne su kratka lista i uvek se vide cele; filteri važe za katalog
+  $('#filMine').innerHTML = ROLLS.length ? ROLLS.map((r) => rollCard(r, true)).join('') : '<p class="mini">Još nema sačuvanih rolni. Učitaj svoj .gcode.3mf i klikni „Sačuvaj filament iz ovog .gcode.3mf", ili dodaj rolnu iz kataloga.</p>';
+  const cat = CAT.filter(filPass);
+  $('#filCat').innerHTML = cat.slice(0, FIL.limit).map((r) => rollCard(r, false)).join('') + (cat.length > FIL.limit ? `<button class="btn sm" type="button" data-fil="more">Prikaži još (${cat.length - FIL.limit})</button>` : '') + (cat.length ? '' : '<p class="mini">Nema profila za ovaj filter.</p>');
+  $('#filCatInfo').textContent = `${cat.length} od ${CAT.length} profila · Bambu Studio ${CATALOG.bambuStudio || ''} · AzureFilm ${CATALOG.azurefilm || ''}`;
+}
+
+// rolna za ovaj model: protok, gustina, hlađenje i temperatura od drugog sloja
+function applyRollPatch(r) {
+  const patch = NP.rollPatch(r, tplRoll());
+  for (const k of Object.keys(patch)) { P[k] = patch[k]; fromTpl.delete(k); fromRoll.add(k); }
+  P.filId = r.id; P.filName = r.name;
+}
+function useRoll(r) {
+  snapshot();
+  applyRollPatch(r);
+  commit(); schedule(0); renderFil();
+  const m = filMatch();
+  toast(m.level === 'err' ? `Rolna „${r.name}" je izabrana, ali šablon nije za nju. Pogledaj „Filament i rolne".` : `Za ovaj model: ${r.name}.`);
+}
+// posle učitavanja šablona rolna ostaje izbor; njena podešavanja važe preko filamenta iz šablona
+function reapplyRoll() { const r = curRoll(); if (r) applyRollPatch(r); }
+function clearRoll() {
+  snapshot();
+  P.filId = ''; P.filName = '';
+  for (const k of fromRoll) fromRoll.delete(k);
+  if (TPL) applyMachine();
+  commit(); schedule(0); renderFil();
+}
+function saveTplRoll() {
+  const t = tplRoll();
+  if (!t) return;
+  let r = ROLLS.find((x) => x.profile === t.profile && JSON.stringify(x.s) === JSON.stringify(t.s));
+  if (r) { toast(`Ovaj filament je već sačuvan kao „${r.name}".`); useRoll(r); return; }
+  r = Object.assign(clone(t), { id: rid(), name: `${tplBase()} – ${t.product}`.replace(/^ – /, ''), created: today() });
+  ROLLS.unshift(r); saveRolls();
+  FIL.form = { id: r.id, mode: 'ren', name: r.name, color: r.color };
+  useRoll(r);
+  const inp = document.querySelector(`.fcard[data-rid="${r.id}"] input[data-ff="name"]`);
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+$('#filSec').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fil]');
+  if (!b || b.tagName === 'SELECT') return;
+  const card = b.closest('.fcard'), r = card ? findRoll(card.dataset.rid) : null, a = b.dataset.fil;
+  if (a === 'use' && r) useRoll(r);
+  else if (a === 'add' && r) { FIL.form = { id: r.id, mode: 'add', name: r.name, color: r.color || '#c8c8c8' }; renderFil(); }
+  else if (a === 'ren' && r) { FIL.form = { id: r.id, mode: 'ren', name: r.name, color: r.color || '#c8c8c8' }; renderFil(); }
+  else if (a === 'formno') { FIL.form = null; renderFil(); }
+  else if (a === 'formok' && r) {
+    const name = card.querySelector('[data-ff="name"]').value.trim() || r.name, color = card.querySelector('[data-ff="color"]').value;
+    if (FIL.form.mode === 'add') {
+      const n = Object.assign(clone(r), { id: rid(), name, color, created: today(), srcNote: r.srcNote });
+      ROLLS.unshift(n); toast(`Dodato u moje rolne: ${name}.`);
+    } else { const m = ROLLS.find((x) => x.id === r.id); if (m) { m.name = name; m.color = color; if (P.filId === m.id) P.filName = name; } }
+    FIL.form = null; saveRolls(); renderFil();
+  } else if (a === 'del' && r) {
+    confirmDlg(`Obrisati rolnu „${r.name}"?`, ['Briše se samo iz biblioteke ovog pregledača; projekti koji je koriste čuvaju svoju kopiju.'], 'Obriši').then((ok) => {
+      if (!ok) return;
+      ROLLS = ROLLS.filter((x) => x.id !== r.id); saveRolls();
+      if (P.filId === r.id) clearRoll(); else renderFil();
+    });
+  } else if (a === 'more') { FIL.limit += 24; renderFil(); }
+  else if (a === 'clear') clearRoll();
+  else if (a === 'usetpl') saveTplRoll();
+  else if (a === 'tplpick') $('#tplFile').click();
+});
+$('#filSec').addEventListener('change', (e) => {
+  const s = e.target.closest('select[data-fil="slot"]');
+  if (!s) return;
+  const m = ROLLS.find((x) => x.id === s.closest('.fcard').dataset.rid);
+  if (m) { m.slot = s.value; saveRolls(); renderFilNow(); }
+});
+$('#filFromTpl').addEventListener('click', saveTplRoll);
+$('#filVendor').addEventListener('change', (e) => { FIL.vendor = e.target.value; FIL.limit = 12; renderFil(); });
+$('#filType').addEventListener('change', (e) => { FIL.type = e.target.value; FIL.limit = 12; renderFil(); });
+let filQT = 0;
+$('#filQ').addEventListener('input', (e) => { clearTimeout(filQT); filQT = setTimeout(() => { FIL.q = e.target.value.trim(); FIL.limit = 12; renderFil(); }, 150); });
+$('#filSec').addEventListener('toggle', () => { if ($('#filSec').open) renderFil(); });
+
+// uvoz profila iz Bambu Studija: JSON fajlovi (i više odjednom, sa osnovnim profilom) ili .zip / paket preseta
+async function readProfileFiles(fileList) {
+  const objs = [];
+  for (const f of fileList) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+      for (const en of NP.readZip(bytes)) if (/\.json$/i.test(en.name)) { try { objs.push(JSON.parse(new TextDecoder().decode(await NP.entryData(en)))); } catch (err) { /* nije JSON */ } }
+    } else { try { const j = JSON.parse(new TextDecoder().decode(bytes)); objs.push(...(Array.isArray(j) ? j : [j])); } catch (err) { /* nije JSON */ } }
+  }
+  return objs;
+}
+$('#filImpBtn').addEventListener('click', () => $('#filImpFile').click());
+$('#filImpFile').addEventListener('change', async (e) => {
+  const fl = [...e.target.files]; e.target.value = '';
+  if (!fl.length) return;
+  try {
+    const res = NP.importFilamentProfiles(await readProfileFiles(fl), CAT_BY_PROFILE);
+    for (const r of res.rolls) { r.id = rid(); r.created = today(); ROLLS.unshift(r); }
+    saveRolls(); renderFil();
+    if (res.errors.length) await confirmDlg(res.rolls.length ? `Uvezeno ${res.rolls.length}, ali ne sve` : 'Profil nije uvezen', res.errors.map((q) => `${q.name || 'profil'}: ${q.msg}`), 'U redu');
+    else toast(res.rolls.length ? `Uvezeno u moje rolne: ${res.rolls.map((r) => r.name).join(', ')}.` : 'U fajlu nema profila filamenta.');
+  } catch (err) { toast('Profil nije uvezen: ' + (err.message || err)); }
+});
+$('#filExp').addEventListener('click', () => saveFile('talas-rolne.json', new TextEncoder().encode(JSON.stringify({ app: 'talas', kind: 'rolne', v: 1, rolls: ROLLS }, null, 1))));
+$('#filImp').addEventListener('click', () => $('#filImpRolls').click());
+$('#filImpRolls').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()), list = (j && j.rolls) || [];
+    let n = 0;
+    for (const r of list) if (r && r.id && r.s) { ROLLS = ROLLS.filter((x) => x.id !== r.id); ROLLS.push(r); n++; }
+    saveRolls(); renderFil(); toast(`Uvezeno ${n} rolni.`);
+  } catch (err) { toast('To nije fajl sa rolnama (.json).'); }
+});
+
+// provera u listi provera i pre preuzimanja
+function filCheck() {
+  const r = curRoll();
+  if (!r) return null;
+  const m = filMatch(), first = m.items.find((q) => q.level === m.level) || m.items[0];
+  return { id: 'fil', level: m.level, title: 'Filament', detail: `${r.name}: ${first ? first.text : ''}` };
+}
+// projekat donosi svoju rolnu i na uređaj koji je nema
+function rollFromProject(pr) {
+  if (!pr || !pr.id || !pr.s || findRoll(pr.id)) return;
+  ROLLS.push(Object.assign(clone(pr), { srcNote: (pr.srcNote ? pr.srcNote + '; ' : '') + 'iz projekta' }));
+  saveRolls();
+}
 
 /* UI: silueta — presek po visini, dubina rebara i talasa po visini, gornji rub, prelaz abažur–postolje */
 const SK_KINDS = [[0, 'Krug'], [1, 'Oval'], [2, 'Poligon'], [3, 'Latice']];
@@ -5502,7 +5931,7 @@ function projectJSON() {
   const j = joints().find((x) => x.name === P.jointName) || null;
   return {
     app: 'talas', format: 1, talas: NP.TALAS_VERSION, name: PROJ.name || 'Talas', version: PROJ.version, created: PROJ.created, saved: today(),
-    params: plain(), joint: j, filament: TPL ? TPL.summary.mc.filament : null, printer: TPL ? TPL.summary.cfg.printer_model || null : null,
+    params: plain(), joint: j, filament: TPL ? TPL.summary.mc.filament : null, roll: curRoll(), printer: TPL ? TPL.summary.cfg.printer_model || null : null,
     template: TPL ? { name: TPL.name, file: 'sablon/' + TPL.name } : null,
     assets: { stl: RAW.stl ? 'izvor/' + RAW.stl.name : null, tex: RAW.tex ? 'izvor/' + RAW.tex.name : null, base: BASE ? 'postolje/' + BASE.name : null },
     fingerprint: G && A ? NP.fingerprint(G, A) : null, summary: A ? { timeMin: Math.round(A.time / 60), massG: Math.round(A.mass * 10) / 10, zMax: A.zMax } : null,
@@ -5570,6 +5999,7 @@ function openProject(file) {
     if (proj.assets && proj.assets.base && files[proj.assets.base]) await setBase(proj.assets.base.split('/').pop(), files[proj.assets.base]);
     else { BASE = null; setAsset('base', null); renderBaseInfo(); }
     if (proj.joint && proj.joint.name) { const js = joints().filter((x) => x.name !== proj.joint.name); js.push(proj.joint); store.set(LS_J, js); }
+    rollFromProject(proj.roll);
     PHOTOS = {};
     for (const k of Object.keys(files)) if (k.startsWith('foto/')) PHOTOS[k] = files[k];
     PROJ = { name: proj.name, version: proj.version || 1, prints: proj.prints || [], approved: proj.approved || null, history: proj.history || [], created: proj.created || today(), saved: proj.saved || '' };
@@ -5800,6 +6230,7 @@ $('#costWalls').addEventListener('click', async () => {
 /* ---------- posle svakog proračuna ---------- */
 function afterRecompute() {
   renderJoints();
+  if ($('#filSec').open) renderFil(); else renderFilNow();
   refreshStand();
   scheduleAsm();
   renderTime();
@@ -5818,7 +6249,7 @@ function afterRecompute() {
 fillPresets();
 startWorker();
 twStart();
-renderJoints(); renderBaseInfo(); renderCostInputs(); renderProj(); renderLog(); libRender();
+renderJoints(); renderBaseInfo(); renderCostInputs(); renderProj(); renderLog(); libRender(); renderFil();
 syncControls();
 setMode('design');
 if (P.text) refreshMask(true); else schedule(0);

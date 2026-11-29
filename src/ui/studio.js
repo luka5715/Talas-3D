@@ -298,7 +298,7 @@ function projectJSON() {
   const j = joints().find((x) => x.name === P.jointName) || null;
   return {
     app: 'talas', format: 1, talas: NP.TALAS_VERSION, name: PROJ.name || 'Talas', version: PROJ.version, created: PROJ.created, saved: today(),
-    params: plain(), joint: j, filament: TPL ? TPL.summary.mc.filament : null, printer: TPL ? TPL.summary.cfg.printer_model || null : null,
+    params: plain(), joint: j, filament: TPL ? TPL.summary.mc.filament : null, roll: curRoll(), printer: TPL ? TPL.summary.cfg.printer_model || null : null,
     template: TPL ? { name: TPL.name, file: 'sablon/' + TPL.name } : null,
     assets: { stl: RAW.stl ? 'izvor/' + RAW.stl.name : null, tex: RAW.tex ? 'izvor/' + RAW.tex.name : null, base: BASE ? 'postolje/' + BASE.name : null },
     fingerprint: G && A ? NP.fingerprint(G, A) : null, summary: A ? { timeMin: Math.round(A.time / 60), massG: Math.round(A.mass * 10) / 10, zMax: A.zMax } : null,
@@ -366,6 +366,7 @@ function openProject(file) {
     if (proj.assets && proj.assets.base && files[proj.assets.base]) await setBase(proj.assets.base.split('/').pop(), files[proj.assets.base]);
     else { BASE = null; setAsset('base', null); renderBaseInfo(); }
     if (proj.joint && proj.joint.name) { const js = joints().filter((x) => x.name !== proj.joint.name); js.push(proj.joint); store.set(LS_J, js); }
+    rollFromProject(proj.roll);
     PHOTOS = {};
     for (const k of Object.keys(files)) if (k.startsWith('foto/')) PHOTOS[k] = files[k];
     PROJ = { name: proj.name, version: proj.version || 1, prints: proj.prints || [], approved: proj.approved || null, history: proj.history || [], created: proj.created || today(), saved: proj.saved || '' };
@@ -596,6 +597,7 @@ $('#costWalls').addEventListener('click', async () => {
 /* ---------- posle svakog proračuna ---------- */
 function afterRecompute() {
   renderJoints();
+  if ($('#filSec').open) renderFil(); else renderFilNow();
   refreshStand();
   scheduleAsm();
   renderTime();
@@ -614,7 +616,7 @@ function afterRecompute() {
 fillPresets();
 startWorker();
 twStart();
-renderJoints(); renderBaseInfo(); renderCostInputs(); renderProj(); renderLog(); libRender();
+renderJoints(); renderBaseInfo(); renderCostInputs(); renderProj(); renderLog(); libRender(); renderFil();
 syncControls();
 setMode('design');
 if (P.text) refreshMask(true); else schedule(0);

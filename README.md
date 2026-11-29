@@ -65,6 +65,14 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - **Prelaz abažur – postolje**: u istoj liniji, abažur preko postolja ili vidljiv obod postolja (npr. tanak bakarni obod odozgo); Talas izmeri obod iz STL-a postolja i jednim dugmetom podesi prečnik dna abažura
 - **Pregled za odluku**: cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe, upaljeno ili ugašeno, ili **samo silueta**; sa tvojim postoljem ili probnim postoljem dok STL nije učitan, i jedan PNG sa sve četiri slike i merama
 
+**Filament i rolne**
+- **Katalog za P2S i diznu 0,4**: svi zvanični profili iz Bambu Studija (Bambu Lab i Generic) i preporuke proizvođača AzureFilm, sa filterima za proizvođača i materijal (npr. „ASA" prikazuje ASA proizvode svih proizvođača)
+- Uz svaku stavku piše poreklo: **Zvanični P2S profil**, **Preporuka proizvođača** (AzureFilm ne objavljuje P2S profile: temperature su sa stranice proizvoda, a protok, gustina i hlađenje iz Bambu Generic profila istog materijala) ili **Moj profil**
+- **Moje rolne**: „Sačuvaj filament iz ovog .gcode.3mf" pravi rolnu iz aktivnog filamenta u tvom fajlu (profil, štampač i dizna, temperature, ploča, protok, gustina, hlađenje, boja); rolne iz kataloga dobijaju tvoj naziv i boju; AMS slot kao podsetnik za mapiranje pri slanju
+- **Uvoz profila iz Bambu Studija** (.json ili .zip): nasleđivanje se razreši iz zvaničnog P2S profila ili iz osnovnog profila izabranog u istom uvozu; ako osnovni fali, Talas kaže koji
+- „Koristi za ovaj model" prenosi protok, gustinu, hlađenje i temperaturu od drugog sloja. Start i zagrevanje dolaze iz šablona, pa Talas odmah pokaže ako šablon nije isečen za isti materijal, dizna ili ploču, nudi šablon za tu rolnu ili filament iz šablona, i pita još jednom pre preuzimanja
+- Projekat (.talas) nosi svoju rolnu, pa je drugi uređaj dobija sa projektom
+
 **Projekat i verzije**
 - Projektni fajl **`.talas`**: parametri, izvorni STL i slika, izračunat reljef teksta i teksture (isti na svakom uređaju), postolje, šablon sa profilom filamenta, verzija Talasa i **zapisnik štampe** sa stvarnim vremenom, napomenom i fotografijom
 - Verzije (V01, V02…), **odobrenje za kupce** i provera da li otvoren projekat i dalje daje istu putanju kao odobrena verzija
@@ -98,10 +106,12 @@ src/ui/compute.js   Web Worker, maska teksta, tekstura, pokazatelji, provere
 src/ui/view.js      WebGL: putanja, render sa svetlom, ceo G-code, glava
 src/ui/tplw.js      drugi Web Worker: šablon, ceo export, simulacija i serija van glavne niti
 src/ui/tools.js     šablon, editor krive, STL, kalibracija, pregled i export, serija, uzorak, PWA
+src/ui/filament.js  filament i rolne: moje rolne, katalog, uvoz Bambu profila, slaganje sa šablonom
 src/ui/shape.js     silueta: presek po visini, krive dubine, gornji rub, prelaz na postolje
 src/ui/review.js    pregled za odluku: četiri ugla, svetlo, silueta, postolje u 3D
 src/ui/studio.js    sklop i spoj, sijalica, projekat i verzije, poređenje, vreme, biblioteka uzoraka, ispravke, trošak
 src/index.src.html  stranica i stilovi
+src/catalog.json    katalog filamenata (pravi ga tools/build_catalog.js)
 build.py            spaja src/ u index.html
 sw.js, manifest.webmanifest, icons/   instalacija i rad bez interneta
 test/               šabloni za testove i testovi jezgra
@@ -117,7 +127,18 @@ node test/test_v2.js   test/out/fixture.gcode.3mf test/out
 node test/test_v3.js   test/p2s_fixture.gcode.3mf test/out   # treći argument: pun .gcode.3mf za test brzine
 node test/test_studio.js test/out
 node test/test_silhouette.js test/out
+node test/test_filament.js test/p2s_fixture.gcode.3mf   # drugi argument: BambuStudio/resources/profiles/BBL/filament
 ```
+
+Katalog filamenata se pravi iz profila Bambu Studija (repozitorijum bambulab/BambuStudio, fascikla `resources/profiles/BBL/filament`) i iz `tools/azurefilm.json` (preporuke sa azurefilm.com, uz datum provere):
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/bambulab/BambuStudio
+git -C BambuStudio sparse-checkout set resources/profiles/BBL/filament
+node tools/build_catalog.js BambuStudio/resources/profiles/BBL/filament "<commit> (<datum>)"
+```
+
+Uzimaju se profili kompatibilni sa „Bambu Lab P2S 0.4 nozzle", sa vrednostima za „Direct Drive Standard" (obična dizna; High Flow varijante imaju veći protok).
 
 Posle izmene u `src/` pokreni `python3 build.py` i commituj i `index.html`, jer njega servira GitHub Pages. Kad menjaš `index.html`, povećaj i `CACHE` u `sw.js` da bi instalirane kopije preuzele novu verziju.
 

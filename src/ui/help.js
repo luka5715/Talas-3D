@@ -16,6 +16,8 @@ const HELP_T = {
   cmode: 'Prikaz u 3D', ghost: 'Glava', stlOv: 'Original (STL)', decideBtn: 'Za odluku', resetView: 'Pogled', prog: 'Do visine',
   rBase: 'Boja filamenta', rGlow: 'Boja svetla', rOn: 'Sijalica upaljena', rStand: 'Postolje u renderu', rStandCol: 'Boja postolja', rSave: 'Sačuvaj sliku',
   asmAng: 'Ugao preseka', asmSnap: 'Kroz zarez ili između zareza', asmZoom: 'Uvećaj spoj', asmJoin: 'Uvećaj prelaz',
+  filNow: 'Filament za ovaj model', filFromTpl: 'Sačuvaj filament iz .gcode.3mf', filMine: 'Moje rolne', filCat: 'Katalog proizvođača', filFilters: 'Filteri',
+  filImpBtn: 'Uvezi profil iz Bambu Studija', filExp: 'Izvezi moje rolne', filImp: 'Uvezi moje rolne',
   dvLight: 'Upaljeno ili ugašeno', dvSil: 'Samo silueta', dvStand: 'Postolje na slikama', dvColors: 'Boje na slikama', dvSave: 'Sačuvaj kao jednu sliku',
 };
 
@@ -147,13 +149,13 @@ const HELP = {
   headR: ['Do koje udaljenosti od dizne se proverava sudar (ventilator i kućište glave).', '25 mm; veća vrednost je strožija provera.'],
   slopeMax: ['Najveći dozvoljeni nagib putanje, tj. koliko strmo dizna ide gore-dole dok ide napred, u stepenima.', '20°. Strmija putanja slabije pritiska sloj ispod i može da struže; to je granica za proveru „Nagib putanje".'],
   vzMax: ['Najveća brzina po Z osi; ako talas traži bržu, Talas uspori ceo pokret.', 'Iz šablona (P2S 20 mm/s).'],
-  flowMax: ['Najveći protok filamenta u mm³/s; iznad njega Talas usporava.', 'Iz aktivnog filamenta u šablonu: Generic PLA 12, Bambu PLA Basic oko 21.'],
+  flowMax: ['Najveći protok filamenta u mm³/s; iznad njega Talas usporava.', 'Iz rolne („Filament i rolne") ili aktivnog filamenta u šablonu: Generic PLA 12, Bambu PLA Basic oko 21.'],
   accel: ['Ubrzanje glave po XY, za procenu vremena kao u firmveru.', 'Iz šablona; ne menjaj ručno osim ako znaš da štampač radi drugačije.'],
   accelZ: ['Ubrzanje po Z osi, za procenu vremena.', 'Iz šablona.'],
   jerkXY: ['Najveća promena brzine bez kočenja po X i Y; određuje koliko glava usporava na oštrim uglovima i žlebovima.', 'Iz šablona (P2S 9 mm/s).'],
   jerkZ: ['Isto za Z osu.', 'Iz šablona.'],
   maxH: ['Najveća visina štampe; Talas upozori ako predmet pređe.', 'P2S oko 250 mm.'],
-  density: ['Gustina filamenta, za računanje mase iz zapremine.', 'Iz filamenta u šablonu: PLA oko 1,24, PETG 1,27 g/cm³.'],
+  density: ['Gustina filamenta, za računanje mase iz zapremine.', 'Iz rolne ili filamenta u šablonu: PLA oko 1,24, PETG 1,27 g/cm³.'],
   /* šablon i export */
   tplDrop: ['Isečen fajl iz Bambu Studija. Iz njega Talas uzima start i kraj G-koda, limite štampača, aktivni filament i hlađenje, a dno samo ako tako izabereš.', 'U Bambu Studiju: Slice, pa File → Export → Export plate sliced file. Prevuci fajl ovde ili klikni.'],
   tplCut: ['Koji deo šablona ostaje u gotovom fajlu: samo start i kraj (Talas pravi dno ili bez dna), dno do izabranog sloja, ili ceo predmet sa non-planar zidom na vrhu.', 'Za LAMBA abažur: „Samo start i kraj · Talas pravi dno". Dno iz šablona biraj samo kad ti treba baš to dno.'],
@@ -182,6 +184,15 @@ const HELP = {
   libCmp: ['Prikazuje dva izabrana uzorka jedan pored drugog, ugašeno i upaljeno.', 'Označi tačno dva uzorka u listi.'],
   libExp: ['Pakuje sve uzorke i fotografije u .zip, za rezervu ili drugi uređaj.', ''],
   libImp: ['Dodaje uzorke iz .zip biblioteke; postojeći uzorci ostaju.', ''],
+  /* filament i rolne */
+  filNow: ['Rolna izabrana za ovaj model, sa podešavanjima koja Talas koristi, i provera da li je šablon isečen za isti filament.', 'Talas iz rolne uzima protok, gustinu, hlađenje i temperaturu od drugog sloja. Start i prvi sloj (zagrevanje) dolaze iz šablona, pa šablon mora biti isečen za isti materijal; crvena poruka znači da nije.'],
+  filFromTpl: ['Čuva aktivni filament iz učitanog .gcode.3mf kao tvoju rolnu: profil, štampač i diznu, temperature, ploču, protok, gustinu, hlađenje i boju.', 'Posle čuvanja upiši naziv koji ćeš prepoznati, na primer „V12 – providni crveni". Rolna se odmah koristi za ovaj model.'],
+  filMine: ['Tvoje rolne, svaka sa svojim podešavanjima i oznakom porekla: „Moj profil" (iz tvog fajla ili uvezen), „Zvanični P2S profil" ili „Preporuka proizvođača".', 'Postavi AMS slot rolne da te Talas podseti na mapiranje pri slanju. „Koristi za ovaj model" primeni rolnu.'],
+  filCat: ['Zvanični profili iz Bambu Studija za P2S i diznu 0,4 (Bambu Lab i Generic) i preporuke proizvođača AzureFilm.', 'AzureFilm ne objavljuje P2S profile: temperature su sa stranice proizvoda, a protok, gustina i hlađenje iz Bambu Generic profila istog materijala. „Dodaj u moje rolne" pravi rolnu sa tvojim nazivom i bojom.'],
+  filFilters: ['Sužavaju katalog proizvođača: proizvođač, materijal i pretraga po nazivu. Moje rolne se uvek vide sve.', 'Izbor „ASA" prikazuje ASA proizvode svih proizvođača.'],
+  filImpBtn: ['Uvozi profil filamenta izvezen iz Bambu Studija (.json ili .zip sa više profila).', 'Ako profil nasleđuje drugi koji nije zvanični P2S profil, izaberi oba fajla odjednom; Talas spoji osnovni profil i izmene.'],
+  filExp: ['Snima sve tvoje rolne u .json fajl, za rezervu ili drugi uređaj.', ''],
+  filImp: ['Učitava rolne iz .json fajla; rolna sa istom oznakom se zameni novom.', ''],
   /* trošak */
   'cost-filKg': ['Cena kilograma filamenta za abažur.', 'Upiši stvarnu cenu kalema; Talas je množi sa masom abažura iz dizajna.'],
   'cost-waste': ['Dodatak na masu filamenta za čišćenje dizne, probe i neuspele štampe.', '5–10 %.'],

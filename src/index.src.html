@@ -118,6 +118,16 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .skrow .skname{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);min-width:64px}.skrow .skname i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .skrow label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px}.skrow input{width:62px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg);font-size:14px}
 .skrow select{width:auto;flex:0 0 auto;min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}.skrow button{margin-left:auto}
+.fnow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px}.fnow.lvl-err{border-color:var(--red)}.fnow.lvl-warn{border-color:var(--warn)}.fnow.lvl-ok{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+.fnow .kv{margin:6px 0}.fnow .msgs{margin:6px 0 4px}.fnhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fnhead b{font-size:15px}
+.fsw{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:0 0 auto;display:inline-block}
+.fbadge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap}.fbadge.src-p2s{color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent)}
+.fbadge.src-maker{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}.fbadge.src-mine{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.flist{display:grid;gap:8px;margin:6px 0}.fcard{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.fcard.on{border-color:var(--slate);box-shadow:0 0 0 1px var(--slate) inset}
+.fcard .fsub{margin:3px 0 0;font-size:13px;color:var(--mut)}.fcard .fset{margin:2px 0 0;font-size:12.5px;color:var(--mut)}.fcard .fixes{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fcard select{min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;padding:0 6px}.fuse{font-size:13px;color:var(--slate);font-weight:600}
+.fform{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.fform input[type=text]{flex:1;min-width:140px;min-height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);font-size:15px}.fform input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:6px;padding:0;background:none}
+.ffil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ffil input{grid-column:1/-1;min-height:40px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--bg);font-size:15px}.ffil select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}
 .dvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}.dvcol+.dvcol{margin-left:10px}.dvbar .chk{min-height:36px}.dvcol{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 .dvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dvgrid figure{margin:0}.dvgrid img{width:100%;aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:block}.dvgrid figcaption{font-size:13px;color:var(--mut);margin-top:4px}
 .dvgrid[aria-busy=true]{opacity:.6}
@@ -271,6 +281,25 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
         <button class="btn" id="logAdd" type="button">Dodaj u zapisnik</button>
       </div>
       <ul class="plog" id="plog"></ul>
+    </details>
+    <details id="filSec"><summary>Filament i rolne</summary>
+      <p class="help">Rolna je filament sa podešavanjima za tvoj P2S i diznu 0,4. Jednom je izabereš, a Talas preuzme protok, gustinu, hlađenje i temperaturu; start i zagrevanje ostaju iz šablona, pa Talas proverava da li je šablon isečen za isti filament.</p>
+      <div class="lh"><span class="lab">Za ovaj model</span><i data-info="filNow"></i></div>
+      <div id="filNow" class="fnow"></div>
+      <div class="brow"><button class="btn" id="filFromTpl" type="button" disabled>Sačuvaj filament iz ovog .gcode.3mf</button><i data-info="filFromTpl"></i></div>
+      <div class="lh" style="margin-top:10px"><span class="lab">Filteri</span><i data-info="filFilters"></i></div>
+      <div class="ffil"><select id="filVendor" aria-label="Proizvođač"></select><select id="filType" aria-label="Materijal"></select><input type="search" id="filQ" placeholder="pretraga, npr. Silk ili Dark Copper" aria-label="Pretraga filamenta" autocomplete="off"></div>
+      <div class="hrow" style="margin-top:12px"><h2>Moje rolne</h2><i data-info="filMine"></i></div>
+      <div id="filMine" class="flist"></div>
+      <div class="hrow" style="margin-top:12px"><h2>Katalog proizvođača</h2><i data-info="filCat"></i></div>
+      <p class="mini" id="filCatInfo"></p>
+      <div id="filCat" class="flist"></div>
+      <div class="stack">
+        <div class="brow"><button class="btn" id="filImpBtn" type="button">Uvezi profil iz Bambu Studija (.json, .zip)</button><i data-info="filImpBtn"></i></div>
+        <div class="brow"><button class="btn" id="filExp" type="button">Izvezi moje rolne (.json)</button><i data-info="filExp"></i></div>
+        <div class="brow"><button class="btn" id="filImp" type="button">Uvezi moje rolne</button><i data-info="filImp"></i></div>
+      </div>
+      <input type="file" id="filImpFile" accept=".json,.zip,.bbscfg,.bbsflmt" multiple hidden><input type="file" id="filImpRolls" accept=".json" hidden>
     </details>
     <details open id="tplSec"><summary>Šablon i export</summary>
       <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>

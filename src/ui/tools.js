@@ -251,8 +251,9 @@ function applyMachine() {
   const mc = TPL.summary.mc;
   for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
   const cool = NP.coolingFromFilament(mc.filament);
-  for (const k of Object.keys(cool)) { P[k] = cool[k]; fromTpl.add(k); }
+  for (const k of Object.keys(cool)) { P[k] = cool[k]; fromTpl.add(k); fromRoll.delete(k); }
   if (P.base !== 'bottom' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
+  reapplyRoll();
 }
 async function openInWorker(file, onProg) {
   const buf = await file.arrayBuffer();
@@ -335,7 +336,8 @@ function renderTplInfo() {
   renderCut();
   const pl = curPlan();
   $('#align').hidden = !(pl && pl.outline && P.base === 'bottom' && !P.sample);
-  $('#expFil').textContent = TPL ? `Export za filament ${TPL.summary.mc.filament.index + 1}: ${TPL.summary.mc.filament.name} · ${fmt(TPL.summary.mc.filament.flowMax, 1)} mm³/s · ${fmt(TPL.summary.mc.filament.density, 2)} g/cm³` : '';
+  $('#expFil').textContent = TPL ? `Export za filament ${TPL.summary.mc.filament.index + 1}: ${TPL.summary.mc.filament.name}` + (curRoll() ? ` · rolna ${curRoll().name}` : '') + ` · ${fmt(P.flowMax, 1)} mm³/s · ${fmt(P.density, 2)} g/cm³` : '';
+  if (typeof renderFil === 'function') renderFil();
   if (!TPL) { box.innerHTML = ''; return; }
   const S = TPL.summary, c = S.cfg, mc = S.mc, f = mc.filament;
   const rows = [['Fajl', `${TPL.name} · ${fmt(S.size / 1e6, 1)} MB G-koda, ${S.lines.toLocaleString('sr-RS')} linija`],
@@ -440,19 +442,23 @@ function renderReview() {
   const bad = !r.ok;
   $('#review').hidden = false;
   $('#review').classList.toggle('bad', bad);
-  $('#rvTitle').textContent = bad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
-  const f = TPL.summary.mc.filament;
+  const filBad = !!curRoll() && filMatch().level === 'err';
+  $('#review').classList.toggle('bad', bad || filBad);
+  $('#rvTitle').textContent = bad || filBad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
+  const f = TPL.summary.mc.filament, roll = curRoll(), fm = filMatch();
   const rows = [['Linija', s.lines.toLocaleString('sr-RS')], ['Ekstruzija / prazni hodovi', `${s.extr.toLocaleString('sr-RS')} / ${s.travel.toLocaleString('sr-RS')}`],
     ['Vreme štampe', hm((info.totalMin || r.sum.time / 60) * 60)], ['Filament', `${f.name} · ${fmt(f.flowMax, 1)} mm³/s · ${fmt(f.density, 2)} g/cm³`],
     ['Potrošnja', `${fmt(r.usedG || r.sum.mass, 0)} g, ${fmt(s.eTotal / 1000, 1)} m`], ['Šablon', r.plan ? r.plan.keptMsg : '–'],
     ['Ventilator', fanText(info.fanLog)], ['Najviši Z / Z na kraju', `${fmt(s.maxZ, 1)} / ${fmt(s.finalZ, 1)} mm`],
     ['Z pomeren u kraju', `${info.shifted || 0} komandi (G0–G3)` + (info.wipeSkipped ? `, brisanje šablona izbačeno` : '')], ['Slojeva', String(info.layers || '–')]];
+  if (roll) rows.push(['Rolna', `${roll.name} · ${roll.profile}` + (roll.slot ? ` · ${slotLab(roll.slot)}, u šablonu filament ${f.index + 1}` : '')]);
   rows.push(['Provereni prazni hodovi', `${(s.checked || 0).toLocaleString('sr-RS')}, od prvog sloja do kraja; start i servis se samo prikazuju`]);
   if (s.stride0 > 1) rows.push(['Prikaz šablona', `svaki ${s.stride0}. pokret; provera je puna`]);
   $('#rvStats').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const items = [];
   if (!s.headHits && !s.high) items.push(['ok', `Prazni hodovi od prvog sloja do kraja (${r.plan && r.plan.layersKept ? 'zadržani deo šablona, ' : ''}dolazak, prelaz sa dna na zid, parkiranje) ne prolaze kroz odštampano; provereno celom glavom: dizna, blok i ventilator.`]);
   for (const t of r.reasons) items.push(['err', t]);
+  if (roll) for (const q of fm.items) if (q.level === 'err' || q.level === 'warn') items.push([q.level, `Filament: ${q.text}`]);
   for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
   $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
   $('#rvSave').textContent = 'Preuzmi ' + (r.ext || '.gcode.3mf');
@@ -466,6 +472,8 @@ async function saveReviewed() {
   if (!REVIEW || busy) return;
   const r = REVIEW.r;
   if (!r.ok && !(await confirmDlg('G-code ima problema', r.reasons, 'Ipak preuzmi'))) return;
+  const fm = curRoll() ? filMatch() : null;
+  if (fm && fm.level === 'err' && !(await confirmDlg('Šablon nije za ovu rolnu', fm.items.filter((q) => q.level === 'err').map((q) => q.text).concat(['Bezbednije je da u Bambu Studiju iseciš model sa profilom rolne i učitaš taj šablon, ili da u „Filament i rolne" izabereš filament iz šablona.']), 'Ipak preuzmi'))) return;
   if (!r.bytes) { toast('Fajl nije napravljen.'); return; }
   await saveFile(baseName() + (P.sample ? '-uzorak' : '') + (r.ext || '.gcode.3mf'), r.bytes);
 }
@@ -567,6 +575,7 @@ function applyPreset(p) {
   if (TPL && (p.base || 'bottom') === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
   for (const k of COOL) keep[k] = P[k];
   if (P.jointLock) for (const k of NP.JOINT_KEYS.concat(['jointLock', 'jointName'])) keep[k] = P[k];
+  keep.filId = P.filId; keep.filName = P.filName;
   if (TPL) { keep.keepLayers = P.keepLayers; keep.stack = P.stack; }
   P = sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: P.tex }, p, keep));
   if (TPL) { if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false); renderTplInfo(); }
