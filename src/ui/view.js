@@ -26,8 +26,8 @@ function makeView() {
     'precision mediump float;varying vec3 vc;varying float vd;uniform vec3 bg;uniform float fog;void main(){gl_FragColor=vec4(mix(vc,bg,vd*fog),1.0);}');
   const SP = program('attribute vec3 p;attribute vec3 nrm;attribute float lay;attribute float slp;uniform mat4 m;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;void main(){vp=p;vn=nrm;vl=lay;vs=slp;gl_Position=m*vec4(p,1.0);}',
     (DER ? '#extension GL_OES_standard_derivatives : enable\n#define DER 1\n' : '#define DER 0\n') +
-    `precision highp float;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;uniform vec3 eye;uniform vec3 bulb;uniform vec3 keyDir;uniform vec3 base;uniform vec3 glow;uniform float glowOn;
-void main(){vec3 N=normalize(vn);vec3 V=normalize(eye-vp);float facing=dot(N,V);if(facing<0.0){N=-N;facing=-facing;}
+    `precision highp float;varying vec3 vp;varying vec3 vn;varying float vl;varying float vs;uniform vec3 eye;uniform vec3 bulb;uniform vec3 keyDir;uniform vec3 base;uniform vec3 glow;uniform float glowOn;uniform float sil;
+void main(){if(sil>0.5){gl_FragColor=vec4(0.0,0.0,0.0,1.0);return;}vec3 N=normalize(vn);vec3 V=normalize(eye-vp);float facing=dot(N,V);if(facing<0.0){N=-N;facing=-facing;}
 #if DER
 float fw=fwidth(vl);
 #else
@@ -39,14 +39,25 @@ vec3 H=normalize(L+V);col+=vec3(0.08)*pow(max(dot(N,H),0.0),48.0);
 if(glowOn>0.5){vec3 Lb=bulb-vp;float d=length(Lb);float fall=1.0/(1.0+d*d*0.00016);float through=0.45+0.55*abs(dot(N,Lb/d));
 col=col*0.35+glow*base*(through*fall*1.8)*ridge+glow*0.10*fall*(1.0-facing);}
 gl_FragColor=vec4(col,1.0);}`);
+  // puna tela: postolje, ploča dna abažura, sijalica (bakar, opal, staklo)
+  const OP = program('attribute vec3 p;attribute vec3 nrm;uniform mat4 m;varying vec3 vp;varying vec3 vn;void main(){vp=p;vn=nrm;gl_Position=m*vec4(p,1.0);}',
+    `precision highp float;varying vec3 vp;varying vec3 vn;uniform vec3 eye;uniform vec3 keyDir;uniform vec3 col;uniform vec3 bulb;uniform vec3 glow;uniform float glowOn;uniform float spec;uniform float emis;uniform float sil;uniform float through;
+void main(){if(sil>0.5){gl_FragColor=vec4(0.0,0.0,0.0,1.0);return;}if(emis>0.5){gl_FragColor=vec4(col,1.0);return;}
+vec3 N=normalize(vn);vec3 V=normalize(eye-vp);if(dot(N,V)<0.0)N=-N;vec3 L=normalize(keyDir);float diff=max(dot(N,L),0.0);
+vec3 H=normalize(L+V);float sp=pow(max(dot(N,H),0.0),36.0);vec3 c=col*(0.28+0.72*diff)+spec*mix(vec3(1.0),col,0.45)*sp;
+if(glowOn>0.5){vec3 Lb=bulb-vp;float d=length(Lb);float fall=1.0/(1.0+d*d*0.00012);float lb=max(dot(N,Lb/d),0.0);
+c=c*0.38+glow*col*(0.16+0.22*max(N.z,0.0)+lb*fall*1.1+through*fall*0.9)+spec*glow*0.3*pow(max(dot(N,normalize(Lb/d+V)),0.0),24.0)*fall;}
+gl_FragColor=vec4(c,1.0);}`);
+  const L3 = { p: gl.getAttribLocation(OP, 'p'), nrm: gl.getAttribLocation(OP, 'nrm'), m: gl.getUniformLocation(OP, 'm') };
+  for (const u of ['eye', 'keyDir', 'col', 'bulb', 'glow', 'glowOn', 'spec', 'emis', 'sil', 'through']) L3[u] = gl.getUniformLocation(OP, u);
   const L1 = { p: gl.getAttribLocation(LP, 'p'), c: gl.getAttribLocation(LP, 'c'), m: gl.getUniformLocation(LP, 'm'), n: gl.getUniformLocation(LP, 'n'), f: gl.getUniformLocation(LP, 'f'), bg: gl.getUniformLocation(LP, 'bg'), fog: gl.getUniformLocation(LP, 'fog') };
   const L2 = { p: gl.getAttribLocation(SP, 'p'), nrm: gl.getAttribLocation(SP, 'nrm'), lay: gl.getAttribLocation(SP, 'lay'), slp: gl.getAttribLocation(SP, 'slp'), m: gl.getUniformLocation(SP, 'm'), eye: gl.getUniformLocation(SP, 'eye'),
-    bulb: gl.getUniformLocation(SP, 'bulb'), keyDir: gl.getUniformLocation(SP, 'keyDir'), base: gl.getUniformLocation(SP, 'base'), glow: gl.getUniformLocation(SP, 'glow'), glowOn: gl.getUniformLocation(SP, 'glowOn') };
+    bulb: gl.getUniformLocation(SP, 'bulb'), keyDir: gl.getUniformLocation(SP, 'keyDir'), base: gl.getUniformLocation(SP, 'base'), glow: gl.getUniformLocation(SP, 'glow'), glowOn: gl.getUniformLocation(SP, 'glowOn'), sil: gl.getUniformLocation(SP, 'sil') };
   const B = {};
-  for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc', 'xp', 'xc']) B[k] = gl.createBuffer();
+  for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc', 'xp', 'xc', 'np', 'nn', 'up', 'un', 'dp', 'dn']) B[k] = gl.createBuffer();
   const SI = gl.createBuffer();
   let nOv = 0, ovIdx = null, nPts = 0, nGrid = 0, nTpl = 0, nBot = 0, nMesh = 0, nGhost = 0, nSurf = 0, surfFor = null, nG = 0, meshStep = 1, pal = null, frame = 0, sim = null;
-  let meshAt = null, nStl = 0, focusI = -1, focusBad = false;
+  let meshAt = null, nStl = 0, focusI = -1, focusBad = false, nStand = 0, nBulbM = 0, nPlate = 0, standInfo = null, rOverride = null, progOverride = null;
   const cam = { yaw: -1.8, pitch: 0.38, dist: 420, tx: 128, ty: 128, tz: 80 };
   const FOV = 35 * DEGR;
 
@@ -113,6 +124,81 @@ gl_FragColor=vec4(col,1.0);}`);
     bind(B.pc, c);
     legend();
   }
+  // trouglovi (9 brojeva po trouglu) u bafer sa normalom po trouglu; f(x, y, z) → [x, y, z]
+  function solidMesh(tris, bp, bn, f) {
+    const n = tris.length / 9, pos = new Float32Array(n * 9), fn = new Float32Array(n * 3), nrm = new Float32Array(n * 9);
+    const at = new Map(), key = (x, y, z) => `${Math.round(x * 200)},${Math.round(y * 200)},${Math.round(z * 200)}`, keys = new Array(n * 3);
+    for (let t = 0; t < n; t++) {
+      const v = [0, 1, 2].map((q) => f(tris[t * 9 + q * 3], tris[t * 9 + q * 3 + 1], tris[t * 9 + q * 3 + 2]));
+      const nn = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
+      fn.set(nn, t * 3);
+      for (let q = 0; q < 3; q++) {
+        pos.set(v[q], t * 9 + q * 3);
+        const k = key(v[q][0], v[q][1], v[q][2]);
+        keys[t * 3 + q] = k;
+        let l = at.get(k);
+        if (!l) at.set(k, (l = []));
+        l.push(t);
+      }
+    }
+    const crease = Math.cos(35 * DEGR);
+    for (let t = 0; t < n; t++) for (let q = 0; q < 3; q++) {
+      let sx = 0, sy = 0, sz = 0;
+      for (const u of at.get(keys[t * 3 + q])) {
+        const d = fn[u * 3] * fn[t * 3] + fn[u * 3 + 1] * fn[t * 3 + 1] + fn[u * 3 + 2] * fn[t * 3 + 2];
+        // isti ili suprotno okrenut trougao (lice uz lice) se računa kao isti pravac
+        if (Math.abs(d) >= crease) { const sg = d < 0 ? -1 : 1; sx += sg * fn[u * 3]; sy += sg * fn[u * 3 + 1]; sz += sg * fn[u * 3 + 2]; }
+      }
+      const l = Math.hypot(sx, sy, sz) || 1;
+      nrm[t * 9 + q * 3] = sx / l; nrm[t * 9 + q * 3 + 1] = sy / l; nrm[t * 9 + q * 3 + 2] = sz / l;
+    }
+    bind(bp, pos); bind(bn, nrm);
+    return n * 3;
+  }
+  // postolje ispod abažura: osa postolja na osu abažura, naleganje (seat, od dna postolja) na z = 0
+  function setStand(base, seat) {
+    nStand = 0; standInfo = null;
+    if (!base || !base.tris || !base.tris.length) { draw(); return; }
+    const dz = -(base.zmin || 0) - seat;
+    nStand = solidMesh(base.tris, B.np, B.nn, (x, y, z) => [x - base.cx + P.cx, y - base.cy + P.cy, z + dz]);
+    standInfo = { zLo: -seat, zHi: (base.H || 0) - seat, r: base.rmax || 0, standIn: !!base.standIn };
+    draw();
+  }
+  const lamp = () => P.base === 'own' && P.hole !== 'none';
+  function lathe(prof, N, cx, cy) {
+    const T = [];
+    for (let i = 0; i + 1 < prof.length; i++) for (let k = 0; k < N; k++) {
+      const a0 = (2 * Math.PI * k) / N, a1 = (2 * Math.PI * (k + 1)) / N, [r0, z0] = prof[i], [r1, z1] = prof[i + 1];
+      const P0 = [cx + r0 * Math.cos(a0), cy + r0 * Math.sin(a0), z0], P1 = [cx + r1 * Math.cos(a0), cy + r1 * Math.sin(a0), z1];
+      const P2 = [cx + r1 * Math.cos(a1), cy + r1 * Math.sin(a1), z1], P3 = [cx + r0 * Math.cos(a1), cy + r0 * Math.sin(a1), z0];
+      T.push(...P0, ...P1, ...P2, ...P0, ...P2, ...P3);
+    }
+    return new Float32Array(T);
+  }
+  // sijalica iz profila (staklo počinje na vrhu grla) i ploča dna abažura sa rupom
+  function setFixtures() {
+    nBulbM = 0; nPlate = 0;
+    if (!G) return;
+    if (lamp()) {
+      const pr = NP.bulbProfile(NP.bulbOf(P)), prof = [];
+      for (let k = 0; k <= 24; k++) { const h = (pr.Hg * k) / 24; prof.push([Math.max(0.01, pr.r(h)), P.holderTop + h]); }
+      prof.push([0, P.holderTop + pr.Hg]);
+      nBulbM = solidMesh(lathe(prof, 40, P.cx, P.cy), B.up, B.un, (x, y, z) => [x, y, z]);
+    }
+    if (P.base === 'own') {
+      const N = 120, out = NP.outlineAt(P, ASSETS, Math.max(0.01, P.bottomH), N), T = [], zt = P.bottomH;
+      for (let k = 0; k < N; k++) {
+        const j = (k + 1) % N, a0 = (2 * Math.PI * k) / N, a1 = (2 * Math.PI * (k + 1)) / N;
+        const h0 = P.hole === 'none' ? 0 : NP.holeRadius(P, a0), h1 = P.hole === 'none' ? 0 : NP.holeRadius(P, a1);
+        const o0 = [P.cx + out[2 * k], P.cy + out[2 * k + 1]], o1 = [P.cx + out[2 * j], P.cy + out[2 * j + 1]];
+        const i0 = [P.cx + h0 * Math.cos(a0), P.cy + h0 * Math.sin(a0)], i1 = [P.cx + h1 * Math.cos(a1), P.cy + h1 * Math.sin(a1)];
+        for (const z of [0, zt]) T.push(...i0, z, ...o0, z, ...o1, z, ...i0, z, ...o1, z, ...i1, z);
+        T.push(...o0, 0, ...o1, 0, ...o1, zt, ...o0, 0, ...o1, zt, ...o0, zt);
+        if (h0 > 0) T.push(...i0, 0, ...i1, 0, ...i1, zt, ...i0, 0, ...i1, zt, ...i0, zt);
+      }
+      nPlate = solidMesh(new Float32Array(T), B.dp, B.dn, (x, y, z) => [x, y, z]);
+    }
+  }
   function setPath() {
     const N = G.x.length, pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { pos[i * 3] = G.x[i]; pos[i * 3 + 1] = G.y[i]; pos[i * 3 + 2] = G.z[i]; }
@@ -135,7 +221,7 @@ gl_FragColor=vec4(col,1.0);}`);
     bind(B.mp, mesh.subarray(0, o));
     nMesh = o / 3; meshAt = at.subarray(0, nq);
     surfFor = null;
-    colors(); setGrid(); setTemplate(); setBottom(); setStl(); setGhost(); legend();
+    colors(); setGrid(); setTemplate(); setBottom(); setStl(); setGhost(); setFixtures(); legend();
   }
   function setSurface() {
     if (!U32 || !G) return false;
@@ -244,7 +330,7 @@ gl_FragColor=vec4(col,1.0);}`);
   function matrix() {
     const e = eyePos(), t = [cam.tx, cam.ty, cam.tz], f = norm(sub(t, e)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
     const V = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
-    const asp = cv.width / Math.max(1, cv.height), near = cam.dist * 0.05, far = cam.dist * 4, k = 1 / Math.tan(FOV / 2);
+    const asp = cv.width / Math.max(1, cv.height), near = cam.dist * 0.05, far = cam.dist * 4, k = 1 / Math.tan((cam.fov || FOV) / 2);
     const Pm = [k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
     const M = new Float32Array(16);
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let i = 0; i < 4; i++) v += Pm[i * 4 + r] * V[c * 4 + i]; M[c * 4 + r] = v; }
@@ -259,21 +345,41 @@ gl_FragColor=vec4(col,1.0);}`);
   function drawNow(modeOverride) {
     if (!G || !pal) return;
     const mode = modeOverride || viewMode, mt = matrix();
-    const rOpt = { base: hex3($('#rBase').value), glow: hex3($('#rGlow').value), on: $('#rOn').checked };
-    const bg = mode === 'render' ? (rOpt.on ? [0.075, 0.085, 0.1] : [0.9, 0.91, 0.92]) : pal.bg;
+    const rOpt = rOverride || { base: hex3($('#rBase').value), glow: hex3($('#rGlow').value), on: $('#rOn').checked, sil: false,
+      stand: !$('#rStandBox').hidden && $('#rStand').checked, standCol: hex3($('#rStandCol').value) };
+    const bg = mode === 'render' ? (rOpt.sil ? [1, 1, 1] : rOpt.on ? [0.075, 0.085, 0.1] : [0.9, 0.91, 0.92]) : pal.bg;
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(bg[0], bg[1], bg[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    const prog = +$('#prog').value / 1000;
+    const prog = progOverride != null ? progOverride : +$('#prog').value / 1000;
     if (mode === 'render' && setSurface()) {
+      const keyDir = norm([mt.s[0] * -0.6 + mt.u[0] * 0.8 - mt.f[0] * 0.5, mt.s[1] * -0.6 + mt.u[1] * 0.8 - mt.f[1] * 0.5, mt.s[2] * -0.6 + mt.u[2] * 0.8 - mt.f[2] * 0.5]);
+      const bulbPos = lamp() ? [P.cx, P.cy, NP.bulbCenter(P)] : [P.cx, P.cy, G.z0 + Math.min(60, (A.zMax - G.z0) * 0.35)];
+      const solid = (bp, bn, n, col, o) => {
+        if (!n) return;
+        gl.useProgram(OP);
+        gl.uniformMatrix4fv(L3.m, false, mt.M); gl.uniform3fv(L3.eye, mt.e); gl.uniform3fv(L3.keyDir, keyDir); gl.uniform3fv(L3.col, col);
+        gl.uniform3fv(L3.bulb, bulbPos); gl.uniform3fv(L3.glow, rOpt.glow); gl.uniform1f(L3.glowOn, rOpt.on ? 1 : 0);
+        gl.uniform1f(L3.spec, o.spec || 0); gl.uniform1f(L3.emis, o.emis ? 1 : 0); gl.uniform1f(L3.sil, rOpt.sil ? 1 : 0); gl.uniform1f(L3.through, o.through || 0);
+        gl.disableVertexAttribArray(L1.c);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.enableVertexAttribArray(L3.p); gl.vertexAttribPointer(L3.p, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bn); gl.enableVertexAttribArray(L3.nrm); gl.vertexAttribPointer(L3.nrm, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, n);
+        gl.disableVertexAttribArray(L3.nrm);
+      };
+      if (rOpt.stand) solid(B.np, B.nn, nStand, rOpt.standCol, { spec: 0.7 });
+      if (prog >= 0.999) {
+        solid(B.dp, B.dn, nPlate, rOpt.base, { spec: 0.05, through: 1 });
+        solid(B.up, B.un, nBulbM, rOpt.on ? mix3(rOpt.glow, [1, 1, 1], 0.6) : [0.93, 0.93, 0.91], { emis: rOpt.on, spec: 0.4 });
+      }
       gl.useProgram(SP);
       gl.disableVertexAttribArray(L1.c);
       gl.uniformMatrix4fv(L2.m, false, mt.M);
       gl.uniform3fv(L2.eye, mt.e);
-      gl.uniform3fv(L2.bulb, [P.cx, P.cy, G.z0 + Math.min(60, (A.zMax - G.z0) * 0.35)]);
-      gl.uniform3fv(L2.keyDir, norm([mt.s[0] * -0.6 + mt.u[0] * 0.8 - mt.f[0] * 0.5, mt.s[1] * -0.6 + mt.u[1] * 0.8 - mt.f[1] * 0.5, mt.s[2] * -0.6 + mt.u[2] * 0.8 - mt.f[2] * 0.5]));
-      gl.uniform3fv(L2.base, rOpt.base); gl.uniform3fv(L2.glow, rOpt.glow); gl.uniform1f(L2.glowOn, rOpt.on ? 1 : 0);
+      gl.uniform3fv(L2.bulb, bulbPos);
+      gl.uniform3fv(L2.keyDir, keyDir);
+      gl.uniform3fv(L2.base, rOpt.base); gl.uniform3fv(L2.glow, rOpt.glow); gl.uniform1f(L2.glowOn, rOpt.on ? 1 : 0); gl.uniform1f(L2.sil, rOpt.sil ? 1 : 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.sp); gl.enableVertexAttribArray(L2.p); gl.vertexAttribPointer(L2.p, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.sn); gl.enableVertexAttribArray(L2.nrm); gl.vertexAttribPointer(L2.nrm, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.sl); gl.enableVertexAttribArray(L2.lay); gl.vertexAttribPointer(L2.lay, 1, gl.FLOAT, false, 0, 0);
@@ -385,5 +491,28 @@ gl_FragColor=vec4(col,1.0);}`);
     drawNow();
     return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
   }
-  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, focus, capture, hasSurface: !!U32 };
+  // spec: { yaw, pitch, dist, fov, tx, ty, tz }; o: { on, sil, stand, base, glow, standCol }
+  let shotQ = Promise.resolve();
+  function shot(spec, w, h, o) {
+    const run = shotQ.then(() => shotNow(spec, w, h, o));
+    shotQ = run.catch(() => {});
+    return run;
+  }
+  async function shotNow(spec, w, h, o) {
+    const keep = Object.assign({}, cam), ow = cv.width, oh = cv.height;
+    Object.assign(cam, spec); rOverride = o; progOverride = 1;
+    cv.width = w; cv.height = h;
+    let blob = null;
+    try {
+      drawNow('render');
+      blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    } finally {
+      Object.assign(cam, keep); cam.fov = keep.fov; rOverride = null; progOverride = null;
+      cv.width = ow; cv.height = oh;
+      drawNow();
+    }
+    return blob;
+  }
+  const bounds = () => ({ zLo: Math.min(0, standInfo ? standInfo.zLo : 0), zHi: Math.max(A ? A.zMax : P.H, standInfo ? standInfo.zHi : 0), r: Math.max(G ? G.rOut : P.dBot / 2, standInfo ? standInfo.r : 0), stand: standInfo });
+  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, focus, capture, shot, setStand, bounds, hasSurface: !!U32 };
 }

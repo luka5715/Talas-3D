@@ -98,6 +98,15 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .help,.mini{font-size:13px;color:var(--mut)}.help{margin:0 0 10px}.mini{margin:4px 0 0;font-weight:400}
 .pe{position:relative;height:250px;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:none}
 .pe svg{position:absolute;inset:0;width:100%;height:100%}
+.pe.dc{height:230px;margin-top:8px}
+.topv{position:relative;height:230px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.topv svg{position:absolute;inset:0;width:100%;height:100%}
+.sklist{display:grid;gap:6px;margin:8px 0}.skrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--mut)}
+.skrow .skname{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);min-width:64px}.skrow .skname i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.skrow label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px}.skrow input{width:62px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg);font-size:14px}
+.skrow select{width:auto;flex:0 0 auto;min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}.skrow button{margin-left:auto}
+.dvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}.dvbar .chk{min-height:36px}.dvcol{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.dvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dvgrid figure{margin:0}.dvgrid img{width:100%;aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:block}.dvgrid figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+.dvgrid[aria-busy=true]{opacity:.6}
 .calt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .calt td,.calt th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.calt th{color:var(--mut);font-weight:500}
 textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);resize:vertical}
@@ -171,12 +180,15 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
         <label class="vchk"><input type="checkbox" id="ghost"> Glava</label>
         <label class="vchk" id="stlOvBox" hidden><input type="checkbox" id="stlOv"> Original</label>
         <span class="busy" id="busy" hidden>Računam…</span>
-        <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
+        <button class="btn" id="decideBtn" type="button" style="min-height:36px;padding:0 12px;margin-left:auto" title="Cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe">Za odluku</button>
+        <button class="btn" id="resetView" style="min-height:36px;padding:0 12px">Pogled</button>
       </div>
       <div class="rpanel" id="rpanel" hidden>
         <label>Filament <input type="color" id="rBase" value="#f3ede2"></label>
         <label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label>
         <label class="chk" style="min-height:32px"><span>Sijalica upaljena</span><input type="checkbox" id="rOn" checked></label>
+        <label class="chk" id="rStandBox" style="min-height:32px" hidden><span id="rStandLab">Postolje</span><input type="checkbox" id="rStand" checked></label>
+        <label id="rStandColBox" hidden>Boja postolja <input type="color" id="rStandCol" value="#8b4a2b"></label>
         <button class="btn" id="rSave">Sačuvaj sliku (PNG)</button>
       </div>
       <div class="vfoot">
@@ -215,6 +227,7 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
           <label class="vchk">Ugao <input type="range" id="asmAng" min="0" max="359" step="1" value="0" aria-label="Ugao preseka"><output id="asmAngOut">0°</output></label>
           <div class="seg" id="asmSnap" role="group" aria-label="Presek kroz"><button type="button" data-a="notch" aria-pressed="false">Kroz zarez</button><button type="button" data-a="solid" aria-pressed="false">Između zareza</button></div>
           <label class="vchk"><input type="checkbox" id="asmZoom"> Uvećaj spoj</label>
+          <label class="vchk"><input type="checkbox" id="asmJoin"> Uvećaj prelaz</label>
         </div>
       </div>
       <div class="asmgrid"><div class="fig asmfig"><svg id="asmSvg" role="img" aria-label="Presek abažura, postolja, grla i sijalice"></svg></div><div id="asmInfo" class="asminfo"></div></div>
@@ -296,6 +309,19 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
   </aside>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="decide" hidden><div role="dialog" aria-modal="true" aria-labelledby="dvTitle" class="wide">
+  <div class="cardhead"><h2 id="dvTitle">Pregled za odluku</h2><button class="btn quiet" id="dvClose" type="button">Zatvori</button></div>
+  <div class="dvbar">
+    <div class="seg" id="dvLight" role="group" aria-label="Svetlo"><button type="button" data-v="on" aria-pressed="true">Upaljeno</button><button type="button" data-v="off" aria-pressed="false">Ugašeno</button></div>
+    <label class="chk" for="dvSil"><input type="checkbox" id="dvSil"> Samo silueta</label>
+    <label class="chk" id="dvStandBox" for="dvStand"><input type="checkbox" id="dvStand" checked> <span id="dvStandLab">Postolje</span></label>
+    <label class="dvcol">Abažur <input type="color" id="dvShade" value="#f3ede2"></label>
+    <label class="dvcol">Postolje <input type="color" id="dvStandCol" value="#8b4a2b"></label>
+    <button class="btn" id="dvSave" type="button">Sačuvaj kao jednu sliku</button>
+  </div>
+  <p class="mini" id="dvSum"></p>
+  <div class="dvgrid" id="dvGrid"></div>
+</div></div>
 <div class="modal" id="viewer" hidden><div role="dialog" aria-modal="true" aria-labelledby="vTitle" class="wide"><div class="cardhead"><h2 id="vTitle"></h2><button class="btn quiet" id="vClose" type="button">Zatvori</button></div><div id="vBody"></div></div></div>
 <div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak nastavi</button></div></div></div>
 <span id="probe" style="position:absolute;visibility:hidden"></span>

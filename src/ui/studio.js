@@ -85,7 +85,7 @@ async function runAsm() {
   try { j = (await workerOr({ type: 'joint', p, seat }, () => ({ j: NP.jointMeasure(p, ASSETS, BASE, { seat }) }))).j; } catch (e) { j = null; }
   if (my !== asmReq) return;
   JM = j;
-  drawAsm(); renderAsmInfo();
+  drawAsm(); renderAsmInfo(); syncShape(); refreshStand();
 }
 const svgPts = (arr, X, Y, sgn) => { let d = ''; for (let i = 0; i < arr.length; i += 2) d += (i ? 'L' : 'M') + X(sgn * arr[i]).toFixed(1) + ' ' + Y(arr[i + 1]).toFixed(1); return d; };
 function drawAsm() {
@@ -105,6 +105,9 @@ function drawAsm() {
     const hr = NP.holeRadius(p, th);
     r0 = hr - 10; r1 = hr + 14; z0 = seat - 5; z1 = seat + Math.max(10, p.bottomH + 8);
   }
+  // uvećan prelaz abažur – postolje: spoljna ivica dna i obod postolja
+  const js = !zoom && $('#asmJoin').checked && BASE ? joinState() : null;
+  if (js) { r0 = js.rb - 16; r1 = js.rb + 12; z0 = seat - 12; z1 = seat + 16; }
   const pad = 14, padTop = 30, k = Math.min((W - 2 * pad) / (r1 - r0), (H - pad - padTop) / (z1 - z0));
   const ox = (W - k * (r1 - r0)) / 2, oy = pad + (H - pad - padTop - k * (z1 - z0)) / 2;
   const X = (r) => ox + (r - r0) * k, Y = (z) => H - oy - (z - z0) * k;
@@ -151,6 +154,11 @@ function drawAsm() {
     const zp = seat + BC.passZ, col = BC.ok ? 'var(--ok)' : 'var(--red)';
     o += `<line x1="${X(-BC.passD / 2)}" x2="${X(BC.passD / 2)}" y1="${Y(zp)}" y2="${Y(zp)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 3"/>` + lab(X(0), Y(zp) + 15, `najuže pri vađenju Ø${fmt(BC.passD, 1)}`, 'middle', col);
   }
+  if (js) {
+    const d = js.cur - js.rb, t = Math.abs(d) < 0.05 ? 'u istoj liniji' : d > 0 ? `abažur preko ${fmt(d, 2)} mm` : `vidi se obod ${fmt(-d, 2)} mm`;
+    o += `<line x1="${X(js.rb)}" x2="${X(js.rb)}" y1="${Y(z0)}" y2="${Y(seat)}" stroke="var(--mut)" stroke-dasharray="3 3"/><line x1="${X(js.cur)}" x2="${X(js.cur)}" y1="${Y(seat)}" y2="${Y(z1)}" stroke="var(--slate)" stroke-dasharray="3 3"/>`;
+    o += lab(X(r0) + 4, Y(z1) + 14, `dno abažura Ø${fmt(2 * js.cur, 1)} · obod postolja Ø${fmt(2 * js.rb, 1)} · ${t}`, 'start', 'var(--ink)');
+  }
   if (BASE && JM && JM.seat != null) {
     o += `<line x1="${X(r0)}" x2="${X(r1)}" y1="${Y(JM.seat)}" y2="${Y(JM.seat)}" stroke="var(--red)" stroke-width="1" stroke-dasharray="2 4"/>` + lab(X(r1) - 4, Y(JM.seat) - 4, `naleganje ${fmt(JM.seat, 2)} mm`, 'end', 'var(--red)');
     if (zoom && JM.radial != null) { const hr = NP.holeRadius(p, th); o += lab(X(hr) + 3, Y(seat + p.bottomH / 2) + 4, `zazor u rupi ${fmt(JM.radial, 2)} (najuže mesto)`, 'start', JM.radial < 0 ? 'var(--red)' : 'var(--ok)'); }
@@ -194,7 +202,8 @@ function renderAsmInfo() {
   el.innerHTML = h;
 }
 $('#asmAng').addEventListener('input', () => drawAsm());
-$('#asmZoom').addEventListener('change', () => drawAsm());
+$('#asmZoom').addEventListener('change', () => { if ($('#asmZoom').checked) $('#asmJoin').checked = false; drawAsm(); });
+$('#asmJoin').addEventListener('change', () => { if ($('#asmJoin').checked) $('#asmZoom').checked = false; drawAsm(); });
 $('#asmSnap').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -587,6 +596,7 @@ $('#costWalls').addEventListener('click', async () => {
 /* ---------- posle svakog proračuna ---------- */
 function afterRecompute() {
   renderJoints();
+  refreshStand();
   scheduleAsm();
   renderTime();
   renderCost();

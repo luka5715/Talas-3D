@@ -11,6 +11,10 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 **Oblik**
 - Jednostavan profil (prečnik dole i gore, ispupčenje) ili **kriva** sa tačkama koje povlačiš mišem ili prstom
 - Presek: krug, poligon, cvet (sa uvrtanjem) ili **STL**: učitaš postojeći model, alat izvuče spoljnu površinu oko vertikalne ose
+- **Presek po visini**: dole, u sredini i na vrhu različit oblik (krug, oval, poligon, latice, sa zaokretom), koji se glatko pretapa; pogled odozgo sa pravim merama
+- **Rebra**: velika (npr. 6 širokih nabora) i fina (npr. 60 linija) zajedno, meka, sa oštrim žlebom ili trouglasta, sa uvrtanjem. Rebra menjaju sam oblik zida (presek, dno, 3MF), a talas po Z ostaje odvojen.
+- **Dubina po visini**: kriva koju crtaš za velika rebra, fina rebra i, posebno, amplitudu talasa po Z (npr. nabori najizraženiji malo iznad sredine, fine linije blede ka vrhu)
+- **Gornji rub**: prati talas, ravan ili blago uvučen; pogled odozgo i stvarna mera slobodnog otvora (najveći krug na osi koji prolazi), uz poređenje sa sijalicom
 
 **Šare po Z osi**
 - Paralelni talasi, twist, riblja kost, **mreža (dijamanti)**, **organski šum**, trake
@@ -57,11 +61,13 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Mere spoja iz STL-a postolja: gde abažur naleže, radijalni zazor u ploči dna, razmak ispod zubaca, da li zupci prolaze kroz zareze, koliko materijala ostaje oko rupe
 - **Zaključan spoj**: sačuvaš ga pod imenom (npr. „LAMBA E27 – postolje A") i označiš kad je proveren na štampi; posle toga menjaš širinu, visinu i talase, a rupa, zarezi, zazor i dno ostaju isti, i kroz presete
 - **Zamena sijalice** (A60, A67, ST64, G80, G95, G125 ili tvoje mere): prolazi li kroz gornji otvor, gde je prolaz najuži i koliko je sijalica udaljena od zida
+- **Prelaz abažur – postolje**: u istoj liniji, abažur preko postolja ili vidljiv obod postolja (npr. tanak bakarni obod odozgo); Talas izmeri obod iz STL-a postolja i jednim dugmetom podesi prečnik dna abažura
+- **Pregled za odluku**: cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe, upaljeno ili ugašeno, ili **samo silueta**; sa tvojim postoljem ili probnim postoljem dok STL nije učitan, i jedan PNG sa sve četiri slike i merama
 
 **Projekat i verzije**
 - Projektni fajl **`.talas`**: parametri, izvorni STL i slika, izračunat reljef teksta i teksture (isti na svakom uređaju), postolje, šablon sa profilom filamenta, verzija Talasa i **zapisnik štampe** sa stvarnim vremenom, napomenom i fotografijom
 - Verzije (V01, V02…), **odobrenje za kupce** i provera da li otvoren projekat i dalje daje istu putanju kao odobrena verzija
-- **Poređenje sa drugom verzijom**: tabela razlika (visina, gornji otvor, najširi deo, amplituda, zid, spoj, vreme, masa) i boje u 3D samo na delovima koji su se promenili
+- **Poređenje sa drugom verzijom**: tabela razlika (visina, gornji otvor, najširi deo, amplituda, presek, rebra, gornji rub, zid, spoj, vreme, masa) i boje u 3D samo na delovima koji su se promenili
 
 **Odluke pre štampe**
 - **Šta mi troši vreme**: dno, zid punom brzinom, hlađenje, ograničenja po Z i protoku; zatim koliko bi donela jedna promena (brzina, sloj, protok, zidovi)
@@ -90,6 +96,8 @@ src/ui/compute.js   Web Worker, maska teksta, tekstura, pokazatelji, provere
 src/ui/view.js      WebGL: putanja, render sa svetlom, ceo G-code, glava
 src/ui/tplw.js      drugi Web Worker: šablon, ceo export, simulacija i serija van glavne niti
 src/ui/tools.js     šablon, editor krive, STL, kalibracija, pregled i export, serija, uzorak, PWA
+src/ui/shape.js     silueta: presek po visini, krive dubine, gornji rub, prelaz na postolje
+src/ui/review.js    pregled za odluku: četiri ugla, svetlo, silueta, postolje u 3D
 src/ui/studio.js    sklop i spoj, sijalica, projekat i verzije, poređenje, vreme, biblioteka uzoraka, ispravke, trošak
 src/index.src.html  stranica i stilovi
 build.py            spaja src/ u index.html
@@ -106,6 +114,7 @@ node test/test_core.js test/out/fixture.gcode.3mf test/out
 node test/test_v2.js   test/out/fixture.gcode.3mf test/out
 node test/test_v3.js   test/p2s_fixture.gcode.3mf test/out   # treći argument: pun .gcode.3mf za test brzine
 node test/test_studio.js test/out
+node test/test_silhouette.js test/out
 ```
 
 Posle izmene u `src/` pokreni `python3 build.py` i commituj i `index.html`, jer njega servira GitHub Pages. Kad menjaš `index.html`, povećaj i `CACHE` u `sw.js` da bi instalirane kopije preuzele novu verziju.

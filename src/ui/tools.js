@@ -63,6 +63,7 @@ function syncCustom() {
   const ti = $('#texInfo');
   if (ti && ASSETS.tex) ti.textContent = `Slika: ${ASSETS.tex.name}. Svetlo ide napolje, tamno unutra.`;
   drawProfileEditor();
+  syncShape();
 }
 document.addEventListener('change', (e) => {
   if (e.target.id !== 'calRes' || !e.target.value) return;

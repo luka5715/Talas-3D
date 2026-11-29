@@ -26,6 +26,10 @@ const PRESETS = [
   { name: 'Kalibracija amplitude', p: { H: 37, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'calib', wave: 'sine', nWaves: 12, calibBands: 6, calibStart: 0.25, calibStep: 0.25, bandH: 6, rampIn: 3, base: 'ring', text: '', tex: 'none', doubleWall: false } },
   { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
   { name: 'Abažur – dupli zid na spoju', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', nWaves: 18, amp: 0.8, rampIn: 8, base: 'own', hole: 'bayonet', doubleWall: true, dwZone: 15 } },
+  { name: 'LAMBA Opal – 6 nabora (proba)', p: { H: 145, profileMode: 'curve', profile: [[0, 130], [0.45, 210], [0.8, 196], [1, 168]], section: 'blend',
+    secKeys: [[0, 0, 1, 0, 0], [0.55, 0, 1, 0, 0], [1, 3, 3, 0.06, 0]], secTwist: 0, ribN: 6, ribDepth: -4, ribShape: 'soft', ribTwist: 0,
+    ribCurve: [[0, 0], [0.3, 0.35], [0.62, 1], [0.9, 0.45], [1, 0.25]], fineDepth: 0, waveCurveOn: false, pattern: 'waves', wave: 'sine', nWaves: 24, amp: 0.5, rampIn: 8, rampOut: 0,
+    rim: 'flat', rimH: 8, base: 'own', hole: 'bayonet', joinStyle: 'reveal', joinGap: 1.5, text: '', tex: 'none', doubleWall: false } },
   { name: 'Probni prsten bajoneta', p: { H: 6, profileMode: 'simple', dBot: 76, dTop: 76, bulge: 0, section: 'circle', pattern: 'none', rampIn: 0, base: 'own', hole: 'bayonet', bottomH: 1.6, text: '', tex: 'none', doubleWall: false } },
 ];
 // probni prsten: samo dno sa rupom/bajonetom i nizak zid; prečnik prati rupu
@@ -67,14 +71,25 @@ const SCHEMA = [
     { k: 'dTop', l: 'Prečnik gore', min: 10, max: 246, step: 0.5, u: 'mm', show: simpleShape },
     { k: 'bulge', l: 'Ispupčenje', min: -40, max: 40, step: 0.5, u: 'mm', show: simpleShape },
     { type: 'custom', id: 'profileEditor', show: (p) => p.profileMode === 'curve' && p.section !== 'stl' },
-    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet'], ['stl', 'STL']] },
+    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet'], ['blend', 'Po visini'], ['stl', 'STL']] },
+    { type: 'custom', id: 'secKeys', show: (p) => p.section === 'blend' },
     { type: 'custom', id: 'stlLoad', show: (p) => p.section === 'stl' },
     { k: 'stlScale', l: 'Razmera STL-a', min: 0.2, max: 4, step: 0.005, u: '×', show: (p) => p.section === 'stl' },
     { k: 'sides', l: 'Broj strana', min: 3, max: 12, step: 1, u: '', show: (p) => p.section === 'polygon' },
     { k: 'round', l: 'Zaobljenje', min: 0, max: 1, step: 0.05, u: '', show: (p) => p.section === 'polygon' },
     { k: 'lobes', l: 'Latice', min: 3, max: 24, step: 1, u: '', show: (p) => p.section === 'flower' },
     { k: 'lobeDepth', l: 'Dubina latica', min: 0, max: 0.25, step: 0.005, u: '', show: (p) => p.section === 'flower' },
-    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => p.section === 'polygon' || p.section === 'flower' },
+    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => ['polygon', 'flower', 'blend'].includes(p.section) },
+  ] },
+  { sec: 'Rebra i dubina po visini', help: 'Rebra su radijalni reljef: menjaju sam oblik zida (presek, dno i 3MF). Talas po Z je odvojen: pomera putanju gore-dole, a oblik ostaje isti.', items: [
+    { k: 'ribDepth', l: 'Velika rebra, dubina (− nabor)', min: -12, max: 12, step: 0.1, u: 'mm' },
+    { k: 'ribN', l: 'Broj velikih rebara', min: 1, max: 36, step: 1, u: '', show: (p) => p.ribDepth !== 0 },
+    { k: 'ribShape', l: 'Oblik velikih', type: 'seg', opts: [['soft', 'Meko'], ['sharp', 'Oštar žleb'], ['tri', 'Trougao']], show: (p) => p.ribDepth !== 0 },
+    { k: 'fineDepth', l: 'Fina rebra, dubina', min: -2, max: 2, step: 0.05, u: 'mm' },
+    { k: 'fineN', l: 'Broj finih rebara', min: 12, max: 240, step: 1, u: '', show: (p) => p.fineDepth !== 0 },
+    { k: 'fineShape', l: 'Oblik finih', type: 'seg', opts: [['soft', 'Meko'], ['sharp', 'Oštar žleb'], ['tri', 'Trougao']], show: (p) => p.fineDepth !== 0 },
+    { k: 'ribTwist', l: 'Uvrtanje rebara', min: -3, max: 3, step: 0.05, u: '°/mm', show: (p) => p.ribDepth !== 0 || p.fineDepth !== 0 },
+    { type: 'custom', id: 'depthCurves' },
   ] },
   { sec: 'Šara', open: true, items: [
     { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
@@ -92,7 +107,13 @@ const SCHEMA = [
     { k: 'calibStep', l: 'Korak amplitude', min: 0.05, max: 1, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
     { type: 'custom', id: 'calibTable', show: (p) => p.pattern === 'calib' },
     { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
-    { k: 'rampOut', l: 'Ravan obod', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+  ] },
+  { sec: 'Gornji rub', help: 'Pogled odozgo na vrh abažura i stvarna mera otvora: najveći krug na osi koji prolazi kroz otvor (npr. sijalica pri zameni).', items: [
+    { k: 'rim', l: 'Rub', type: 'seg', opts: [['wave', 'Prati talas'], ['flat', 'Ravan'], ['inset', 'Blago uvučen']] },
+    { k: 'rampOut', l: 'Smirivanje talasa pri vrhu (0 = rub prati talas)', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim === 'wave' && p.pattern !== 'none' },
+    { k: 'rimH', l: 'Visina ruba', min: 2, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim !== 'wave' },
+    { k: 'rimIn', l: 'Uvučeno za', min: 0.5, max: 15, step: 0.25, u: 'mm', show: (p) => p.rim === 'inset' },
+    { type: 'custom', id: 'rimView' },
   ] },
   { sec: 'Tekst i tekstura', items: [
     { k: 'text', l: 'Tekst na zidu', type: 'text', ph: 'npr. ime za porudžbinu' },
@@ -125,6 +146,9 @@ const SCHEMA = [
   { sec: 'Spoj i sklop', help: 'Abažur, postolje, grlo i sijalica u preseku ispod 3D pregleda. Zaključan spoj zadržava mere rupe i dna dok menjaš oblik.', items: [
     { type: 'custom', id: 'jointLib' },
     { type: 'custom', id: 'baseLoad' },
+    { k: 'joinStyle', l: 'Prelaz abažur – postolje', type: 'seg', opts: [['flush', 'U istoj liniji'], ['over', 'Abažur preko'], ['reveal', 'Vidi se obod']] },
+    { k: 'joinGap', l: 'Koliko preko ili koliko se vidi', min: 0.3, max: 6, step: 0.1, u: 'mm', show: (p) => p.joinStyle !== 'flush' },
+    { type: 'custom', id: 'joinFit' },
     { k: 'seatAuto', l: 'Naleganje na postolje nađi sam', type: 'check' },
     { k: 'seatZ', l: 'Abažur naleže na visini postolja', min: 0, max: 400, step: 0.05, u: 'mm', show: (p) => !p.seatAuto },
     { k: 'holder', l: 'Grlo', type: 'select', opts: Object.entries(NP.HOLDERS).map(([k, h]) => [k, h.name]) },
@@ -199,6 +223,10 @@ function customHTML(id) {
   if (id === 'sampleBest') return `<div class="ctl" data-c="sampleBest"><button class="btn" id="sampleBestBtn" type="button">Izaberi najizraženiji deo</button><p class="mini" id="sampleInfo"></p></div>`;
   if (id === 'jointLib') return `<div class="ctl" data-c="jointLib"><label for="jointSel">Sačuvani spojevi</label><select id="jointSel"></select><div class="inline" style="margin-top:8px"><input id="jointName" placeholder="npr. LAMBA E27 – postolje A" aria-label="Naziv spoja"><button class="btn" id="jointSave" type="button">Sačuvaj spoj</button></div><div class="stack"><button class="btn" id="jointLock" type="button">Zaključaj spoj</button><label class="chk" for="jointVer"><input type="checkbox" id="jointVer"> Fizički proveren na štampi</label></div><p class="mini" id="jointInfo"></p></div>`;
   if (id === 'baseLoad') return `<div class="ctl" data-c="baseLoad"><div class="drop" id="baseDrop" tabindex="0" role="button">Prevuci STL postolja ili klikni</div><input type="file" id="baseFile" accept=".stl" hidden><p class="mini" id="baseInfo">Bez postolja se meri samo abažur, grlo i sijalica.</p><button class="btn quiet" id="baseClear" type="button" hidden>Ukloni postolje</button></div>`;
+  if (id === 'secKeys') return `<div class="ctl" data-c="secKeys"><span class="lab">Presek po visini<span class="mini">preseci se glatko pretapaju; pogled odozgo, prave mere</span></span><div class="topv"><svg id="skSvg" role="img" aria-label="Preseci po visini, pogled odozgo"></svg></div><div id="skList" class="sklist"></div><div class="inline"><button class="btn sm" id="skAdd" type="button">Dodaj presek</button><span class="mini" id="skInfo"></span></div></div>`;
+  if (id === 'depthCurves') return `<div class="ctl" data-c="depthCurves"><span class="lab">Dubina po visini<span class="mini">prevuci tačku · klik dodaje · dupli klik briše</span></span><div class="seg" id="dcTab" role="group" aria-label="Koja kriva"><button type="button" data-v="ribCurve" aria-pressed="true">Velika rebra</button><button type="button" data-v="fineCurve" aria-pressed="false">Fina rebra</button><button type="button" data-v="waveCurve" aria-pressed="false">Talas po Z</button></div><label class="chk" id="dcWaveBox" for="dcWaveOn" hidden><input type="checkbox" id="dcWaveOn"> Amplituda talasa prati ovu krivu</label><div class="pe dc"><svg id="dcSvg" role="img" aria-label="Kriva dubine po visini"></svg></div><p class="mini" id="dcInfo"></p></div>`;
+  if (id === 'rimView') return `<div class="ctl" data-c="rimView"><div class="topv"><svg id="rimSvg" role="img" aria-label="Gornji rub odozgo"></svg></div><p class="mini" id="rimInfo"></p></div>`;
+  if (id === 'joinFit') return `<div class="ctl" data-c="joinFit"><p class="mini" id="joinInfo"></p><button class="btn" id="joinApply" type="button">Uskladi dno abažura sa postoljem</button></div>`;
   if (id === 'coolPlan') return `<div class="ctl" data-c="coolPlan"><p class="mini" id="coolInfo"></p><table class="calt" id="coolT"></table></div>`;
   return '';
 }
