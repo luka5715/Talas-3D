@@ -118,7 +118,7 @@ const minT = (g) => { let lo = Infinity; for (let i = g.pre; i < g.x.length; i++
 
   // 10. ceo tok sa šablonom: sopstveno dno + simulacija G-koda
   const tf = await NP.openTemplate(new Uint8Array(fs.readFileSync(process.argv[2])), 'fixture.gcode.3mf');
-  const sc = NP.scanGcode(tf.text), plan = NP.planTemplate(sc, 'ring');
+  const sc = NP.scanBytes(tf.gbytes), plan = NP.planTemplate(sc, 'ring');
   const asm = NP.assemble(sc, plan, go, ao);
   const sim = NP.simulateGcode(asm.text, { headR: 25, maxH: 256 });
   console.log('simulacija:', sim.n, 'segmenata', JSON.stringify(sim.stats).slice(0, 200));

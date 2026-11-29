@@ -63,9 +63,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const bytes = new Uint8Array(fs.readFileSync(fx));
   const tf = await NP.openTemplate(bytes, path.basename(fx));
   ok(tf.gcodeName === 'Metadata/plate_1.gcode' && tf.hasMd5 && tf.md5Upper, 'šablon otvoren, md5 uppercase');
-  const sc = NP.scanGcode(tf.text);
+  const sc = NP.scanBytes(tf.gbytes);
   const plan = NP.planTemplate(sc, 'bottom');
-  console.log('plan', { errors: plan.errors, warnings: plan.warnings, cutStart: plan.cutStart, cutEnd: plan.cutEnd, z0: plan.z0, kept: plan.layersKept, retracted: plan.retracted, zAtCut: plan.zAtCut });
+  console.log('plan', { errors: plan.errors, warnings: plan.warnings, cutOff: plan.cutOff, cutEndOff: plan.cutEndOff, z0: plan.z0, kept: plan.layersKept, retracted: plan.retracted, zAtCut: plan.zAtCut });
   ok(!plan.errors.length, 'plan bez grešaka');
   ok(near(plan.z0, 1.6, 1e-6), `z0 = ${plan.z0}`);
   ok(plan.layersKept === 6, `sačuvano slojeva ${plan.layersKept}`);
@@ -120,7 +120,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // 5. bez dna (ring) sa istim šablonom
   const planR = NP.planTemplate(sc, 'ring');
-  ok(!planR.errors.length && planR.cutStart === sc.firstLayer && planR.layersKept === 0, 'ring plan');
+  ok(!planR.errors.length && planR.cutLayer === sc.firstLayer && planR.layersKept === 0, 'ring plan');
   const gr = NP.generate(Object.assign({}, p, { base: 'ring', H: 30, dBot: 80, dTop: 80, bulge: 0 })), ar = NP.analyze(gr);
   const asmR = NP.assemble(sc, planR, gr, ar);
   const linesR = asmR.text.split('\n');

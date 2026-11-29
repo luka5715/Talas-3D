@@ -9,10 +9,20 @@ self.onmessage = (e) => {
     if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, [r.grid.buffer]); return; }
     if (m.type === 'gen') {
       const g = NP.generate(m.p, assets), a = NP.analyze(g), hc = NP.headCheck(g, 2500);
-      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, b: g.bottom, r: g.rel }, []);
+      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, lay: g.lay, prev: g.prev, w: g.revWall, b: g.bottom, r: g.rel }, []);
       bufs(a, tr);
       self.postMessage({ type: 'gen', id: m.id, g, a, hc }, tr);
+      return;
     }
+    if (m.type === 'cmp') {
+      const out = m.variants.map((v) => {
+        const g = NP.generate(Object.assign({}, m.p, v.o), assets), a = NP.analyze(g);
+        return { label: v.label, time: a.time, mass: a.mass, wall: g.dw ? 2 * g.p.lineW * 0.96 : g.p.lineW, dwEnd: g.dwEnd };
+      });
+      self.postMessage({ type: 'cmp', id: m.id, out });
+      return;
+    }
+    if (m.type === 'mesh') { NP.geometry3mf(m.p, assets).then((r) => self.postMessage({ type: 'mesh', id: m.id, r }, [r.bytes.buffer]), (err) => self.postMessage({ type: 'err', id: m.id, msg: String(err.message || err) })); return; }
   } catch (err) { self.postMessage({ type: 'err', id: m.id, msg: String((err && err.message) || err) }); }
 };`;
 
@@ -52,6 +62,14 @@ async function computeAsync(p) {
   const g = NP.generate(p, ASSETS), a = NP.analyze(g);
   return { g, a, hc: NP.headCheck(g, 2500) };
 }
+// pomoćni proračuni (poređenje zidova, 3MF oblik) u istom workeru, uz rezervu u glavnoj niti
+async function workerOr(msg, local) {
+  if (worker) {
+    try { return await wcall(msg); }
+    catch (e) { if (e.message !== 'noworker') throw e; }
+  }
+  return local();
+}
 async function stlAsync(buf) {
   if (worker) {
     try { return (await wcall({ type: 'stl', buf }, [buf])).r; }
@@ -62,6 +80,7 @@ async function stlAsync(buf) {
 function setAsset(name, value) {
   if (value) ASSETS[name] = value; else delete ASSETS[name];
   if (worker) worker.postMessage({ type: 'asset', name, value: value || null });
+  twAsset(name, value);
 }
 
 /* ---------- reljef: maska teksta i slika ---------- */
@@ -133,9 +152,10 @@ async function recompute() {
   if (my !== reqId) return;
   $('#busy').hidden = true;
   G = res.g; A = res.a; HC = res.hc;
-  const tplState = TPL ? { errors: TPL.plan.errors, warnings: TPL.plan.warnings, footprint: NP.footprint(G, TPL.plan) } : null;
+  const pl = curPlan();
+  const tplState = pl ? { errors: pl.errors, warnings: pl.warnings, keptMsg: pl.keptMsg, footprint: NP.footprint(G, pl) } : null;
   CH = NP.checks(G, A, HC, tplState);
-  renderKpis(); renderChecks(); drawUnroll(); syncCustom();
+  renderKpis(); renderChecks(); drawUnroll(); syncCustom(); renderCool();
   if (view) {
     view.setPath();
     if (!fitted) { view.fit(); fitted = true; }
@@ -157,6 +177,19 @@ function renderKpis() {
     [`${fmt(A.zMax, 1)} mm`, 'visina'],
   ];
   $('#kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+// raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
+function renderCool() {
+  const info = $('#coolInfo'), tb = $('#coolT');
+  if (!info || !G || !A) return;
+  const pl = curPlan(), base = pl && P.base === 'bottom' && !P.sample ? pl.layersKept : 0;
+  const runs = NP.fanSchedule(G, A, base);
+  tb.innerHTML = '<tr><th>Slojevi</th><th>Visina</th><th>Ventilator</th></tr>' +
+    runs.map((r) => `<tr><td>${r.from === r.to ? r.from : `${r.from}–${r.to}`}</td><td>${r.from === r.to ? fmt(r.z0, r.z0 < 10 ? 2 : 1) : `${fmt(r.z0, r.z0 < 10 ? 2 : 1)}–${fmt(r.z1, r.z1 < 10 ? 2 : 1)}`} mm</td><td>${r.fan ? r.fan + ' %' : 'ugašen'}</td></tr>`).join('');
+  const f = TPL && TPL.summary.mc.filament;
+  info.textContent = (f ? `Filament ${f.index + 1}: ${f.name}. ` : 'Bez šablona: podrazumevano hlađenje. ') +
+    (P.slowOn ? (A.nSlow ? `${A.nSlow} slojeva kraćih od ${fmt(P.minLayerTime, 0)} s usporeno, najsporije ${fmt(A.vSlowest, 0)} mm/s.` : `Svi slojevi traju bar ${fmt(P.minLayerTime, 0)} s.`) : 'Kratki slojevi se ne usporavaju.') +
+    (base ? ` Prvih ${base} slojeva je iz šablona, sa njegovim hlađenjem.` : '');
 }
 const LVL = { ok: 'U redu', info: 'Info', warn: 'Pažnja', err: 'Greška' };
 function renderChecks() {

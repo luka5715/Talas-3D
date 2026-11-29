@@ -106,6 +106,9 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 .drop.flash{animation:fl 1s ease 2}@keyframes fl{50%{border-color:var(--red)}}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:13px;margin:0 0 10px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.prog{display:grid;gap:4px;margin:0 0 10px}.prog progress{width:100%;height:10px;accent-color:var(--slate)}
+.progrow{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut)}.progrow .btn{min-height:36px}
+.errt{color:var(--red)}
 .msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}.msgs li.ok{color:var(--ok)}
 .stack{display:grid;gap:8px;margin:10px 0}
 .inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
@@ -143,6 +146,7 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
           <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button><button data-m="render" aria-pressed="false">Render</button><button data-m="gcode" aria-pressed="false">G-code</button>
         </div>
         <label class="vchk"><input type="checkbox" id="ghost"> Glava</label>
+        <label class="vchk" id="stlOvBox" hidden><input type="checkbox" id="stlOv"> Original</label>
         <span class="busy" id="busy" hidden>Računam…</span>
         <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
       </div>
@@ -174,18 +178,22 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
   <aside class="panel" id="panel" aria-label="Podešavanja">
     <div id="ctls"></div>
     <details open id="tplSec"><summary>Šablon i export</summary>
-      <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Za dno iz šablona uključi Spiral vase. Alat iz šablona uzima start i kraj (i dno, ako tako izabereš), a putanju pravi sam.</p>
+      <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>
       <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
       <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
+      <div class="prog" id="tplProg" hidden><progress id="tplBar" max="1" value="0"></progress><div class="progrow"><span id="tplMsg" aria-live="polite"></span><button class="btn" id="tplCancel" type="button">Otkaži</button></div></div>
+      <div class="ctl" id="cutBox" hidden><label for="tplCut">Šta zadržavaš iz šablona</label><select id="tplCut"></select><p class="mini" id="cutMsg"></p></div>
       <div id="tplInfo"></div>
       <div class="stack">
         <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
         <button class="btn primary" id="exp2">Pregledaj i preuzmi</button>
+        <p class="mini" id="expFil"></p>
         <button class="btn" id="expWall">Samo putanja (.gcode, za proveru)</button>
+        <button class="btn" id="expShape">Oblik za Bambu Studio (.3mf)</button>
       </div>
       <p class="note" id="dlNote"></p>
       <h2 style="margin-top:18px">Serija porudžbina</h2>
-      <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Dobijaš .zip sa po jednim fajlom za svaku porudžbinu.</p>
+      <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Svaki fajl prolazi iste provere i simulaciju kao pojedinačni export; u .zip idu samo oni koji prođu, a za ostale dobijaš razlog i visinu.</p>
       <textarea id="batchNames" rows="4" placeholder="Milica&#10;Marko&#10;Jelena" aria-label="Imena za seriju"></textarea>
       <input type="file" id="batchFile" accept=".csv,.txt" hidden>
       <div class="stack"><button class="btn" id="batchLoad">Učitaj CSV</button><button class="btn" id="batchRun">Napravi seriju</button></div>

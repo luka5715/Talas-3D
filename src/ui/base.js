@@ -6,10 +6,12 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bez pamćenja */ } },
 };
-const LS_P = 'talas.params.v2', LS_U = 'talas.presets.v1';
+const LS_P = 'talas.params.v3', LS_P2 = 'talas.params.v2', LS_U = 'talas.presets.v1';
 const fmt = NP.fmt;
 const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV',
   'clearance', 'clearMeasured', 'margin', 'noseR', 'coneAngle', 'blockR', 'ductH', 'headR', 'slopeMax'];
+// hlađenje i temperature dolaze iz aktivnog filamenta u šablonu; preset ih ne menja
+const COOL = ['fanOff', 'fanMin', 'fanMax', 'fanCoolTime', 'fanRamp', 'fanAuto', 'fanWall', 'ovhOn', 'ovhFan', 'ovhThr', 'slowOn', 'minLayerTime', 'minSpeed', 'temp2', 'bed2'];
 
 const PRESETS = [
   { name: 'Abažur – talasi', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, rampIn: 8, base: 'bottom' } },
@@ -23,7 +25,12 @@ const PRESETS = [
   { name: 'Abažur sa natpisom', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 8, section: 'circle', pattern: 'waves', nWaves: 24, amp: 0.4, text: 'Talas', textSize: 22, textZ: 80, textDepth: 0.6, base: 'own', hole: 'bayonet' } },
   { name: 'Kalibracija amplitude', p: { H: 37, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'calib', wave: 'sine', nWaves: 12, calibBands: 6, calibStart: 0.25, calibStep: 0.25, bandH: 6, rampIn: 3, base: 'ring', text: '', tex: 'none', doubleWall: false } },
   { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Abažur – dupli zid na spoju', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', nWaves: 18, amp: 0.8, rampIn: 8, base: 'own', hole: 'bayonet', doubleWall: true, dwZone: 15 } },
+  { name: 'Probni prsten bajoneta', p: { H: 6, profileMode: 'simple', dBot: 76, dTop: 76, bulge: 0, section: 'circle', pattern: 'none', rampIn: 0, base: 'own', hole: 'bayonet', bottomH: 1.6, text: '', tex: 'none', doubleWall: false } },
 ];
+// probni prsten: samo dno sa rupom/bajonetom i nizak zid; prečnik prati rupu
+const ringParams = (p, c) => ({ H: 6, profileMode: 'simple', section: 'circle', dBot: Math.max(p.notchD, p.holeD) + 14, dTop: Math.max(p.notchD, p.holeD) + 14, bulge: 0,
+  pattern: 'none', rampIn: 0, rampOut: 0, base: 'own', text: '', tex: 'none', doubleWall: false, sample: false, bayClear: c });
 
 function sanitize(src) {
   const o = {};
@@ -34,7 +41,10 @@ function sanitize(src) {
   }
   return o;
 }
-let P = sanitize(Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || {}));
+const oldP = store.get(LS_P) ? null : store.get(LS_P2);
+if (oldP) for (const k of MACHINE.concat(COOL)) if (k !== 'clearance' && k !== 'clearMeasured' && k !== 'ductH') delete oldP[k];
+let P = sanitize(Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || oldP || {}));
+P.sample = false;
 let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
 const ASSETS = {};
 const fromTpl = new Set();
@@ -45,6 +55,7 @@ let colorMode = 'height';
 const simpleShape = (p) => p.profileMode === 'simple' && p.section !== 'stl';
 const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
 const own = (p) => p.base === 'own';
+const fanA = (p) => p.fanAuto, slowA = (p) => p.slowOn;
 const SCHEMA = [
   { sec: 'Oblik', open: true, items: [
     { k: 'profileMode', l: 'Profil', type: 'seg', opts: [['simple', 'Jednostavan'], ['curve', 'Kriva']], show: (p) => p.section !== 'stl' },
@@ -102,7 +113,34 @@ const SCHEMA = [
     { k: 'notchD', l: 'Prečnik zareza', min: 10, max: 220, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole === 'bayonet' },
     { k: 'notches', l: 'Broj zareza', min: 1, max: 8, step: 1, u: '', show: (p) => own(p) && p.hole === 'bayonet' },
     { k: 'notchW', l: 'Širina zareza', min: 5, max: 60, step: 0.5, u: '°', show: (p) => own(p) && p.hole === 'bayonet' },
+    { k: 'bayClear', l: 'Zazor rupe', min: -0.6, max: 1.2, step: 0.05, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
+    { type: 'custom', id: 'ringTest', show: (p) => own(p) && p.hole !== 'none' },
     { k: 'doubleWall', l: 'Dupli zid (jači, dva spojena zida)', type: 'check' },
+    { k: 'dwZone', l: 'Dupli zid do visine', min: 0, max: 120, step: 1, u: 'mm', show: (p) => p.doubleWall },
+    { type: 'custom', id: 'wallCmp' },
+  ] },
+  { sec: 'Uzorak', help: 'Isečak pravog abažura, iste krivine, dubine talasa i broja zidova. Za probu boje, svetla i debljine pre štampe od više sati.', items: [
+    { k: 'sample', l: 'Štampaj samo uzorak', type: 'check' },
+    { k: 'sampleZ', l: 'Od visine', min: 0, max: 250, step: 0.5, u: 'mm', show: (p) => p.sample },
+    { k: 'sampleH', l: 'Visina uzorka', min: 10, max: 40, step: 1, u: 'mm', show: (p) => p.sample },
+    { type: 'custom', id: 'sampleBest', show: (p) => p.sample },
+  ] },
+  { sec: 'Hlađenje', help: 'Uzima se iz aktivnog filamenta u šablonu, kao u Bambu Studiju. Kratki slojevi se usporavaju da bi se ohladili.', items: [
+    { type: 'custom', id: 'coolPlan' },
+    { k: 'fanOff', l: 'Ventilator ugašen prvih', min: 0, max: 10, step: 1, u: 'sl.' },
+    { k: 'fanAuto', l: 'Ventilator prema vremenu sloja', type: 'check' },
+    { k: 'fanMin', l: 'Ventilator, najmanje', min: 0, max: 100, step: 1, u: '%', show: fanA },
+    { k: 'fanMax', l: 'Ventilator, najviše', min: 0, max: 100, step: 1, u: '%', show: fanA },
+    { k: 'fanCoolTime', l: 'Najmanji ventilator iznad', min: 1, max: 200, step: 1, u: 's', show: fanA },
+    { k: 'fanWall', l: 'Ventilator za zid', min: 0, max: 100, step: 1, u: '%', show: (p) => !p.fanAuto },
+    { k: 'ovhOn', l: 'Jači ventilator na prepustu', type: 'check', show: fanA },
+    { k: 'ovhThr', l: 'Prepust od', min: 1, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
+    { k: 'ovhFan', l: 'Ventilator na prepustu', min: 0, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
+    { k: 'slowOn', l: 'Uspori kratke slojeve', type: 'check' },
+    { k: 'minLayerTime', l: 'Sloj traje bar', min: 1, max: 60, step: 0.5, u: 's', show: slowA },
+    { k: 'minSpeed', l: 'Ne sporije od', min: 5, max: 100, step: 1, u: 'mm/s', show: slowA },
+    { k: 'temp2', l: 'Dizna od 2. sloja (0 = bez promene)', min: 0, max: 320, step: 1, u: '°C' },
+    { k: 'bed2', l: 'Ploča od 2. sloja (0 = bez promene)', min: 0, max: 120, step: 1, u: '°C' },
   ] },
   { sec: 'Štampa', items: [
     { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
@@ -141,6 +179,10 @@ function customHTML(id) {
   if (id === 'texLoad') return `<div class="ctl" data-c="texLoad"><button class="btn" id="texBtn" type="button">Učitaj sliku (PNG, JPG)</button><input type="file" id="texFile" accept="image/*" hidden><p class="mini" id="texInfo">Svetlo na slici ide napolje, tamno unutra.</p></div>`;
   if (id === 'calibTable') return `<div class="ctl" data-c="calibTable"><table class="calt" id="calT"></table><p class="mini">Štampaj bez dna, prati glavu i zaustavi štampu kad dizna počne da struže.</p></div>`;
   if (id === 'calibResult') return `<div class="ctl" data-c="calibResult"><label for="calRes">Rezultat kalibracije</label><select id="calRes"></select></div>`;
+  if (id === 'ringTest') return `<div class="ctl" data-c="ringTest"><button class="btn" id="ringRun" type="button">Probni prstenovi: zazor −0,2 / 0 / +0,2 / +0,4 mm</button><p class="mini">Četiri mala diska sa ovom rupom i niskim zidom, svaki u svom fajlu (.zip). Proveri koji prelazi preko grla i bajoneta, pa taj zazor upiši gore.</p><p class="mini" id="ringStatus" aria-live="polite"></p></div>`;
+  if (id === 'wallCmp') return `<div class="ctl" data-c="wallCmp"><button class="btn" id="cmpRun" type="button">Uporedi jedan i dva zida</button><table class="calt" id="cmpT" hidden></table></div>`;
+  if (id === 'sampleBest') return `<div class="ctl" data-c="sampleBest"><button class="btn" id="sampleBestBtn" type="button">Izaberi najizraženiji deo</button><p class="mini" id="sampleInfo"></p></div>`;
+  if (id === 'coolPlan') return `<div class="ctl" data-c="coolPlan"><p class="mini" id="coolInfo"></p><table class="calt" id="coolT"></table></div>`;
   return '';
 }
 function ctlHTML(it) {

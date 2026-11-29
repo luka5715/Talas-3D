@@ -39,7 +39,8 @@ $('#rSave').addEventListener('click', async () => {
 /* ---------- reakcije na promenu parametara ---------- */
 function onParamChanged(k) {
   if (k === '*' || k === 'text' || k === 'textFont' || k === 'textSize') refreshMask(k === '*');
-  if (TPL && (k === 'base' || k === '*')) { planTemplate(); if (k === 'base' && P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  if (TPL && k === 'base') { if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false); }
+  if (TPL && (k === 'base' || k === 'sample' || k === '*')) renderTplInfo();
   if (REVIEW) closeReview();
 }
 
@@ -55,7 +56,10 @@ function syncCustom() {
     cr.value = '';
   }
   const si = $('#stlInfo');
-  if (si) si.textContent = ASSETS.stl ? `${ASSETS.stl.name}: Ø${fmt(2 * ASSETS.stl.rmax * P.stlScale, 1)} × ${fmt(P.H, 1)} mm, ${ASSETS.stl.tris} trouglova` : 'Nije učitan STL.';
+  if (si) si.textContent = ASSETS.stl ? `${ASSETS.stl.name}: Ø${fmt(2 * ASSETS.stl.rmax * P.stlScale, 1)} × ${fmt(P.H, 1)} mm, ${ASSETS.stl.tris} trouglova. Talas štampa samo najdalju tačku oko ose u svakom pravcu` + (ASSETS.stl.lossFrac > 0.01 ? `; ~${fmt(100 * ASSETS.stl.lossFrac, 0)}% preseka ima unutrašnje delove koji se gube (uključi „Original" u pregledu).` : '.') : 'Nije učitan STL.';
+  $('#stlOvBox').hidden = !(ASSETS.stl && P.section === 'stl');
+  const smi = $('#sampleInfo');
+  if (smi) smi.textContent = `Isečak ${fmt(P.sampleZ, 1)}–${fmt(Math.min(P.H, P.sampleZ + P.sampleH), 1)} mm od ${fmt(P.H, 0)} mm. Štampa se kao prsten sa ravnim prvim slojem; talas se uvodi u prvih ${fmt(Math.max(3, 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp)), 1)} mm.`;
   const ti = $('#texInfo');
   if (ti && ASSETS.tex) ti.textContent = `Slika: ${ASSETS.tex.name}. Svetlo ide napolje, tamno unutra.`;
   drawProfileEditor();
@@ -142,9 +146,9 @@ async function loadSTL(file) {
     setAsset('stl', r);
     snapshot();
     P.section = 'stl'; P.stlScale = 1; P.H = Math.round(r.H * 10) / 10;
-    if (TPL && P.base === 'bottom' && TPL.plan.outline) alignToBottom(false);
+    if (TPL && P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false);
     commit(); fitted = false; schedule(0);
-    toast(`STL učitan: ${fmt(r.H, 1)} mm visine, Ø${fmt(2 * r.rmax, 1)} mm.`);
+    toast(`STL učitan: ${fmt(r.H, 1)} mm visine, Ø${fmt(2 * r.rmax, 1)} mm` + (r.lossFrac > 0.01 ? `. Oko ${fmt(100 * r.lossFrac, 0)}% preseka ima unutrašnje delove koje Talas ne štampa.` : '.'));
   } catch (err) { toast('STL nije učitan: ' + (err.message || err)); }
 }
 document.addEventListener('click', (e) => {
@@ -168,56 +172,176 @@ document.addEventListener('drop', (e) => {
   if (f) loadSTL(f);
 });
 
-/* ---------- šablon ---------- */
-function planTemplate() {
-  TPL.plan = NP.planTemplate(TPL.sc, P.base === 'bottom' ? 'bottom' : 'ring');
-  const sc = TPL.sc, plan = TPL.plan, segs = [];
-  if (plan.cutStart > 0 && P.base === 'bottom') for (let i = Math.max(1, sc.firstLayer); i < plan.cutStart; i++) if (sc.extr[i]) segs.push(sc.xAt[i - 1], sc.yAt[i - 1], sc.zAt[i], sc.xAt[i], sc.yAt[i], sc.zAt[i]);
-  TPL.segs = new Float32Array(segs);
-  renderTplInfo();
+/* ---------- šablon u drugom workeru (veliki fajlovi, napredak, otkazivanje) ---------- */
+const TW = { w: null, id: 0, pending: new Map(), local: false };
+function twMsg(m) {
+  const cb = TW.pending.get(m.id);
+  if (!cb) return;
+  if (m.type === 'prog') { if (cb.onProg) cb.onProg(m.f, m.msg); return; }
+  TW.pending.delete(m.id);
+  if (m.type === 'err') cb.reject(new Error(m.msg)); else cb.resolve(m);
 }
+function twLocal() {
+  // rezerva bez Workera: isti kod u glavnoj niti (pregled stoji dok posao traje)
+  const fake = { onmessage: null, postMessage: (m) => setTimeout(() => twMsg(m), 0) };
+  TALAS_TPLW(fake, NP);
+  TW.w = { postMessage: (m) => fake.onmessage({ data: m }), terminate() {} };
+  TW.local = true;
+  for (const k of Object.keys(ASSETS)) TW.w.postMessage({ type: 'asset', name: k, value: ASSETS[k] });
+  for (const [, cb] of TW.pending) TW.w.postMessage(cb.msg);
+}
+function twStart() {
+  try {
+    const src = document.getElementById('core').textContent + '\n(' + TALAS_TPLW.toString() + ')(self, self.NP);\n';
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = (e) => twMsg(e.data);
+    w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); if (TW.w === w) twLocal(); };
+    TW.w = w; TW.local = false;
+    for (const k of Object.keys(ASSETS)) w.postMessage({ type: 'asset', name: k, value: ASSETS[k] });
+  } catch (e) { twLocal(); }
+}
+function twCall(msg, onProg) {
+  if (!TW.w) twStart();
+  const id = ++TW.id;
+  msg.id = id;
+  return new Promise((resolve, reject) => { TW.pending.set(id, { resolve, reject, onProg, msg }); TW.w.postMessage(msg); });
+}
+function twAsset(name, value) { if (TW.w) TW.w.postMessage({ type: 'asset', name, value: value || null }); }
+function twCancel() {
+  if (TW.w && !TW.local) TW.w.terminate();
+  TW.w = null;
+  for (const [, cb] of TW.pending) cb.reject(new Error('cancel'));
+  TW.pending.clear();
+  twStart();
+  if (TPL) reopenTemplate();
+}
+let busy = false;
+function showProg(f, msg, cancel) {
+  $('#tplProg').hidden = false;
+  $('#tplBar').value = Math.max(0, Math.min(1, f || 0));
+  $('#tplMsg').textContent = msg || '';
+  $('#tplCancel').hidden = !cancel || TW.local;
+}
+function hideProg() { $('#tplProg').hidden = true; }
+$('#tplCancel').addEventListener('click', () => { twCancel(); toast('Otkazano.'); });
+async function job(fn) {
+  if (busy) { toast('Sačekaj da se završi trenutni posao ili ga otkaži.'); return; }
+  busy = true;
+  try { await fn(); }
+  catch (err) { if (err.message !== 'cancel') toast(err.message || String(err)); }
+  finally { busy = false; hideProg(); }
+}
+
+function curPlan() { return TPL ? (P.sample || P.base !== 'bottom' ? TPL.plans.ring : TPL.plans.bottom) : null; }
+const slojeva = NP.slojeva;
 function alignToBottom(user) {
-  const o = TPL.plan.outline;
+  const pl = TPL && TPL.plans.bottom, o = pl && pl.outline;
   if (!o) return;
   if (user) snapshot();
-  P.cx = o.cx; P.cy = o.cy; P.z0 = TPL.plan.z0;
+  P.cx = o.cx; P.cy = o.cy; P.z0 = pl.z0;
   if (user && o.circular && P.section !== 'stl') P.section = 'circle';
-  Object.assign(P, NP.matchBottom(P, o.r, TPL.plan.z0, ASSETS));
+  Object.assign(P, NP.matchBottom(P, o.r, pl.z0, ASSETS));
   ['cx', 'cy', 'z0', 'dBot', 'stlScale'].forEach((k) => fromTpl.add(k));
   if (user) { commit(); fitted = false; schedule(0); }
 }
 function applyMachine() {
-  const mc = TPL.plan.mc;
+  const mc = TPL.summary.mc;
   for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
+  const cool = NP.coolingFromFilament(mc.filament);
+  for (const k of Object.keys(cool)) { P[k] = cool[k]; fromTpl.add(k); }
   if (P.base !== 'bottom' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
 }
-async function loadTemplate(file) {
-  try {
-    toast('Učitavam šablon…');
-    const tf = await NP.openTemplate(new Uint8Array(await file.arrayBuffer()), file.name);
-    const sc = NP.scanGcode(tf.text);
+async function openInWorker(file, onProg) {
+  const buf = await file.arrayBuffer();
+  return twCall({ type: 'open', buf, name: file.name, opts: { keepLayers: P.keepLayers, stack: P.stack } }, onProg);
+}
+function loadTemplate(file) {
+  return job(async () => {
+    showProg(0, 'Otvaram ' + file.name, true);
+    P.keepLayers = 0; P.stack = false;
+    const m = await openInWorker(file, (f, msg) => showProg(f, msg, true));
     snapshot();
-    TPL = { tf, sc, name: file.name };
-    planTemplate(); applyMachine();
-    if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false);
+    TPL = { file, name: file.name, summary: m.summary, plans: m.plans, segs: m.plans.segs, last: null };
+    applyMachine();
+    const vase = m.summary.spiralLayer >= 0;
+    if (P.base === 'bottom' && vase && TPL.plans.bottom.outline) alignToBottom(false);
     if (REVIEW) closeReview();
     commit(); fitted = false; schedule(0);
-    toast(TPL.plan.errors.length ? 'Šablon učitan, ali ima grešaka. Pogledaj panel.' : 'Šablon učitan.');
-  } catch (err) { toast(err.message || String(err)); }
+    renderTplInfo();
+    const f = m.summary.mc.filament;
+    if (P.base === 'bottom' && !vase) {
+      $('#tplSec').open = true;
+      toast(`Šablon nije spiral vase (${m.summary.layers} ${slojeva(m.summary.layers)}). Izaberi do kog sloja zadržavaš dno ili „Samo start i kraj".`);
+    } else toast(`Šablon učitan. Filament ${f.index + 1}: ${f.name}, ${fmt(f.flowMax, 0)} mm³/s.`);
+  });
 }
+// posle otkazivanja novi worker nema šablon: učitaj ga ponovo iz istog fajla
+async function reopenTemplate() {
+  const file = TPL.file;
+  busy = true;
+  showProg(0, 'Ponovo učitavam šablon', false);
+  try { const m = await openInWorker(file, (f, msg) => showProg(f, 'Ponovo učitavam šablon: ' + msg, false)); TPL.plans = m.plans; TPL.segs = m.plans.segs; renderTplInfo(); }
+  catch (err) { if (err.message !== 'cancel') { TPL = null; renderTplInfo(); schedule(0); toast('Šablon treba ponovo učitati.'); } }
+  finally { busy = false; hideProg(); }
+}
+function cutValue() {
+  if (P.base === 'own') return 'own';
+  if (P.base === 'ring') return 'ring';
+  if (P.stack) return 'stack';
+  if (P.keepLayers > 0) return 'keep:' + P.keepLayers;
+  return TPL && TPL.summary.spiralLayer >= 0 ? 'vase' : '';
+}
+function renderCut() {
+  const box = $('#cutBox'), sel = $('#tplCut');
+  box.hidden = !TPL;
+  if (!TPL) return;
+  const S = TPL.summary, b = TPL.plans.bottom, cur = cutValue(), opts = [];
+  if (!cur) opts.push(['', 'Izaberi šta zadržavaš iz šablona…']);
+  opts.push(['own', 'Samo start i kraj · Talas pravi dno'], ['ring', 'Samo start i kraj · bez dna']);
+  if (S.spiralLayer >= 0) opts.push(['vase', 'Dno iz šablona, do početka spirale']);
+  else for (const c of b.choices) opts.push(['keep:' + c.keep, `Zadrži ${c.keep} ${slojeva(c.keep)} dna, do ${fmt(c.z, 2)} mm`]);
+  opts.push(['stack', `Ceo predmet iz šablona, zid od ${fmt(S.maxExtrZ, 2)} mm`]);
+  if (P.keepLayers > 0 && !opts.some((o) => o[0] === cur)) opts.push([cur, `Zadrži ${P.keepLayers} ${slojeva(P.keepLayers)}`]);
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  sel.value = cur;
+  const pl = curPlan();
+  $('#cutMsg').textContent = pl ? (pl.errors.length ? pl.errors[0] : pl.keptMsg) : '';
+  $('#cutMsg').className = 'mini' + (pl && pl.errors.length ? ' errt' : '');
+}
+$('#tplCut').addEventListener('change', (e) => job(async () => {
+  const v = e.target.value, n = { keepLayers: 0, stack: false, base: 'bottom' };
+  if (v === 'own' || v === 'ring') n.base = v;
+  else { n.stack = v === 'stack'; n.keepLayers = v.startsWith('keep:') ? +v.slice(5) : 0; }
+  showProg(0.5, 'Plan dna', false);
+  // novi plan pa tek onda parametri: proračun nikad ne vidi dno bez plana
+  const m = await twCall({ type: 'plan', opts: { keepLayers: n.keepLayers, stack: n.stack } });
+  snapshot();
+  Object.assign(P, n);
+  TPL.plans = m.plans; TPL.segs = m.plans.segs;
+  if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false);
+  else if (TPL.summary.mc.bedCx != null && P.base !== 'bottom') { P.cx = TPL.summary.mc.bedCx; P.cy = TPL.summary.mc.bedCy; }
+  if (REVIEW) closeReview();
+  commit(); renderTplInfo(); fitted = false; schedule(0);
+}));
 function renderTplInfo() {
   const box = $('#tplInfo');
-  $('#align').hidden = !(TPL && TPL.plan.outline && P.base === 'bottom');
+  renderCut();
+  const pl = curPlan();
+  $('#align').hidden = !(pl && pl.outline && P.base === 'bottom' && !P.sample);
+  $('#expFil').textContent = TPL ? `Export za filament ${TPL.summary.mc.filament.index + 1}: ${TPL.summary.mc.filament.name} · ${fmt(TPL.summary.mc.filament.flowMax, 1)} mm³/s · ${fmt(TPL.summary.mc.filament.density, 2)} g/cm³` : '';
   if (!TPL) { box.innerHTML = ''; return; }
-  const c = TPL.sc.cfg, pl = TPL.plan, mc = pl.mc, strip = (v) => (v == null ? '–' : String(v).replace(/^"|"$/g, ''));
-  const rows = [['Fajl', TPL.name], ['Štampač', strip(c.printer_model || c.printer_settings_id)], ['Filament', strip(c.filament_settings_id || c.filament_type)],
-    ['Mlaznica', mc.nozzle ? mc.nozzle + ' mm' : '–'], ['Spiral vase', mc.spiral === 1 ? 'da' : mc.spiral === 0 ? 'ne' : '–'],
-    ['Z brzina, limit', mc.vzMax ? mc.vzMax + ' mm/s' : 'nije u fajlu'], ['Protok, limit', mc.flowMax ? mc.flowMax + ' mm³/s' : '–']];
-  if (P.base === 'bottom') rows.push(['Dno iz šablona', `${pl.layersKept} slojeva, vrh na ${fmt(pl.z0, 2)} mm`]);
-  else rows.push(['Iz šablona se koristi', 'samo start i kraj']);
-  if (pl.outline && P.base === 'bottom') rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}`]);
-  if (TPL.last) rows.push(['Kraj, Z pomeren', `${TPL.last.shifted} komandi, npr. ${TPL.last.examples.map((e) => `${fmt(e[0], 1)}→${fmt(e[1], 1)}`).join(', ')}`]);
-  const msgs = [...pl.errors.map((m) => ['err', m]), ...pl.warnings.map((m) => ['warn', m]), ...pl.notes.map((m) => ['', m])];
+  const S = TPL.summary, c = S.cfg, mc = S.mc, f = mc.filament;
+  const rows = [['Fajl', `${TPL.name} · ${fmt(S.size / 1e6, 1)} MB G-koda, ${S.lines.toLocaleString('sr-RS')} linija`],
+    ['Štampač', c.printer_model || c.printer_settings_id || '–'],
+    ['Filament', `${f.index + 1}${f.count > 1 ? ` od ${f.count}` : ''}: ${f.name}${f.type ? ` (${f.type})` : ''}`],
+    ['Protok i gustina', `${fmt(f.flowMax, 1)} mm³/s · ${fmt(f.density, 2)} g/cm³`],
+    ['Temperature', `dizna ${fmt(f.temp0, 0)}/${fmt(f.temp, 0)} °C · ploča ${fmt(f.bed0, 0)}/${fmt(f.bed, 0)} °C`],
+    ['Ventilator u profilu', `ugašen ${fmt(f.fanOff, 0)} sl., ${fmt(f.fanMin, 0)}–${fmt(f.fanMax, 0)} %, sloj bar ${fmt(f.slowTime, 0)} s`],
+    ['Mlaznica, sloj', `${fmt(mc.nozzle, 1)} mm · ${c.layer_height || '–'} mm`], ['Spiral vase', S.spiralLayer >= 0 ? 'da' : `ne, ${S.layers} ${slojeva(S.layers)} do ${fmt(S.maxExtrZ, 2)} mm`],
+    ['Z: brzina, ubrzanje', `${fmt(mc.vzMax, 0)} mm/s · ${fmt(mc.accelZ, 0)} mm/s²`]];
+  if (pl && pl.outline && P.base === 'bottom') rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}` + (pl.outline.circular ? '' : `, nije krug (±${fmt(pl.outline.rms, 1)} mm)`)]);
+  if (TPL.last) rows.push(['Kraj, Z pomeren', `${TPL.last.shifted} komandi` + (TPL.last.examples.length ? `, npr. ${TPL.last.examples.slice(0, 2).map((e) => `${fmt(e[0], 1)}→${fmt(e[1], 1)}`).join(', ')}` : '')]);
+  const msgs = pl ? [...pl.errors.slice(1).map((m) => ['err', m]), ...pl.warnings.map((m) => ['warn', m]), ...pl.notes.map((m) => ['', m])] : [];
   box.innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
     (msgs.length ? `<ul class="msgs">${msgs.map(([l, m]) => `<li class="${l}">${esc(m)}</li>`).join('')}</ul>` : '');
 }
@@ -234,6 +358,12 @@ function flashTemplate() {
   drop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
   toast('Prvo učitaj šablon: isečen .gcode.3mf iz Bambu Studija.');
+}
+function planReady() {
+  if (!TPL) { flashTemplate(); return false; }
+  const pl = curPlan();
+  if (pl.errors.length) { $('#tplSec').open = true; $('#tplCut').focus(); toast('Šablon: ' + pl.errors[0]); return false; }
+  return true;
 }
 
 /* ---------- preuzimanje ---------- */
@@ -263,10 +393,6 @@ const PRE = 'Pre prve štampe pregledaj fajl i u Bambu Studiju: dno, prelaz na z
 const setNote = () => { $('#dlNote').textContent = (inClaude() ? 'U Claude prikazu fajl stiže kao .zip; raspakuj ga i dobićeš .gcode.3mf. ' : '') + PRE; };
 setNote(); setTimeout(setNote, 1500);
 const baseName = () => (TPL ? TPL.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$/i, '') : 'talas') + '-talas';
-function sliceInfoFor(a, asm) {
-  const aFil = Math.PI * (P.filD / 2) ** 2, usedMm = TPL.plan.keptE + a.filLen, usedG = ((usedMm * aFil) / 1000) * P.density;
-  return NP.updateSliceInfo(TPL.tf.sliceInfo, { predictionSec: (asm.info.totalMin || a.time / 60) * 60, weightG: usedG, usedM: usedMm / 1000, usedG });
-}
 function confirmDlg(title, items, yes) {
   return new Promise((res) => {
     $('#mTitle').textContent = title;
@@ -278,46 +404,50 @@ function confirmDlg(title, items, yes) {
     $('#mYes').onclick = () => done(true); $('#mNo').onclick = () => done(false);
   });
 }
+const plain = () => JSON.parse(JSON.stringify(P));
 
-/* ---------- pregled celog G-koda pre preuzimanja ---------- */
-let busy = false;
-async function startReview() {
+/* ---------- pregled celog G-koda pre preuzimanja (u workeru, sa napretkom) ---------- */
+function startReview() {
   if (busy || !G) return;
-  if (!TPL) { flashTemplate(); return; }
-  if (TPL.plan.errors.length) { toast('Šablon ima grešku: ' + TPL.plan.errors[0]); return; }
-  busy = true;
-  try {
-    toast('Pravim i proveravam ceo G-code…');
-    await new Promise((r) => setTimeout(r, 30));
-    const asm = NP.assemble(TPL.sc, TPL.plan, G, A);
-    TPL.last = asm.info; renderTplInfo();
-    const sim = NP.simulateGcode(asm.text, { maxH: P.maxH });
-    REVIEW = { asm, sim, g: G, a: A };
+  if (!planReady()) return;
+  return job(async () => {
+    showProg(0.01, 'Pravim ceo G-code', true);
+    const thumb = view ? await view.capture(512, 512, 'design') : null;
+    const m = await twCall({ type: 'export', p: plain(), view: true, force: true, thumb }, (f, msg) => showProg(f, msg, true));
+    const r = m.r;
+    TPL.last = r.info || null; renderTplInfo();
+    REVIEW = { r, sim: r.sim };
     $('#prog').value = 1000;
-    if (view) view.setGcode(sim);
+    if (view) view.setGcode(r.sim);
     setMode('gcode');
     renderReview();
     $('#review').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
-  } catch (err) { toast('Pregled nije uspeo: ' + (err.message || err)); }
-  finally { busy = false; }
+  });
+}
+function fanText(log) {
+  if (!log || !log.length) return '–';
+  return log.map(([no, , s]) => `${no}. sl. ${s ? Math.round(s / 2.55) + ' %' : 'ugašen'}`).join(' · ');
 }
 function renderReview() {
-  const s = REVIEW.sim.stats, info = REVIEW.asm.info, errs = CH.filter((c) => c.level === 'err'), warns = CH.filter((c) => c.level === 'warn');
-  const bad = s.flagged > 0 || errs.length > 0;
+  const r = REVIEW.r, s = r.sim.stats, info = r.info || {}, warns = (r.checks || []).filter((c) => c.level === 'warn');
+  const bad = !r.ok;
   $('#review').hidden = false;
   $('#review').classList.toggle('bad', bad);
   $('#rvTitle').textContent = bad ? 'Pregled G-koda: ima problema' : warns.length ? 'Pregled G-koda: spremno, uz napomene' : 'Pregled G-koda: spremno';
-  const aFil = Math.PI * (P.filD / 2) ** 2;
+  const f = TPL.summary.mc.filament;
   const rows = [['Linija', s.lines.toLocaleString('sr-RS')], ['Ekstruzija / prazni hodovi', `${s.extr.toLocaleString('sr-RS')} / ${s.travel.toLocaleString('sr-RS')}`],
-    ['Vreme štampe', hm((info.totalMin || A.time / 60) * 60)], ['Filament', `${fmt(s.eTotal / 1000, 1)} m, ${fmt((s.eTotal * aFil) / 1000 * P.density, 0)} g`],
-    ['Najviši Z', `${fmt(s.maxZ, 1)} mm`], ['Z na kraju', `${fmt(s.finalZ, 1)} mm`], ['Z pomeren u završnom delu', `${info.shifted} komandi`], ['Slojeva', String(info.layers)]];
+    ['Vreme štampe', hm((info.totalMin || r.sum.time / 60) * 60)], ['Filament', `${f.name} · ${fmt(f.flowMax, 1)} mm³/s · ${fmt(f.density, 2)} g/cm³`],
+    ['Potrošnja', `${fmt(r.usedG || r.sum.mass, 0)} g, ${fmt(s.eTotal / 1000, 1)} m`], ['Šablon', r.plan ? r.plan.keptMsg : '–'],
+    ['Ventilator', fanText(info.fanLog)], ['Najviši Z / Z na kraju', `${fmt(s.maxZ, 1)} / ${fmt(s.finalZ, 1)} mm`],
+    ['Z pomeren u kraju', `${info.shifted || 0} komandi (G0–G3)` + (info.wipeSkipped ? `, brisanje šablona izbačeno` : '')], ['Slojeva', String(info.layers || '–')]];
+  if (s.stride0 > 1) rows.push(['Prikaz šablona', `svaki ${s.stride0}. pokret; provera je puna`]);
   $('#rvStats').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const items = [];
-  if (s.flagged) items.push(['err', `${s.flagged} pokreta ide niže od već odštampanog ili iznad maksimalne visine. Prvi: linija ${s.examples[0].line}, Z ${fmt(s.examples[0].z, 2)} mm, materijal do ${fmt(s.examples[0].zPrinted, 2)} mm.`]);
-  else items.push(['ok', 'Nijedan prazan hod ne prolazi kroz odštampani deo, a nijedan pokret ne ide iznad maksimalne visine.']);
-  for (const c of errs) items.push(['err', `${c.title}: ${c.detail}`]);
+  if (!s.headHits && !s.high) items.push(['ok', 'Prazni hodovi (dolazak, prelaz sa dna na zid, parkiranje) ne prolaze kroz odštampano; provereno celom glavom: dizna, blok i ventilator.']);
+  for (const t of r.reasons) items.push(['err', t]);
   for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
   $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
+  $('#rvSave').textContent = 'Preuzmi ' + (r.ext || '.gcode.3mf');
 }
 function closeReview() {
   REVIEW = null;
@@ -326,25 +456,24 @@ function closeReview() {
 }
 async function saveReviewed() {
   if (!REVIEW || busy) return;
-  const s = REVIEW.sim.stats, problems = CH.filter((c) => c.level === 'err').map((c) => `${c.title}: ${c.detail}`);
-  if (s.flagged) problems.unshift(`${s.flagged} rizičnih pokreta u G-kodu`);
-  if (problems.length && !(await confirmDlg('G-code ima problema', problems, 'Ipak preuzmi'))) return;
-  busy = true;
-  try {
-    if (TPL.tf.kind === 'gcode') { await saveFile(baseName() + '.gcode', new TextEncoder().encode(REVIEW.asm.text)); return; }
-    const thumb = view ? await view.capture(512, 512, 'design') : null;
-    const res = await NP.build3mf(TPL.tf, REVIEW.asm.text, { sliceInfo: sliceInfoFor(REVIEW.a, REVIEW.asm), thumb });
-    await saveFile(baseName() + '.gcode.3mf', res.bytes);
-  } catch (err) { toast('Export nije uspeo: ' + (err.message || err)); }
-  finally { busy = false; }
+  const r = REVIEW.r;
+  if (!r.ok && !(await confirmDlg('G-code ima problema', r.reasons, 'Ipak preuzmi'))) return;
+  if (!r.bytes) { toast('Fajl nije napravljen.'); return; }
+  await saveFile(baseName() + (P.sample ? '-uzorak' : '') + (r.ext || '.gcode.3mf'), r.bytes);
 }
 $('#exp').addEventListener('click', startReview);
 $('#exp2').addEventListener('click', startReview);
 $('#rvSave').addEventListener('click', saveReviewed);
 $('#rvBack').addEventListener('click', closeReview);
 $('#expWall').addEventListener('click', () => G && saveFile(baseName() + '-putanja.gcode', new TextEncoder().encode(NP.bodyOnlyGcode(G, A))));
+$('#expShape').addEventListener('click', () => job(async () => {
+  showProg(0.3, 'Pravim 3MF oblik', false);
+  const m = await workerOr({ type: 'mesh', p: plain() }, async () => ({ r: await NP.geometry3mf(plain(), ASSETS) }));
+  await saveFile(baseName() + (P.sample ? '-uzorak' : '') + '-oblik.3mf', m.r.bytes);
+  toast(`3MF oblik: ${m.r.tris.toLocaleString('sr-RS')} trouglova. U Bambu Studiju služi samo za proporcije, ne za štampu.`);
+}));
 
-/* ---------- serija porudžbina ---------- */
+/* ---------- serija porudžbina i probni prstenovi: svaka stavka prolazi proveru i simulaciju ---------- */
 const TR = { š: 's', đ: 'dj', č: 'c', ć: 'c', ž: 'z', Š: 'S', Đ: 'Dj', Č: 'C', Ć: 'C', Ž: 'Z' };
 const slug = (s) => (s.replace(/[šđčćžŠĐČĆŽ]/g, (c) => TR[c]).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'ime');
 function parseNames(txt) {
@@ -364,35 +493,56 @@ $('#batchFile').addEventListener('change', async (e) => {
 });
 function updateBatchCount() { const n = parseNames($('#batchNames').value).length; $('#batchRun').textContent = n ? `Napravi seriju (${n})` : 'Napravi seriju'; }
 $('#batchNames').addEventListener('input', updateBatchCount);
-$('#batchRun').addEventListener('click', async () => {
-  if (busy) return;
-  if (!TPL) { flashTemplate(); return; }
-  if (TPL.plan.errors.length) { toast('Šablon ima grešku: ' + TPL.plan.errors[0]); return; }
+function renderReport(el, rep) {
+  const okN = rep.filter((r) => r.ok).length;
+  el.innerHTML = `<b>${okN} od ${rep.length} prošlo proveru i simulaciju${okN < rep.length ? '; u .zip idu samo one' : ''}.</b>` +
+    `<ul class="msgs">${rep.map((r) => `<li class="${r.ok ? 'ok' : 'err'}">${esc(r.name)}: ${r.ok ? `${fmt(r.zMax, 1)} mm, ${hm(r.time)}, ${fmt(r.mass, 0)} g` : `${fmt(r.zMax, 1)} mm, ${esc(r.reasons.join(' · '))}`}</li>`).join('')}</ul>`;
+}
+function runBatch(items, el, zipBase) {
+  return job(async () => {
+    el.textContent = '';
+    const thumb = view ? await view.capture(512, 512, 'design') : null;
+    const m = await twCall({ type: 'batch', p: plain(), items, thumb }, (f, msg) => { showProg(f, msg, true); el.textContent = msg; });
+    renderReport(el, m.report);
+    if (m.zip) await saveFile(`${zipBase}-${m.report.filter((r) => r.ok).length}.zip`, m.zip);
+    else toast('Nijedna stavka nije prošla proveru, .zip nije napravljen.');
+  });
+}
+$('#batchRun').addEventListener('click', () => {
+  if (busy || !planReady()) return;
   const names = parseNames($('#batchNames').value);
   if (!names.length) { toast('Upiši bar jedno ime, jedno po redu.'); return; }
   if (names.length > 40) { toast('Najviše 40 imena po seriji, zbog memorije pregledača.'); return; }
-  busy = true;
-  const files = [], notes = [], keepMask = ASSETS.mask || null, st = $('#batchStatus');
-  try {
-    for (let i = 0; i < names.length; i++) {
-      st.textContent = `${i + 1} / ${names.length}: ${names[i]}`;
-      const p = JSON.parse(JSON.stringify(P));
-      p.text = names[i];
-      setAsset('mask', makeMask(p));
-      const r = await computeAsync(p);
-      const ch = NP.checks(r.g, r.a, r.hc, { errors: [], warnings: [], footprint: NP.footprint(r.g, TPL.plan) }).filter((c) => c.level === 'err');
-      if (ch.length) notes.push(`${names[i]}: ${ch[0].title.toLowerCase()}`);
-      const asm = NP.assemble(TPL.sc, TPL.plan, r.g, r.a);
-      let base = slug(names[i]), k = 2;
-      while (files.some((f) => f.name.startsWith(base + '.'))) base = `${slug(names[i])}-${k++}`;
-      if (TPL.tf.kind === 'gcode') files.push({ name: base + '.gcode', bytes: new TextEncoder().encode(asm.text) });
-      else files.push({ name: base + '.gcode.3mf', bytes: (await NP.build3mf(TPL.tf, asm.text, { sliceInfo: sliceInfoFor(r.a, asm) })).bytes });
-    }
-    st.textContent = `Gotovo: ${files.length} fajlova.` + (notes.length ? ` Proveri: ${notes.join('; ')}.` : '');
-    await saveFile(`serija-${files.length}.zip`, NP.zipMany(files));
-  } catch (err) { st.textContent = 'Serija nije završena: ' + (err.message || err); }
-  finally { setAsset('mask', keepMask); busy = false; }
+  const p = plain(), used = new Set();
+  const items = names.map((nm) => {
+    let base = slug(nm), k = 2;
+    while (used.has(base)) base = `${slug(nm)}-${k++}`;
+    used.add(base);
+    return { name: nm, file: base, o: { text: nm }, mask: makeMask(Object.assign({}, p, { text: nm })) };
+  });
+  runBatch(items, $('#batchStatus'), 'serija');
 });
+document.addEventListener('click', (e) => {
+  if (e.target.id !== 'ringRun' || busy) return;
+  if (!TPL) { flashTemplate(); return; }
+  const items = [-0.2, 0, 0.2, 0.4].map((c) => ({ name: `zazor ${c > 0 ? '+' : c < 0 ? '−' : ''}${fmt(Math.abs(c), 1)} mm`, file: `prsten-zazor-${c < 0 ? 'm' : 'p'}${fmt(Math.abs(c), 1)}`, o: ringParams(P, c), mask: null }));
+  runBatch(items, $('#ringStatus'), 'probni-prstenovi');
+});
+
+/* ---------- poređenje zidova, uzorak, STL original ---------- */
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'cmpRun') {
+    const z = P.dwZone > 0 ? P.dwZone : 15, p = plain();
+    const variants = [{ label: 'Jedan zid', o: { doubleWall: false } }, { label: `Dupli do ${fmt(z, 0)} mm`, o: { doubleWall: true, dwZone: z } }, { label: 'Dupli ceo', o: { doubleWall: true, dwZone: 0 } }];
+    const tb = $('#cmpT');
+    tb.hidden = false; tb.innerHTML = '<tr><td>Računam…</td></tr>';
+    workerOr({ type: 'cmp', p, variants }, () => ({ out: variants.map((v) => { const g = NP.generate(Object.assign({}, p, v.o), ASSETS), a = NP.analyze(g); return { label: v.label, time: a.time, mass: a.mass, wall: g.dw ? 2 * g.p.lineW * 0.96 : g.p.lineW }; }) }))
+      .then((m) => { tb.innerHTML = '<tr><th>Zid</th><th>Vreme</th><th>Masa</th><th>Na spoju</th></tr>' + m.out.map((r) => `<tr><td>${esc(r.label)}</td><td>${hm(r.time)}</td><td>${fmt(r.mass, 0)} g</td><td>${fmt(r.wall, 2)} mm</td></tr>`).join(''); })
+      .catch((err) => { tb.innerHTML = `<tr><td>${esc(err.message)}</td></tr>`; });
+  }
+  if (e.target.id === 'sampleBestBtn') { snapshot(); P.sampleZ = NP.sampleBest(P, ASSETS); commit(); schedule(0); }
+});
+$('#stlOv').addEventListener('change', () => { if (view) { view.setStl(); view.legend(); view.draw(); } });
 
 /* ---------- preseti ---------- */
 function userPresets() { return store.get(LS_U) || []; }
@@ -407,8 +557,10 @@ function applyPreset(p) {
   const keep = {};
   for (const k of MACHINE) keep[k] = P[k];
   if (TPL && (p.base || 'bottom') === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
+  for (const k of COOL) keep[k] = P[k];
+  if (TPL) { keep.keepLayers = P.keepLayers; keep.stack = P.stack; }
   P = sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: P.tex }, p, keep));
-  if (TPL) { planTemplate(); if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  if (TPL) { if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false); renderTplInfo(); }
   onParamChanged('*');
   commit(); fitted = false; schedule(0);
 }
@@ -467,9 +619,12 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 $('#install').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('#install').hidden = true; });
 
 /* ---------- start ---------- */
-window.TALAS_DEBUG = () => ({ worker: !!worker, P: JSON.parse(JSON.stringify(P)), checks: CH.map((c) => `${c.id}:${c.level}`), review: !!REVIEW, mode: viewMode, n: G ? G.x.length : 0 });
+window.TALAS_DEBUG = () => ({ worker: !!worker, tplWorker: !!TW.w && !TW.local, P: JSON.parse(JSON.stringify(P)), checks: CH.map((c) => `${c.id}:${c.level}`), review: !!REVIEW, mode: viewMode, n: G ? G.x.length : 0,
+  tpl: TPL ? { name: TPL.name, layers: TPL.summary.layers, filament: TPL.summary.mc.filament.name, kept: curPlan() && curPlan().keptMsg, segs: TPL.segs.length / 6 } : null,
+  rev: REVIEW ? { ok: REVIEW.r.ok, reasons: REVIEW.r.reasons, stats: REVIEW.r.sim.stats, info: REVIEW.r.info } : null });
 fillPresets();
 startWorker();
+twStart();
 syncControls();
 setMode('design');
 if (P.text) refreshMask(true); else schedule(0);
