@@ -1864,7 +1864,7 @@ async function build3mf(tf, gcode, ex) {
 
 /* ---------------- sklop: presek, spoj sa postoljem, grlo i sijalica ---------------- */
 
-const TALAS_VERSION = '3.4';
+const TALAS_VERSION = '3.5';
 // mere spoja abažura i postolja: kad je spoj zaključan, ove vrednosti ostaju iste dok se menja oblik
 const JOINT_KEYS = ['base', 'bottomH', 'hole', 'holeD', 'notchD', 'notches', 'notchW', 'bayClear'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k]; return r; };

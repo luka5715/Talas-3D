@@ -278,7 +278,7 @@ async function loadTemplateInner(file, opts) {
   renderTplInfo();
   if (opts.keep) return;
   if (P.base === 'bottom' && !vase) {
-    $('#tplSec').open = true;
+    $('#tplSec').open = true; showWs('stampa', { open: true });
     toast(`Šablon nije spiral vase (${m.summary.layers} ${slojeva(m.summary.layers)}). Izaberi do kog sloja zadržavaš dno ili „Samo start i kraj".`);
   } else toast(`Šablon učitan. Filament ${f.index + 1}: ${f.name}, ${fmt(f.flowMax, 0)} mm³/s.`);
 }
@@ -363,7 +363,7 @@ $('#tplFile').addEventListener('change', (e) => { const f = e.target.files[0]; i
 drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadTemplate(f); });
 $('#align').addEventListener('click', () => alignToBottom(true));
 function flashTemplate() {
-  $('#tplSec').open = true;
+  $('#tplSec').open = true; showWs('stampa', { open: true });
   drop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
   toast('Prvo učitaj šablon: isečen .gcode.3mf iz Bambu Studija.');
@@ -371,7 +371,7 @@ function flashTemplate() {
 function planReady() {
   if (!TPL) { flashTemplate(); return false; }
   const pl = curPlan();
-  if (pl.errors.length) { $('#tplSec').open = true; $('#tplCut').focus(); toast('Šablon: ' + pl.errors[0]); return false; }
+  if (pl.errors.length) { $('#tplSec').open = true; showWs('stampa', { open: true }); $('#tplCut').focus(); toast('Šablon: ' + pl.errors[0]); return false; }
   return true;
 }
 

@@ -13,33 +13,53 @@
    IDEA: prozor za pregled iz slajsera spojen sa tehničkim listom dela.
    PICTURE: živa 3D putanja dizne; render sa svetlom; ceo G-code pre preuzimanja; razmotan zid.
    COLOUR and TYPE: bela, mastilo #121212, škriljac #2e6f8e za putanju, crvena #e3120b samo za greške i glavnu akciju; Source Serif 4 naslov, Inter sve ostalo.
-   LAYOUT: pregled levo i gore, kontrole u desnoj koloni; ispod 900px redom naslov, pregled, provere, kontrole. */
+   LAYOUT: aplikacija u jednom ekranu: levo traka radnih prostora (Oblik, Šara, Lampa, Filament, Štampa, Projekat), u sredini
+   3D pregled i kartice analize (Provere, Zid, Presek, Vreme), desno podešavanja samo izabranog radnog prostora; Ctrl+K traži
+   bilo koje podešavanje. Ispod 900px: traka radnih prostora dole, podešavanja kao list koji se izvlači preko donjeg dela ekrana. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e6edf0);--mut:light-dark(#56626b,#97a8b1);
 --panel:light-dark(#e3ecf0,#15232a);--line:light-dark(#d3dee3,#23343c);--view:light-dark(#eef4f6,#0b1418);
 --red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#71b5d3);--ok:light-dark(#1c7a49,#52c58c);--warn:light-dark(#a85a00,#f2a640);
 --path0:light-dark(#173f52,#3f8db0);--path1:light-dark(#6aa9c5,#e2f3fb);--grid:light-dark(#c9d7dd,#1d2c33);--tplc:light-dark(#8c979d,#5d6d75);--fill:light-dark(#fbfdfe,#122730)}
+:root{--chrome:light-dark(#f4f8f9,#0d171c);--surface:light-dark(#ffffff,#122028);--shadow:0 1px 2px rgba(16,40,52,.06),0 6px 18px rgba(16,40,52,.06);--topH:60px;--railW:84px;--panelW:404px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-.top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.2vw,16px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-right:auto}
-h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
-.brand p{margin:0;color:var(--mut);font-size:14px}
+.top{position:sticky;top:0;z-index:20;height:var(--topH);display:flex;align-items:center;gap:14px;padding:0 16px 0 20px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+h1{font:600 27px/1 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
+.bsub{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top>.acts{margin-left:auto;flex-wrap:nowrap}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top select.btn{min-height:40px;max-width:210px;padding:0 10px}
+.top .btn.primary{min-height:40px;padding:0 16px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.pill.ok .dot{background:var(--ok)}.pill.warn .dot{background:var(--warn)}.pill.err .dot{background:var(--red)}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.err{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.ibtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--slate);cursor:pointer;padding:0}
+.ibtn:hover{background:color-mix(in srgb,var(--slate) 10%,transparent)}.ibtn.vbtn{width:38px;height:38px;border:1px solid var(--line);background:var(--bg)}.ibtn:disabled{opacity:.35;cursor:not-allowed;background:transparent}
+.ibtn svg,.sbtn svg,.rail svg,.pin svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--mut);cursor:pointer;font-size:14px;min-width:230px}
+.sbtn:hover{border-color:var(--slate);color:var(--ink)}.sbtn .stxt{flex:1;text-align:left}
+kbd{font:600 11px/1 Inter,system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 5px;background:var(--bg)}
 .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--slate)}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--slate) 55%,transparent);outline-offset:2px}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start}
-.stage{padding:14px max(1.6vw,14px) 40px;display:grid;gap:14px}
-.view{position:relative;height:min(64vh,660px);min-height:320px;background:var(--view);border-radius:12px;overflow:hidden}
+.app{display:grid;grid-template-columns:var(--railW) minmax(0,1fr) var(--panelW);height:calc(100dvh - var(--topH))}
+.rail{display:flex;flex-direction:column;gap:4px;padding:12px 8px;background:var(--chrome);border-right:1px solid var(--line);overflow:auto}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:0;border-radius:12px;background:transparent;color:var(--mut);cursor:pointer;font-size:12px;font-weight:600;position:relative}
+.rail button:hover{background:color-mix(in srgb,var(--slate) 9%,transparent);color:var(--ink)}
+.rail button[aria-pressed=true]{background:color-mix(in srgb,var(--slate) 15%,transparent);color:var(--slate)}
+.rail button[aria-pressed=true]::before{content:"";position:absolute;left:-8px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--slate)}
+.rail svg{width:24px;height:24px}
+.stage{overflow:auto;padding:14px 18px 32px;display:flex;flex-direction:column;gap:12px;background:var(--chrome)}.stage>*{flex:none}
+.viewbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.viewbar .seg button{padding:0 11px}
+.view{position:relative;height:min(58vh,640px);min-height:300px;background:var(--view);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .view canvas:active{cursor:grabbing}
-.vbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
-.vbar>*{pointer-events:auto}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);max-width:100%;overflow-x:auto}
 .seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--slate);color:#fff}
@@ -52,18 +72,24 @@ h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.0
 .legend i{display:block;width:120px;height:8px;border-radius:4px}
 .scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
 .scrub input{width:min(220px,40vw)}
-.rpanel{position:absolute;right:10px;top:56px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;width:210px}
+.rpanel{position:absolute;right:10px;top:10px;box-shadow:var(--shadow);background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;width:210px}
 .rpanel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rpanel input[type=color]{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
 .review{border:2px solid var(--slate);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
 .review.bad{border-color:var(--red)}
 .review h2{margin:0}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.kpi{padding:10px 12px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
-.kpi b{display:block;font:600 22px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kpi span{font-size:13px;color:var(--mut)}
-.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.kpi{padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);position:relative}
+.kpi b{display:block;font:600 19px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:12.5px;color:var(--mut)}.kpi .btn.sm{min-height:26px;padding:0;margin-top:2px;font-size:12.5px}
+.dock{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.dtabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.dtabs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--mut);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.dtabs button:hover{color:var(--ink)}.dtabs button[aria-selected=true]{color:var(--slate);border-bottom-color:var(--slate)}
+.dcount{min-width:20px;height:20px;padding:0 6px;border-radius:99px;font-size:12px;line-height:20px;text-align:center;color:#fff;background:var(--warn)}.dcount.err{background:var(--red)}
+.dpane{padding:12px 16px 16px}
+.dpane>.tcard,.dpane>.asm{border:0;padding:0}
 h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 8px}
 .checks{list-style:none;margin:0;padding:0}
 .checks li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -76,7 +102,23 @@ h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 8px}
 .fig{position:relative;height:210px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .cap{font-size:13px;color:var(--mut);margin:6px 0 0}
-.panel{border-left:1px solid var(--line);padding:6px 16px 48px;position:sticky;top:0;max-height:100vh;overflow:auto}
+.panel{border-left:1px solid var(--line);padding:0 18px 48px;overflow:auto;background:var(--bg);overscroll-behavior:contain}
+.phead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:14px 0 10px;margin-bottom:2px;background:var(--bg);border-bottom:1px solid var(--line)}
+.phead .pt{flex:1}.phead h2{font-size:20px;margin:0;line-height:1.2}.phead .mini{margin:2px 0 0;font-size:12.5px}
+.modeseg button{min-height:32px;padding:0 10px;font-size:12.5px}.sheetx{display:none}
+.wsp>details:last-of-type{border-bottom:0}
+.advmore{display:block;width:100%;margin:2px 0 12px;min-height:36px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--slate);cursor:pointer;font-size:13px;font-weight:600}
+.advmore:hover{border-color:var(--slate)}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,35%{box-shadow:0 0 0 3px color-mix(in srgb,var(--slate) 55%,transparent);background:color-mix(in srgb,var(--slate) 8%,transparent);border-radius:10px}100%{box-shadow:0 0 0 3px transparent}}
+.palette{position:fixed;inset:0;z-index:40;background:rgba(10,20,26,.32);display:grid;justify-items:center;align-items:start;padding:10vh 12px 12px}
+.pbox{width:min(640px,100%);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden}
+.pin{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--mut)}
+.pin input{flex:1;min-height:56px;border:0;background:transparent;font-size:17px;outline:none}
+#palList{list-style:none;margin:0;padding:6px;max-height:min(56vh,460px);overflow:auto}
+#palList li{display:flex;flex-direction:column;gap:1px;padding:9px 12px;border-radius:10px;cursor:pointer}
+#palList li span{font-size:12.5px;color:var(--mut)}#palList li[aria-selected=true]{background:color-mix(in srgb,var(--slate) 13%,transparent)}
+#palList li.none{color:var(--mut);cursor:default}.pfoot{padding:8px 14px;margin:0;border-top:1px solid var(--line)}
 details{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:600;font-size:16px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
 summary::after{content:"+";color:var(--mut);font-weight:400;font-size:20px}details[open]>summary::after{content:"–"}
@@ -149,7 +191,7 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 .btn.sm{min-height:34px;padding:0 10px;font-size:13px}
 .tbar{display:flex;height:18px;border-radius:6px;overflow:hidden;background:var(--line)}.tbar i{display:block;height:100%}
 .tleg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.tleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fixes .btn{max-width:100%;white-space:normal;text-align:left;height:auto;min-height:34px;padding-top:6px;padding-bottom:6px}
 .ctl.locked input,.ctl.locked select,.ctl.locked .seg{opacity:.55;pointer-events:none}
 .asm{display:grid;gap:10px}
 .asmgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -176,28 +218,70 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 .fine{font-size:13px;color:var(--mut);margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .fine a{color:var(--slate)}
 [hidden]{display:none!important}
-@media (max-width:900px){.asmgrid{grid-template-columns:minmax(0,1fr)}.asmfig{height:360px}.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
- .view{height:56vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
-@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 8px}.rpanel{top:auto;bottom:52px;width:auto;left:10px}}
+@media (max-width:1280px){:root{--panelW:372px}.bsub{display:none}.sbtn{min-width:0}.sbtn .stxt{display:none}.kpi b{font-size:17px}}
+@media (max-width:1100px){.sbtn kbd{display:none}.top select.btn{max-width:150px}}
+@media (max-width:900px){
+ :root{--topH:56px}
+ html{scroll-padding-top:calc(var(--topH) + 8px);scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ body[data-ws=all] .rail{display:none}
+ .app{display:block;height:auto}
+ .top{padding:0 10px;gap:8px}.top select.btn,.top #undo,.top #redo{display:none}.top .btn.primary .long{display:none}
+ .rail{position:fixed;left:0;right:0;bottom:0;z-index:30;flex-direction:row;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--chrome) 94%,transparent);backdrop-filter:blur(10px)}
+ .rail button{flex:1;padding:6px 0 4px;font-size:11px;gap:2px}.rail svg{width:22px;height:22px}.rail button[aria-pressed=true]::before{display:none}
+ .rail:not(.sheet) button[aria-pressed=true]{background:transparent;color:var(--mut)}
+ .stage{overflow:visible;padding:10px 10px 92px}
+ .view{height:46vh;min-height:260px}
+ .viewbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ .viewbar>*{flex:none}
+ :root{--sheetH:min(58dvh,560px)}
+ body.sheet{overflow:hidden}
+ body.sheet .view{height:max(120px,calc(100dvh - var(--topH) - var(--sheetH) - 62px - env(safe-area-inset-bottom) - 70px));min-height:0}
+ .panel{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));height:var(--sheetH);z-index:25;border-left:0;border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.22);transform:translateY(calc(100% + 80px));transition:transform .26s ease;padding:0 14px 40px}
+ body.sheet .panel{transform:none}
+ .phead{padding:10px 0 8px}.phead::before{content:"";position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+ .sheetx{display:inline-grid}
+ .asmgrid{grid-template-columns:minmax(0,1fr)}.asmfig{height:340px}
+ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kpi{padding:7px 10px}.kpi b{font-size:16px}
+ .dpane{padding:10px 12px 14px}
+ .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media (max-width:900px) and (orientation:portrait){body.sheet .vfoot,body.sheet .rpanel{display:none}}
+@media (max-width:900px) and (orientation:landscape){
+ .panel{left:auto;top:calc(var(--topH) + 8px);bottom:calc(58px + env(safe-area-inset-bottom));width:min(400px,54vw);height:auto;border-radius:16px 0 0 16px;transform:translateX(calc(100% + 24px))}
+ .phead::before{display:none}
+ body.sheet .view{height:46vh;min-height:200px}body.sheet .stage{margin-right:min(400px,54vw)}
+}
+@media (max-width:520px){h1{font-size:23px}.pill{padding:0 10px}.scrub{margin-left:0}.legend i{width:70px}.rpanel{top:auto;bottom:52px;width:auto;left:10px}.dtabs button{padding:0 10px}}
+/* sve odjednom (?ws=all): kao jedna dugačka stranica, za automatske testove */
+body[data-ws=all] .app{display:grid;height:auto}body[data-ws=all] .stage,body[data-ws=all] .panel{overflow:visible}
+body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:none}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><h1>Talas</h1><p>non-planar vaze i abažuri za Bambu Lab P2S</p></div>
+  <div class="brand"><h1>Talas</h1><span class="bsub">non-planar vaze i abažuri · Bambu Lab P2S</span></div>
+  <button class="pill" id="statusPill" type="button" title="Provere"><span class="dot" aria-hidden="true"></span><span id="statusTxt">Računam…</span></button>
   <div class="acts">
     <button class="btn quiet" id="install" hidden>Instaliraj</button>
+    <button class="sbtn" id="searchBtn" type="button" title="Pretraga podešavanja i radnji (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M20 20l-4.5-4.5"/></svg><span class="stxt">Pretraži podešavanja</span><kbd>Ctrl K</kbd></button>
     <select class="btn" id="preset" aria-label="Preset"></select>
-    <button class="btn quiet" id="undo" title="Poništi (Ctrl+Z)">Poništi</button>
-    <button class="btn quiet" id="redo" title="Vrati (Ctrl+Shift+Z)">Vrati</button>
-    <button class="btn primary" id="exp">Pregledaj i preuzmi</button>
+    <button class="ibtn" id="undo" type="button" title="Poništi (Ctrl+Z)" aria-label="Poništi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="ibtn" id="redo" type="button" title="Vrati (Ctrl+Shift+Z)" aria-label="Vrati"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="btn primary" id="exp"><span class="long">Pregledaj i </span>preuzmi</button>
   </div>
 </header>
 <main class="app">
+  <nav class="rail" id="rail" aria-label="Radni prostori">
+    <button type="button" data-ws="oblik" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 5-4 10a6 6 0 0 0 12 0c0-5-4-7-4-10"/></svg><span>Oblik</span></button>
+    <button type="button" data-ws="sara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/></svg><span>Šara</span></button>
+    <button type="button" data-ws="lampa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 8H4zM12 12v6M8 21h8"/></svg><span>Lampa</span></button>
+    <button type="button" data-ws="filament" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 4v5"/></svg><span>Filament</span></button>
+    <button type="button" data-ws="stampa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6H6zM9 9v4l3 3 3-3V9M4 21h16"/></svg><span>Štampa</span></button>
+    <button type="button" data-ws="projekat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Projekat</span></button>
+  </nav>
   <section class="stage" aria-label="Pregled">
-    <div class="view" id="view">
-      <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
-      <div class="vbar">
+    <div class="viewbar">
         <div class="seg" id="cmode" role="group" aria-label="Prikaz">
           <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button><button data-m="render" aria-pressed="false">Render</button><button data-m="gcode" aria-pressed="false">G-code</button>
         </div><i data-info="cmode"></i>
@@ -205,8 +289,10 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
         <span class="vgrp" id="stlOvBox" hidden><label class="vchk"><input type="checkbox" id="stlOv"> Original</label><i data-info="stlOv"></i></span>
         <span class="busy" id="busy" hidden>Računam…</span>
         <span class="vgrp" style="margin-left:auto"><button class="btn" id="decideBtn" type="button" style="min-height:36px;padding:0 12px">Za odluku</button><i data-info="decideBtn"></i></span>
-        <span class="vgrp"><button class="btn" id="resetView" style="min-height:36px;padding:0 12px">Pogled</button><i data-info="resetView"></i></span>
-      </div>
+        <span class="vgrp"><button class="ibtn vbtn" id="resetView" type="button" title="Vrati pogled (dupli klik na 3D)" aria-label="Pogled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button><i data-info="resetView"></i></span>
+    </div>
+    <div class="view" id="view">
+      <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
       <div class="rpanel" id="rpanel" hidden>
         <div class="rrow"><label>Filament <input type="color" id="rBase" value="#f3ede2"></label><i data-info="rBase"></i></div>
         <div class="rrow"><label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label><i data-info="rGlow"></i></div>
@@ -222,30 +308,24 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <div class="trial" id="trial" hidden><span id="trialMsg"></span><span class="acts"><button class="btn" id="trialKeep" type="button">Zadrži</button><button class="btn quiet" id="trialUndo" type="button">Vrati original</button></span></div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
     </div>
+    <div class="kpis" id="kpis"></div>
     <div class="review" id="review" hidden>
       <h2 id="rvTitle">Pregled G-koda</h2>
       <dl class="kv" id="rvStats"></dl>
       <ul class="msgs" id="rvList"></ul>
       <div class="acts"><button class="btn" id="rvBack">Nazad na dizajn</button><button class="btn primary" id="rvSave">Preuzmi .gcode.3mf</button></div>
     </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="tcard" id="timeCard" hidden>
-      <div class="cardhead"><h2>Šta mi troši vreme</h2><button class="btn sm quiet" id="timeClose" type="button">Zatvori</button></div>
-      <div class="tbar" id="tBar" role="img" aria-label="Raspodela vremena štampe"></div>
-      <ul class="tleg" id="tLeg"></ul>
-      <div class="acts"><button class="btn sm" id="whatIfRun" type="button">Izračunaj šta vredi menjati</button></div>
-      <table class="calt" id="whatIfT" hidden></table>
-      <p class="mini" id="whatIfNote"></p>
-    </div>
-    <div class="tcard" id="diffCard" hidden>
-      <div class="cardhead"><h2 id="diffTitle">Poređenje verzija</h2><button class="btn sm quiet" id="diffClose" type="button">Zatvori poređenje</button></div>
-      <table class="calt" id="diffT"></table>
-    </div>
-    <div class="lower">
-      <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
-      <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
-    </div>
-    <section class="asm" id="asm" aria-label="Presek sklopa">
+    <div class="dock" id="dock">
+      <div class="dtabs" role="tablist" aria-label="Analiza">
+        <button type="button" role="tab" data-dock="checks" aria-selected="true">Provere<span class="dcount" id="dcChecks" hidden></span></button>
+        <button type="button" role="tab" data-dock="wall" aria-selected="false">Zid izbliza</button>
+        <button type="button" role="tab" data-dock="asm" aria-selected="false">Presek sklopa</button>
+        <button type="button" role="tab" data-dock="time" aria-selected="false">Vreme</button>
+        <button type="button" role="tab" data-dock="diff" aria-selected="false" id="dtDiff" hidden>Poređenje</button>
+      </div>
+      <div class="dpane" data-pane="checks" role="tabpanel"><ul class="checks" id="checks"></ul></div>
+      <div class="dpane" data-pane="wall" role="tabpanel" hidden><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
+      <div class="dpane" data-pane="asm" role="tabpanel" hidden><section class="asm" id="asm" aria-label="Presek sklopa">
       <div class="cardhead"><h2>Presek sklopa</h2>
         <div class="acts">
           <span class="vgrp"><label class="vchk">Ugao <input type="range" id="asmAng" min="0" max="359" step="1" value="0" aria-label="Ugao preseka"><output id="asmAngOut">0°</output></label><i data-info="asmAng"></i></span>
@@ -255,34 +335,34 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
         </div>
       </div>
       <div class="asmgrid"><div class="fig asmfig"><svg id="asmSvg" role="img" aria-label="Presek abažura, postolja, grla i sijalice"></svg></div><div id="asmInfo" class="asminfo"></div></div>
-    </section>
+    </section></div>
+      <div class="dpane" data-pane="time" role="tabpanel" hidden><div class="tcard" id="timeCard">
+      <div class="cardhead"><h2>Šta mi troši vreme</h2></div>
+      <div class="tbar" id="tBar" role="img" aria-label="Raspodela vremena štampe"></div>
+      <ul class="tleg" id="tLeg"></ul>
+      <div class="acts"><button class="btn sm" id="whatIfRun" type="button">Izračunaj šta vredi menjati</button></div>
+      <table class="calt" id="whatIfT" hidden></table>
+      <p class="mini" id="whatIfNote"></p>
+    </div></div>
+      <div class="dpane" data-pane="diff" role="tabpanel" hidden><div class="tcard" id="diffCard" hidden>
+      <div class="cardhead"><h2 id="diffTitle">Poređenje verzija</h2><button class="btn sm quiet" id="diffClose" type="button">Zatvori poređenje</button></div>
+      <table class="calt" id="diffT"></table>
+    </div></div>
+    </div>
     <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u alatu i u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
   </section>
   <aside class="panel" id="panel" aria-label="Podešavanja">
-    <div id="ctls"></div>
-    <details id="projSec"><summary>Projekat i verzije</summary>
-      <p class="help">Projekat (.talas) čuva sve što treba za istu štampu kasnije: parametre, izvorni STL i sliku, postolje, šablon sa profilom filamenta, verziju Talasa i zapisnik štampe sa fotografijama.</p>
-      <div class="ctl"><div class="lh"><label for="projName">Naziv projekta</label><i data-info="projName"></i></div><input type="text" id="projName" maxlength="60" placeholder="npr. LAMBA_Twist" autocomplete="off"></div>
-      <p class="mini" id="projInfo"></p>
-      <div class="stack">
-        <div class="brow"><button class="btn primary" id="projSave" type="button">Sačuvaj projekat (.talas)</button><i data-info="projSave"></i></div>
-        <div class="brow"><button class="btn" id="projNew" type="button">Sačuvaj kao novu verziju</button><i data-info="projNew"></i></div>
-        <div class="brow"><button class="btn" id="projOpen" type="button">Otvori projekat</button><i data-info="projOpen"></i></div>
-        <div class="brow"><button class="btn" id="projCmp" type="button">Uporedi sa drugom verzijom</button><i data-info="projCmp"></i></div>
-        <div class="brow"><button class="btn" id="projApprove" type="button">Odobri ovu verziju za kupce</button><i data-info="projApprove"></i></div>
-      </div>
-      <input type="file" id="projFile" accept=".talas,.zip" hidden><input type="file" id="cmpFile" accept=".talas,.zip" hidden>
-      <div class="hrow" style="margin-top:14px"><h2>Zapisnik štampe</h2><i data-info="plog"></i></div>
-      <div class="logform">
-        <div class="row2"><label>Stvarno vreme <input type="text" id="logTime" placeholder="2:25" inputmode="numeric" autocomplete="off"></label><label class="chk"><input type="checkbox" id="logOk" checked> Uspelo</label></div>
-        <input type="text" id="logNote" maxlength="200" placeholder="napomena, npr. zazor odgovara bakarnom postolju" aria-label="Napomena o štampi" autocomplete="off">
-        <div class="row2"><button class="btn" id="logPhotoBtn" type="button">Fotografija</button><span class="mini" id="logPhotoName"></span></div>
-        <input type="file" id="logPhoto" accept="image/*" capture="environment" hidden>
-        <button class="btn" id="logAdd" type="button">Dodaj u zapisnik</button>
-      </div>
-      <ul class="plog" id="plog"></ul>
-    </details>
-    <details id="filSec"><summary>Filament i rolne</summary>
+    <div class="phead">
+      <div class="pt"><h2 id="wsTitle">Oblik</h2><p class="mini" id="wsSub"></p></div>
+      <div class="seg modeseg" id="modeSeg" role="group" aria-label="Koliko podešavanja"><button type="button" data-v="basic" aria-pressed="true" title="Najvažnija podešavanja">Osnovno</button><button type="button" data-v="all" aria-pressed="false" title="I napredna podešavanja (glava, ubrzanja, hlađenje)">Sve</button></div>
+      <button class="ibtn sheetx" id="sheetClose" type="button" aria-label="Zatvori podešavanja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="ctls">
+      <div class="wsp" id="ws-oblik" data-ws="oblik"></div>
+      <div class="wsp" id="ws-sara" data-ws="sara"></div>
+      <div class="wsp" id="ws-lampa" data-ws="lampa"></div>
+      <div class="wsp" id="ws-filament" data-ws="filament">
+    <details open id="filSec"><summary>Filament i rolne</summary>
       <p class="help">Rolna je filament sa podešavanjima za tvoj P2S i diznu 0,4. Jednom je izabereš, a Talas preuzme protok, gustinu, hlađenje i temperaturu; start i zagrevanje ostaju iz šablona, pa Talas proverava da li je šablon isečen za isti filament.</p>
       <div class="lh"><span class="lab">Za ovaj model</span><i data-info="filNow"></i></div>
       <div id="filNow" class="fnow"></div>
@@ -301,6 +381,8 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       </div>
       <input type="file" id="filImpFile" accept=".json,.zip,.bbscfg,.bbsflmt" multiple hidden><input type="file" id="filImpRolls" accept=".json" hidden>
     </details>
+      </div>
+      <div class="wsp" id="ws-stampa" data-ws="stampa">
     <details open id="tplSec"><summary>Šablon i export</summary>
       <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>
       <div class="lh"><span class="lab">Šablon (.gcode.3mf)</span><i data-info="tplDrop"></i></div>
@@ -323,7 +405,34 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <input type="file" id="batchFile" accept=".csv,.txt" hidden>
       <div class="stack"><div class="brow"><button class="btn" id="batchLoad">Učitaj CSV</button><i data-info="batchLoad"></i></div><div class="brow"><button class="btn" id="batchRun">Napravi seriju</button><i data-info="batchRun"></i></div></div>
       <p class="note" id="batchStatus" aria-live="polite"></p>
-      <div class="hrow" style="margin-top:18px"><h2>Preseti</h2><i data-info="presets"></i></div>
+    </details>
+      </div>
+      <div class="wsp" id="ws-projekat" data-ws="projekat">
+    <details open id="projSec"><summary>Projekat i verzije</summary>
+      <p class="help">Projekat (.talas) čuva sve što treba za istu štampu kasnije: parametre, izvorni STL i sliku, postolje, šablon sa profilom filamenta, verziju Talasa i zapisnik štampe sa fotografijama.</p>
+      <div class="ctl"><div class="lh"><label for="projName">Naziv projekta</label><i data-info="projName"></i></div><input type="text" id="projName" maxlength="60" placeholder="npr. LAMBA_Twist" autocomplete="off"></div>
+      <p class="mini" id="projInfo"></p>
+      <div class="stack">
+        <div class="brow"><button class="btn primary" id="projSave" type="button">Sačuvaj projekat (.talas)</button><i data-info="projSave"></i></div>
+        <div class="brow"><button class="btn" id="projNew" type="button">Sačuvaj kao novu verziju</button><i data-info="projNew"></i></div>
+        <div class="brow"><button class="btn" id="projOpen" type="button">Otvori projekat</button><i data-info="projOpen"></i></div>
+        <div class="brow"><button class="btn" id="projCmp" type="button">Uporedi sa drugom verzijom</button><i data-info="projCmp"></i></div>
+        <div class="brow"><button class="btn" id="projApprove" type="button">Odobri ovu verziju za kupce</button><i data-info="projApprove"></i></div>
+      </div>
+      <input type="file" id="projFile" accept=".talas,.zip" hidden><input type="file" id="cmpFile" accept=".talas,.zip" hidden>
+      <div class="hrow" style="margin-top:14px"><h2>Zapisnik štampe</h2><i data-info="plog"></i></div>
+      <div class="logform">
+        <div class="row2"><label>Stvarno vreme <input type="text" id="logTime" placeholder="2:25" inputmode="numeric" autocomplete="off"></label><label class="chk"><input type="checkbox" id="logOk" checked> Uspelo</label></div>
+        <input type="text" id="logNote" maxlength="200" placeholder="napomena, npr. zazor odgovara bakarnom postolju" aria-label="Napomena o štampi" autocomplete="off">
+        <div class="row2"><button class="btn" id="logPhotoBtn" type="button">Fotografija</button><span class="mini" id="logPhotoName"></span></div>
+        <input type="file" id="logPhoto" accept="image/*" capture="environment" hidden>
+        <button class="btn" id="logAdd" type="button">Dodaj u zapisnik</button>
+      </div>
+      <ul class="plog" id="plog"></ul>
+    </details>
+    <details open id="presetSec"><summary>Preseti</summary>
+      <p class="help">Ugrađeni i tvoji preseti su u meniju „Preseti" gore. Preset menja oblik i šaru; štampač, hlađenje, rolna i zaključan spoj ostaju.</p>
+      <div class="lh"><span class="lab">Sačuvaj trenutni oblik i šaru</span><i data-info="presets"></i></div>
       <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
       <div class="stack"><div class="brow"><button class="btn" id="pexp">Izvezi preset (.json)</button><i data-info="pexp"></i></div><div class="brow"><button class="btn" id="pimp">Uvezi preset</button><i data-info="pimp"></i></div></div>
       <input type="file" id="presetFile" accept=".json" hidden>
@@ -351,8 +460,15 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <div class="stack"><div class="brow"><button class="btn" id="costWalls" type="button">Uporedi jedan i dva zida u dinarima</button><i data-info="costWalls"></i></div></div>
       <table class="calt" id="costWT" hidden></table>
     </details>
+      </div>
+    </div>
   </aside>
 </main>
+<div class="palette" id="palette" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="Pretraga podešavanja i radnji">
+  <div class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M20 20l-4.5-4.5"/></svg><input id="palQ" type="search" placeholder="Traži podešavanje ili radnju, npr. amplituda, bajonet, rolna…" aria-label="Pretraga" autocomplete="off" aria-controls="palList"></div>
+  <ul id="palList" role="listbox"></ul>
+  <p class="mini pfoot">↑ ↓ biraš · Enter otvara · Esc zatvara</p>
+</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="modal" id="decide" hidden><div role="dialog" aria-modal="true" aria-labelledby="dvTitle" class="wide">
   <div class="cardhead"><h2 id="dvTitle">Pregled za odluku</h2><button class="btn quiet" id="dvClose" type="button">Zatvori</button></div>

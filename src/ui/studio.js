@@ -63,7 +63,7 @@ function renderBaseInfo() {
   $('#baseClear').hidden = !BASE;
 }
 async function loadBaseFile(f) {
-  try { toast('Učitavam postolje…'); await setBase(f.name, new Uint8Array(await f.arrayBuffer())); toast('Postolje učitano. Presek je ispod 3D pregleda.'); $('#asm').scrollIntoView({ behavior: smoothScroll(), block: 'start' }); }
+  try { toast('Učitavam postolje…'); await setBase(f.name, new Uint8Array(await f.arrayBuffer())); toast('Postolje učitano. Presek je u kartici „Presek sklopa".'); showDock('asm', !mobile()); }
   catch (err) { toast('Postolje nije učitano: ' + (err.message || err)); }
 }
 $('#baseDrop').addEventListener('click', () => $('#baseFile').click());
@@ -250,13 +250,12 @@ $('#checks').addEventListener('click', (e) => {
 const TPARTS = [['bottomExt', 'dno', '--path0'], ['bottomTravel', 'prazni hodovi dna', '--tplc'], ['wallNominal', 'zid punom brzinom', '--path1'], ['cooling', 'usporavanje zbog hlađenja', '--slate'],
   ['zCap', 'ograničenje brzine po Z', '--warn'], ['flowCap', 'ograničenje protoka', '--red'], ['accel', 'ubrzanja i usporenja', '--mut']];
 function renderTime() {
-  if ($('#timeCard').hidden || !A) return;
+  if (!A || (!UI.all && UI.dock !== 'time')) return;
   const b = A.breakdown, tot = Math.max(1, A.time);
   $('#tBar').innerHTML = TPARTS.filter(([k]) => b[k] > 0.5).map(([k, l, c]) => `<i style="width:${((100 * b[k]) / tot).toFixed(2)}%;background:var(${c})" title="${esc(l)}"></i>`).join('');
   $('#tLeg').innerHTML = TPARTS.filter(([k]) => b[k] > 0.5).map(([k, l, c]) => `<li><i style="background:var(${c})"></i>${esc(l)}: ${hm(b[k])} (${fmt((100 * b[k]) / tot, 0)} %)</li>`).join('');
 }
-$('#kpis').addEventListener('click', (e) => { if (e.target.id === 'timeBtn') { $('#timeCard').hidden = false; $('#whatIfT').hidden = true; $('#whatIfNote').textContent = ''; renderTime(); } });
-$('#timeClose').addEventListener('click', () => { $('#timeCard').hidden = true; });
+$('#kpis').addEventListener('click', (e) => { if (e.target.id === 'timeBtn') { $('#whatIfT').hidden = true; $('#whatIfNote').textContent = ''; showDock('time', true); } });
 $('#whatIfRun').addEventListener('click', async () => {
   const p = plain(), variants = NP.whatIfVariants(p), tb = $('#whatIfT');
   tb.hidden = false; tb.innerHTML = '<tr><td>Računam…</td></tr>';
@@ -440,11 +439,12 @@ function compareWith(file) {
     if (view && G) { view.colors(); view.reset(); }
     setMode('design');
     renderDiff(); drawAsm();
-    $('#diffCard').scrollIntoView({ behavior: smoothScroll(), block: 'nearest' });
+    showDock('diff', true);
   });
 }
 function renderDiff() {
-  if (!DIFF) { $('#diffCard').hidden = true; return; }
+  $('#dtDiff').hidden = !DIFF;
+  if (!DIFF) { $('#diffCard').hidden = true; if (UI.dock === 'diff') showDock('checks'); return; }
   $('#diffCard').hidden = false;
   $('#diffTitle').textContent = `Trenutni dizajn prema ${DIFF.nameB}`;
   $('#diffT').innerHTML = `<tr><th>Šta</th><th>${esc(DIFF.nameB)}</th><th>Sada</th><th>Promena</th></tr>` +

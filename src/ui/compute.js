@@ -225,6 +225,7 @@ function renderChecks() {
     const fx = FIXES[k].map((f, j) => `<button class="btn sm" type="button" data-fix="${k}:${j}">Probaj: ${esc(f.label)}</button>`).join('');
     return `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${where || fx ? `<div class="fixes">${where}${fx}</div>` : ''}</div></li>`;
   }).join('');
+  renderStatus();
 }
 
 const unrollSvg = $('#unrollSvg');

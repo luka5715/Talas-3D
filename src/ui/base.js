@@ -64,7 +64,7 @@ const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
 const own = (p) => p.base === 'own';
 const fanA = (p) => p.fanAuto, slowA = (p) => p.slowOn;
 const SCHEMA = [
-  { sec: 'Oblik', open: true, items: [
+  { sec: 'Oblik', ws: 'oblik', open: true, items: [
     { k: 'profileMode', l: 'Profil', type: 'seg', opts: [['simple', 'Jednostavan'], ['curve', 'Kriva']], show: (p) => p.section !== 'stl' },
     { k: 'H', l: 'Visina', min: 10, max: 250, step: 1, u: 'mm' },
     { k: 'dBot', l: 'Prečnik dole', min: 20, max: 246, step: 0.5, u: 'mm', show: simpleShape },
@@ -81,7 +81,7 @@ const SCHEMA = [
     { k: 'lobeDepth', l: 'Dubina latica', min: 0, max: 0.25, step: 0.005, u: '', show: (p) => p.section === 'flower' },
     { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => ['polygon', 'flower', 'blend'].includes(p.section) },
   ] },
-  { sec: 'Rebra i dubina po visini', help: 'Rebra su radijalni reljef: menjaju sam oblik zida (presek, dno i 3MF). Talas po Z je odvojen: pomera putanju gore-dole, a oblik ostaje isti.', items: [
+  { sec: 'Rebra i dubina po visini', ws: 'oblik', help: 'Rebra su radijalni reljef: menjaju sam oblik zida (presek, dno i 3MF). Talas po Z je odvojen: pomera putanju gore-dole, a oblik ostaje isti.', items: [
     { k: 'ribDepth', l: 'Velika rebra, dubina (− nabor)', min: -12, max: 12, step: 0.1, u: 'mm' },
     { k: 'ribN', l: 'Broj velikih rebara', min: 1, max: 36, step: 1, u: '', show: (p) => p.ribDepth !== 0 },
     { k: 'ribShape', l: 'Oblik velikih', type: 'seg', opts: [['soft', 'Meko'], ['sharp', 'Oštar žleb'], ['tri', 'Trougao']], show: (p) => p.ribDepth !== 0 },
@@ -91,7 +91,7 @@ const SCHEMA = [
     { k: 'ribTwist', l: 'Uvrtanje rebara', min: -3, max: 3, step: 0.05, u: '°/mm', show: (p) => p.ribDepth !== 0 || p.fineDepth !== 0 },
     { type: 'custom', id: 'depthCurves' },
   ] },
-  { sec: 'Šara', open: true, items: [
+  { sec: 'Šara', ws: 'sara', open: true, items: [
     { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
       ['noise', 'Organski šum'], ['bands', 'Trake'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
     { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
@@ -108,14 +108,14 @@ const SCHEMA = [
     { type: 'custom', id: 'calibTable', show: (p) => p.pattern === 'calib' },
     { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
   ] },
-  { sec: 'Gornji rub', help: 'Pogled odozgo na vrh abažura i stvarna mera otvora: najveći krug na osi koji prolazi kroz otvor (npr. sijalica pri zameni).', items: [
+  { sec: 'Gornji rub', ws: 'oblik', help: 'Pogled odozgo na vrh abažura i stvarna mera otvora: najveći krug na osi koji prolazi kroz otvor (npr. sijalica pri zameni).', items: [
     { k: 'rim', l: 'Rub', type: 'seg', opts: [['wave', 'Prati talas'], ['flat', 'Ravan'], ['inset', 'Blago uvučen']] },
     { k: 'rampOut', l: 'Smirivanje talasa pri vrhu (0 = rub prati talas)', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim === 'wave' && p.pattern !== 'none' },
     { k: 'rimH', l: 'Visina ruba', min: 2, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim !== 'wave' },
     { k: 'rimIn', l: 'Uvučeno za', min: 0.5, max: 15, step: 0.25, u: 'mm', show: (p) => p.rim === 'inset' },
     { type: 'custom', id: 'rimView' },
   ] },
-  { sec: 'Tekst i tekstura', items: [
+  { sec: 'Tekst i tekstura', ws: 'sara', items: [
     { k: 'text', l: 'Tekst na zidu', type: 'text', ph: 'npr. ime za porudžbinu' },
     { k: 'textFont', l: 'Slova', type: 'seg', opts: [['sans', 'Bez serifa'], ['serif', 'Sa serifima']], show: (p) => !!p.text },
     { k: 'textSize', l: 'Visina slova', min: 6, max: 60, step: 0.5, u: 'mm', show: (p) => !!p.text },
@@ -128,9 +128,9 @@ const SCHEMA = [
     { k: 'texRepU', l: 'Ponavljanje oko', min: 1, max: 24, step: 1, u: '×', show: (p) => p.tex === 'image' },
     { k: 'texRepV', l: 'Ponavljanje uvis', min: 1, max: 16, step: 1, u: '×', show: (p) => p.tex === 'image' },
   ] },
-  { sec: 'Zid i dno', items: [
+  { sec: 'Zid i dno', ws: 'lampa', open: true, items: [
     { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['own', 'Sopstveno'], ['ring', 'Bez dna']] },
-    { k: 'z0', l: 'Vrh dna iz šablona', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
+    { k: 'z0', adv: 1, l: 'Vrh dna iz šablona', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
     { k: 'bottomH', l: 'Debljina dna', min: 0.4, max: 6, step: 0.04, u: 'mm', show: own },
     { k: 'hole', l: 'Otvor u dnu', type: 'seg', opts: [['none', 'Puno'], ['plain', 'Rupa'], ['bayonet', 'Bajonet E27']], show: own },
     { k: 'holeD', l: 'Prečnik rupe', min: 10, max: 200, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
@@ -143,14 +143,14 @@ const SCHEMA = [
     { k: 'dwZone', l: 'Dupli zid do visine', min: 0, max: 120, step: 1, u: 'mm', show: (p) => p.doubleWall },
     { type: 'custom', id: 'wallCmp' },
   ] },
-  { sec: 'Spoj i sklop', help: 'Abažur, postolje, grlo i sijalica u preseku ispod 3D pregleda. Zaključan spoj zadržava mere rupe i dna dok menjaš oblik.', items: [
+  { sec: 'Spoj i sklop', ws: 'lampa', open: true, help: 'Abažur, postolje, grlo i sijalica su u kartici „Presek sklopa" ispod 3D pregleda. Zaključan spoj zadržava mere rupe i dna dok menjaš oblik.', items: [
     { type: 'custom', id: 'jointLib' },
     { type: 'custom', id: 'baseLoad' },
     { k: 'joinStyle', l: 'Prelaz abažur – postolje', type: 'seg', opts: [['flush', 'U istoj liniji'], ['over', 'Abažur preko'], ['reveal', 'Vidi se obod']] },
     { k: 'joinGap', l: 'Koliko preko ili koliko se vidi', min: 0.3, max: 6, step: 0.1, u: 'mm', show: (p) => p.joinStyle !== 'flush' },
     { type: 'custom', id: 'joinFit' },
-    { k: 'seatAuto', l: 'Naleganje na postolje nađi sam', type: 'check' },
-    { k: 'seatZ', l: 'Abažur naleže na visini postolja', min: 0, max: 400, step: 0.05, u: 'mm', show: (p) => !p.seatAuto },
+    { k: 'seatAuto', adv: 1, l: 'Naleganje na postolje nađi sam', type: 'check' },
+    { k: 'seatZ', adv: 1, l: 'Abažur naleže na visini postolja', min: 0, max: 400, step: 0.05, u: 'mm', show: (p) => !p.seatAuto },
     { k: 'holder', l: 'Grlo', type: 'select', opts: Object.entries(NP.HOLDERS).map(([k, h]) => [k, h.name]) },
     { k: 'holderTop', l: 'Vrh grla iznad dna abažura', min: 0, max: 150, step: 0.5, u: 'mm' },
     { k: 'bulb', l: 'Sijalica', type: 'select', opts: Object.entries(NP.BULBS).map(([k, b]) => [k, `${b.name}, Ø${b.D} × ${b.L} mm`]).concat([['custom', 'Moja sijalica']]) },
@@ -158,56 +158,56 @@ const SCHEMA = [
     { k: 'bulbL', l: 'Dužina sijalice', min: 40, max: 300, step: 1, u: 'mm', show: (p) => p.bulb === 'custom' },
     { k: 'bulbMargin', l: 'Rezerva za prste', min: 0, max: 25, step: 0.5, u: 'mm' },
   ] },
-  { sec: 'Uzorak', help: 'Isečak pravog abažura, iste krivine, dubine talasa i broja zidova. Za probu boje, svetla i debljine pre štampe od više sati.', items: [
+  { sec: 'Hlađenje', ws: 'filament', open: true, help: 'Uzima se iz izabrane rolne ili iz aktivnog filamenta u šablonu, kao u Bambu Studiju. Kratki slojevi se usporavaju da bi se ohladili. Pojedinačne vrednosti su među naprednim podešavanjima.', items: [
+    { type: 'custom', id: 'coolPlan' },
+    { k: 'fanOff', adv: 1, l: 'Ventilator ugašen prvih', min: 0, max: 10, step: 1, u: 'sl.' },
+    { k: 'fanAuto', adv: 1, l: 'Ventilator prema vremenu sloja', type: 'check' },
+    { k: 'fanMin', adv: 1, l: 'Ventilator, najmanje', min: 0, max: 100, step: 1, u: '%', show: fanA },
+    { k: 'fanMax', adv: 1, l: 'Ventilator, najviše', min: 0, max: 100, step: 1, u: '%', show: fanA },
+    { k: 'fanCoolTime', adv: 1, l: 'Najmanji ventilator iznad', min: 1, max: 200, step: 1, u: 's', show: fanA },
+    { k: 'fanWall', adv: 1, l: 'Ventilator za zid', min: 0, max: 100, step: 1, u: '%', show: (p) => !p.fanAuto },
+    { k: 'ovhOn', adv: 1, l: 'Jači ventilator na prepustu', type: 'check', show: fanA },
+    { k: 'ovhThr', adv: 1, l: 'Prepust od', min: 1, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
+    { k: 'ovhFan', adv: 1, l: 'Ventilator na prepustu', min: 0, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
+    { k: 'slowOn', adv: 1, l: 'Uspori kratke slojeve', type: 'check' },
+    { k: 'minLayerTime', adv: 1, l: 'Sloj traje bar', min: 1, max: 60, step: 0.5, u: 's', show: slowA },
+    { k: 'minSpeed', adv: 1, l: 'Ne sporije od', min: 5, max: 100, step: 1, u: 'mm/s', show: slowA },
+    { k: 'temp2', adv: 1, l: 'Dizna od 2. sloja (0 = bez promene)', min: 0, max: 320, step: 1, u: '°C' },
+    { k: 'bed2', adv: 1, l: 'Ploča od 2. sloja (0 = bez promene)', min: 0, max: 120, step: 1, u: '°C' },
+  ] },
+  { sec: 'Štampa', ws: 'stampa', open: true, items: [
+    { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
+    { k: 'lineW', l: 'Širina linije', min: 0.3, max: 0.9, step: 0.01, u: 'mm' },
+    { k: 'vxy', l: 'Brzina', min: 10, max: 300, step: 5, u: 'mm/s' },
+    { k: 'firstV', adv: 1, l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base !== 'bottom' },
+    { k: 'cx', adv: 1, l: 'Centar X', min: 0, max: 256, step: 0.5, u: 'mm' },
+    { k: 'cy', adv: 1, l: 'Centar Y', min: 0, max: 256, step: 0.5, u: 'mm' },
+  ] },
+  { sec: 'Uzorak', ws: 'stampa', help: 'Isečak pravog abažura, iste krivine, dubine talasa i broja zidova. Za probu boje, svetla i debljine pre štampe od više sati.', items: [
     { k: 'sample', l: 'Štampaj samo uzorak', type: 'check' },
     { k: 'sampleZ', l: 'Od visine', min: 0, max: 250, step: 0.5, u: 'mm', show: (p) => p.sample },
     { k: 'sampleH', l: 'Visina uzorka', min: 10, max: 40, step: 1, u: 'mm', show: (p) => p.sample },
     { type: 'custom', id: 'sampleBest', show: (p) => p.sample },
   ] },
-  { sec: 'Hlađenje', help: 'Uzima se iz aktivnog filamenta u šablonu, kao u Bambu Studiju. Kratki slojevi se usporavaju da bi se ohladili.', items: [
-    { type: 'custom', id: 'coolPlan' },
-    { k: 'fanOff', l: 'Ventilator ugašen prvih', min: 0, max: 10, step: 1, u: 'sl.' },
-    { k: 'fanAuto', l: 'Ventilator prema vremenu sloja', type: 'check' },
-    { k: 'fanMin', l: 'Ventilator, najmanje', min: 0, max: 100, step: 1, u: '%', show: fanA },
-    { k: 'fanMax', l: 'Ventilator, najviše', min: 0, max: 100, step: 1, u: '%', show: fanA },
-    { k: 'fanCoolTime', l: 'Najmanji ventilator iznad', min: 1, max: 200, step: 1, u: 's', show: fanA },
-    { k: 'fanWall', l: 'Ventilator za zid', min: 0, max: 100, step: 1, u: '%', show: (p) => !p.fanAuto },
-    { k: 'ovhOn', l: 'Jači ventilator na prepustu', type: 'check', show: fanA },
-    { k: 'ovhThr', l: 'Prepust od', min: 1, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
-    { k: 'ovhFan', l: 'Ventilator na prepustu', min: 0, max: 100, step: 1, u: '%', show: (p) => p.fanAuto && p.ovhOn },
-    { k: 'slowOn', l: 'Uspori kratke slojeve', type: 'check' },
-    { k: 'minLayerTime', l: 'Sloj traje bar', min: 1, max: 60, step: 0.5, u: 's', show: slowA },
-    { k: 'minSpeed', l: 'Ne sporije od', min: 5, max: 100, step: 1, u: 'mm/s', show: slowA },
-    { k: 'temp2', l: 'Dizna od 2. sloja (0 = bez promene)', min: 0, max: 320, step: 1, u: '°C' },
-    { k: 'bed2', l: 'Ploča od 2. sloja (0 = bez promene)', min: 0, max: 120, step: 1, u: '°C' },
-  ] },
-  { sec: 'Štampa', items: [
-    { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
-    { k: 'lineW', l: 'Širina linije', min: 0.3, max: 0.9, step: 0.01, u: 'mm' },
-    { k: 'vxy', l: 'Brzina', min: 10, max: 300, step: 5, u: 'mm/s' },
-    { k: 'firstV', l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base !== 'bottom' },
-    { k: 'cx', l: 'Centar X', min: 0, max: 256, step: 0.5, u: 'mm' },
-    { k: 'cy', l: 'Centar Y', min: 0, max: 256, step: 0.5, u: 'mm' },
-  ] },
-  { sec: 'Štampač i glava', help: 'Mere glave uzmi šublerom na hladnoj glavi, ili iz kalibracione štampe. Dok ih ne potvrdiš, provera sudara je samo okvirna.', items: [
+  { sec: 'Štampač i glava', ws: 'stampa', help: 'Mere glave uzmi šublerom na hladnoj glavi, ili iz kalibracione štampe. Dok ih ne potvrdiš, provera sudara je samo okvirna.', items: [
     { k: 'clearance', l: 'Dizna viri ispod bloka', min: 0.5, max: 8, step: 0.1, u: 'mm' },
-    { k: 'ductH', l: 'Ventilator iznad vrha dizne', min: 0.5, max: 15, step: 0.1, u: 'mm' },
+    { k: 'ductH', adv: 1, l: 'Ventilator iznad vrha dizne', min: 0.5, max: 15, step: 0.1, u: 'mm' },
     { k: 'clearMeasured', l: 'Izmereno na mom štampaču', type: 'check' },
     { type: 'custom', id: 'calibResult' },
-    { k: 'margin', l: 'Rezerva', min: 0, max: 2, step: 0.1, u: 'mm' },
-    { k: 'noseR', l: 'Poluprečnik dizne', min: 1, max: 6, step: 0.1, u: 'mm' },
-    { k: 'coneAngle', l: 'Nagib konusa dizne', min: 10, max: 80, step: 1, u: '°' },
-    { k: 'blockR', l: 'Poluprečnik bloka', min: 3, max: 25, step: 0.5, u: 'mm' },
-    { k: 'headR', l: 'Poluprečnik glave', min: 8, max: 45, step: 1, u: 'mm' },
-    { k: 'slopeMax', l: 'Najveći nagib', min: 5, max: 45, step: 1, u: '°' },
-    { k: 'vzMax', l: 'Z brzina, najviše', min: 2, max: 60, step: 0.5, u: 'mm/s' },
-    { k: 'flowMax', l: 'Protok, najviše', min: 3, max: 40, step: 0.5, u: 'mm³/s' },
-    { k: 'accel', l: 'Ubrzanje', min: 500, max: 20000, step: 100, u: 'mm/s²' },
-    { k: 'accelZ', l: 'Ubrzanje Z', min: 100, max: 5000, step: 50, u: 'mm/s²' },
-    { k: 'jerkXY', l: 'Jerk XY', min: 1, max: 30, step: 0.5, u: 'mm/s' },
-    { k: 'jerkZ', l: 'Jerk Z', min: 0.2, max: 10, step: 0.1, u: 'mm/s' },
-    { k: 'maxH', l: 'Najveća visina', min: 50, max: 320, step: 1, u: 'mm' },
-    { k: 'density', l: 'Gustina filamenta', min: 0.9, max: 1.6, step: 0.01, u: 'g/cm³' },
+    { k: 'margin', adv: 1, l: 'Rezerva', min: 0, max: 2, step: 0.1, u: 'mm' },
+    { k: 'noseR', adv: 1, l: 'Poluprečnik dizne', min: 1, max: 6, step: 0.1, u: 'mm' },
+    { k: 'coneAngle', adv: 1, l: 'Nagib konusa dizne', min: 10, max: 80, step: 1, u: '°' },
+    { k: 'blockR', adv: 1, l: 'Poluprečnik bloka', min: 3, max: 25, step: 0.5, u: 'mm' },
+    { k: 'headR', adv: 1, l: 'Poluprečnik glave', min: 8, max: 45, step: 1, u: 'mm' },
+    { k: 'slopeMax', adv: 1, l: 'Najveći nagib', min: 5, max: 45, step: 1, u: '°' },
+    { k: 'vzMax', adv: 1, l: 'Z brzina, najviše', min: 2, max: 60, step: 0.5, u: 'mm/s' },
+    { k: 'flowMax', adv: 1, l: 'Protok, najviše', min: 3, max: 40, step: 0.5, u: 'mm³/s' },
+    { k: 'accel', adv: 1, l: 'Ubrzanje', min: 500, max: 20000, step: 100, u: 'mm/s²' },
+    { k: 'accelZ', adv: 1, l: 'Ubrzanje Z', min: 100, max: 5000, step: 50, u: 'mm/s²' },
+    { k: 'jerkXY', adv: 1, l: 'Jerk XY', min: 1, max: 30, step: 0.5, u: 'mm/s' },
+    { k: 'jerkZ', adv: 1, l: 'Jerk Z', min: 0.2, max: 10, step: 0.1, u: 'mm/s' },
+    { k: 'maxH', adv: 1, l: 'Najveća visina', min: 50, max: 320, step: 1, u: 'mm' },
+    { k: 'density', adv: 1, l: 'Gustina filamenta', min: 0.9, max: 1.6, step: 0.01, u: 'g/cm³' },
   ] },
 ];
 const ITEMS = SCHEMA.flatMap((s) => s.items);
@@ -232,6 +232,9 @@ function customHTML(id) {
 }
 function ctlHTML(it) {
   if (it.type === 'custom') return customHTML(it.id);
+  return ctlHTML0(it).replace('<div class="ctl" data-k=', it.adv ? '<div class="ctl" data-adv="1" data-k=' : '<div class="ctl" data-k=');
+}
+function ctlHTML0(it) {
   const id = 'c-' + it.k, tag = `<span class="tag" data-tag="${it.k}" hidden>iz šablona</span>`, ib = infoBtn(it.k, it.l);
   if (it.type === 'seg') return `<div class="ctl" data-k="${it.k}"><div class="lh"><span class="lab">${esc(it.l)}</span>${ib}${tag}</div><div class="seg" role="group" aria-label="${esc(it.l)}">` +
     it.opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="false">${esc(l)}</button>`).join('') + '</div></div>';
@@ -243,14 +246,24 @@ function ctlHTML(it) {
     `<input type="range" id="r-${it.k}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${esc(it.l)}">` +
     `<input type="number" id="${id}" min="${it.min}" max="${it.max}" step="${it.step}" inputmode="decimal"><span class="u">${esc(it.u || '')}</span></div></div>`;
 }
-$('#ctls').innerHTML = SCHEMA.map((s) => `<details${s.open ? ' open' : ''}><summary>${esc(s.sec)}</summary>` +
-  (s.help ? `<p class="help">${esc(s.help)}</p>` : '') + s.items.map(ctlHTML).join('') + '</details>').join('');
+for (const s of SCHEMA) {
+  for (const it of s.items) it.sec = s.sec;
+  $('#ws-' + s.ws).insertAdjacentHTML('beforeend', `<details${s.open ? ' open' : ''} data-sec="${esc(s.sec)}"><summary>${esc(s.sec)}</summary>` +
+    (s.help ? `<p class="help">${esc(s.help)}</p>` : '') + s.items.map(ctlHTML).join('') + `<button class="advmore" type="button" data-advsec="${esc(s.sec)}" hidden></button></details>`);
+}
 
+// stanje izgleda: radni prostor, osnovno ili sva podešavanja, kartica ispod pregleda (?ws=all prikazuje sve odjednom, za testove)
+const UI = Object.assign({ ws: 'oblik', adv: false, dock: 'checks' }, store.get('talas.ui.v1') || {});
+UI.all = /[?&]ws=all\b/.test(location.search);
+const advOn = () => UI.adv || UI.all;
 function syncControls() {
+  const advHidden = {};
   for (const it of ITEMS) {
     const box = it.type === 'custom' ? document.querySelector(`.ctl[data-c="${it.id}"]`) : document.querySelector(`.ctl[data-k="${it.k}"]`);
     if (!box) continue;
-    box.hidden = it.show ? !it.show(P) : false;
+    const avail = it.show ? !!it.show(P) : true;
+    box.hidden = !avail || (!!it.adv && !advOn());
+    if (avail && it.adv && !advOn()) advHidden[it.sec] = (advHidden[it.sec] || 0) + 1;
     if (it.type === 'custom') continue;
     const v = P[it.k];
     if (it.type === 'seg') box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
@@ -266,6 +279,7 @@ function syncControls() {
     if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k), rl = fromRoll.has(it.k); tag.hidden = !fromTpl.has(it.k) && !lk && !rl; tag.textContent = lk ? 'zaključano' : rl ? 'iz rolne' : 'iz šablona'; }
     box.classList.toggle('locked', !!(P.jointLock && NP.JOINT_KEYS.includes(it.k)));
   }
+  document.querySelectorAll('.advmore').forEach((b) => { const n = advHidden[b.dataset.advsec] || 0; b.hidden = !n; b.textContent = n ? `Još ${n} ${n === 1 ? 'napredno podešavanje' : n < 5 ? 'napredna podešavanja' : 'naprednih podešavanja'} · prikaži sve` : ''; });
   $('#undo').disabled = !hist.length;
   $('#redo').disabled = !fut.length;
   syncCustom();

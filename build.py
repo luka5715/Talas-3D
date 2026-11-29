@@ -7,7 +7,7 @@ src = root / "src"
 page = (src / "index.src.html").read_text(encoding="utf-8")
 core = (src / "core.js").read_text(encoding="utf-8")
 catalog = (src / "catalog.json").read_text(encoding="utf-8")
-ui = "const CATALOG = " + catalog + ";\n" + "\n".join((src / "ui" / f).read_text(encoding="utf-8") for f in ("help.js", "base.js", "compute.js", "view.js", "tplw.js", "tools.js", "filament.js", "shape.js", "review.js", "studio.js"))
+ui = "const CATALOG = " + catalog + ";\n" + "\n".join((src / "ui" / f).read_text(encoding="utf-8") for f in ("help.js", "base.js", "compute.js", "view.js", "tplw.js", "tools.js", "filament.js", "shape.js", "review.js", "layout.js", "studio.js"))
 for name, code in (("core.js", core), ("ui", ui)):
     assert "</script" not in code.lower(), f"{name} sadrži </script"
 assert '<script id="core">/*CORE*/</script>' in page and "<script>/*UI*/</script>" in page

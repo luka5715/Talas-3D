@@ -8,6 +8,15 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 
 ## Šta ume
 
+**Raspored**
+- Levo **radni prostori**: Oblik, Šara, Lampa, Filament, Štampa, Projekat. Desno su samo podešavanja izabranog, umesto jedne duge kolone.
+- **Pretraga podešavanja i radnji** (Ctrl+K ili /): npr. „ubrzanje", „bajonet" ili „sačuvaj projekat", i bez kvačica. Otvori pravi radni prostor i sekciju, istakne polje i stavi kursor u njega.
+- **Osnovno / Sve**: napredna podešavanja (glava, ubrzanja, jerk, pojedinačne vrednosti hlađenja, ručno naleganje) su sklonjena dok ih ne zatražiš; na dnu sekcije piše koliko ih ima
+- **Gornja traka**: stanje provera (klik vodi na listu), preseti, undo/redo i **Pregledaj i preuzmi**
+- Ispod 3D pregleda **kartice**: Provere, Zid izbliza, Presek sklopa, Vreme (i Poređenje kad ga uključiš)
+- **Telefon i tablet**: radni prostori su dole, podešavanja se izvlače kao list, a 3D se smanji iznad lista da se promena vidi odmah. Položeno, list je sa desne strane.
+- Pamti poslednji radni prostor, karticu i režim
+
 **Oblik**
 - Jednostavan profil (prečnik dole i gore, ispupčenje) ili **kriva** sa tačkama koje povlačiš mišem ili prstom
 - Presek: krug, poligon, cvet (sa uvrtanjem) ili **STL**: učitaš postojeći model, alat izvuče spoljnu površinu oko vertikalne ose
@@ -88,8 +97,8 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 
 1. U Bambu Studiju iseci model sa filamentom koji ćeš stvarno koristiti, pa **File → Export → Export plate sliced file**. Za sopstveno dno ili bez dna dovoljan je bilo koji predmet, jer se iz njega uzimaju samo start i kraj; za dno iz šablona uključi **Spiral vase** ili posle učitavanja izaberi do kog sloja ga zadržavaš.
 2. Otvori alat, izaberi preset ili podesi oblik i šaru.
-3. Prevuci `.gcode.3mf` u panel **Šablon i export**. Alat čita limite štampača, aktivni filament i hlađenje iz fajla.
-4. Odštampaj preset **Kalibracija amplitude** i u panelu **Štampač i glava** izaberi poslednju čistu traku. Može i ručno: izmeri šublerom koliko dizna viri ispod bloka i ventilatora.
+3. U radnom prostoru **Štampa** prevuci `.gcode.3mf` u panel **Šablon i export**. Alat čita limite štampača, aktivni filament i hlađenje iz fajla.
+4. Odštampaj preset **Kalibracija amplitude** i u panelu **Štampač i glava** izaberi poslednju čistu traku (radni prostor Štampa). Može i ručno: izmeri šublerom koliko dizna viri ispod bloka i ventilatora.
 5. **Pregledaj i preuzmi**: proveri crvene pokrete i upozorenja, pa preuzmi `.gcode.3mf`. Otvori ga i u Bambu Studiju pre slanja na štampač.
 
 Šabloni, STL-ovi i slike se obrađuju samo u pregledaču; ništa se ne šalje na server.
@@ -109,6 +118,7 @@ src/ui/tools.js     šablon, editor krive, STL, kalibracija, pregled i export, s
 src/ui/filament.js  filament i rolne: moje rolne, katalog, uvoz Bambu profila, slaganje sa šablonom
 src/ui/shape.js     silueta: presek po visini, krive dubine, gornji rub, prelaz na postolje
 src/ui/review.js    pregled za odluku: četiri ugla, svetlo, silueta, postolje u 3D
+src/ui/layout.js    raspored: radni prostori, kartice ispod pregleda, stanje provera, pretraga (Ctrl+K), osnovno/sve, telefon
 src/ui/studio.js    sklop i spoj, sijalica, projekat i verzije, poređenje, vreme, biblioteka uzoraka, ispravke, trošak
 src/index.src.html  stranica i stilovi
 src/catalog.json    katalog filamenata (pravi ga tools/build_catalog.js)
@@ -139,6 +149,8 @@ node tools/build_catalog.js BambuStudio/resources/profiles/BBL/filament "<commit
 ```
 
 Uzimaju se profili kompatibilni sa „Bambu Lab P2S 0.4 nozzle", sa vrednostima za „Direct Drive Standard" (obična dizna; High Flow varijante imaju veći protok).
+
+`index.html?ws=all` prikazuje sve radne prostore, napredna podešavanja i kartice odjednom, kao jednu dugu stranicu; to koriste automatski UI testovi.
 
 Posle izmene u `src/` pokreni `python3 build.py` i commituj i `index.html`, jer njega servira GitHub Pages. Kad menjaš `index.html`, povećaj i `CACHE` u `sw.js` da bi instalirane kopije preuzele novu verziju.
 
