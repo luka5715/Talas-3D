@@ -192,15 +192,15 @@ let fitted = false;
 const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
 function renderKpis() {
   const slow = A.time0 > 0 ? Math.round((100 * (A.time - A.time0)) / A.time0) : 0;
+  // dok oblikuješ lampu: vreme, masa i mere; podaci o putanji su u kartici Provere
   const k = [
     [hm(A.time), (G.bottom ? 'dno i zid' : 'zid') + (slow > 0 ? `, +${slow}% zbog limita` : '')],
     [`${fmt(A.mass, 0)} g`, `${fmt(A.filLen / 1000, 1)} m filamenta`],
-    [fmt(G.loops, 0), G.dw ? 'slojeva, dupli zid' : 'krugova spirale'],
-    [`${fmt(A.maxSlope, 1)}°`, 'najveći nagib'],
-    [`${fmt(P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp), 2)} mm`, 'vrh–dolina'],
-    [`${fmt(A.zMax, 1)} mm`, 'visina'],
+    [`Ø ${fmt(2 * G.rOut, 0)} × ${fmt(A.zMax, 0)}`, 'mm · najširi deo × visina'],
   ];
   $('#kpis').innerHTML = k.map(([b, s], i) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span>${i === 0 ? '<button class="btn sm quiet" type="button" id="timeBtn">Šta mi troši vreme?</button>' : ''}</div>`).join('');
+  const pp = P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp);
+  $('#pathStats').innerHTML = `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`;
 }
 // raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
 function renderCool() {

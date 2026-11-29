@@ -1,6 +1,6 @@
 /* UI: raspored — radni prostori, kartice ispod pregleda, stanje provera, pretraga podešavanja, osnovno/sve, telefon */
 const WS = [['oblik', 'Oblik', 'Profil, presek po visini, rebra i gornji rub'], ['sara', 'Šara', 'Talas po Z, tekst i tekstura'], ['lampa', 'Lampa', 'Dno, bajonet, postolje, grlo i sijalica'],
-  ['filament', 'Filament', 'Rolne, katalog i hlađenje'], ['stampa', 'Štampa', 'Šablon, export, sloj, brzina, uzorak i glava'], ['projekat', 'Projekat', 'Verzije, preseti, uzorci i trošak']];
+  ['filament', 'Filament', 'Rolne, katalog i hlađenje'], ['stampa', 'Štampa', 'Šablon, export, sloj, brzina, uzorak i glava'], ['projekat', 'Projekat', 'Preseti, verzije, uzorci i trošak']];
 const WSN = Object.fromEntries(WS.map((w) => [w[0], w[1]]));
 const saveUI = () => store.set('talas.ui.v1', { ws: UI.ws, adv: UI.adv, dock: UI.dock });
 const mobile = () => matchMedia('(max-width: 900px)').matches;
@@ -78,7 +78,11 @@ function renderStatus() {
   const err = CH.filter((c) => c.level === 'err').length, warn = CH.filter((c) => c.level === 'warn').length, pill = $('#statusPill');
   const word = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
   pill.className = 'pill ' + (err ? 'err' : warn ? 'warn' : 'ok');
-  $('#statusTxt').textContent = err ? `${err} ${word(err, 'greška', 'greške', 'grešaka')}` + (warn ? ` · ${warn} ${word(warn, 'upozorenje', 'upozorenja', 'upozorenja')}` : '') : warn ? `${warn} ${word(warn, 'upozorenje', 'upozorenja', 'upozorenja')}` : 'Sve provere u redu';
+  const e1 = `${err} ${word(err, 'greška', 'greške', 'grešaka')}`, w1 = `${warn} ${word(warn, 'upozorenje', 'upozorenja', 'upozorenja')}`;
+  const long = err ? e1 + (warn ? ` · ${w1}` : '') : warn ? w1 : 'Sve provere u redu', short = err ? e1 : warn ? w1 : 'U redu';
+  // na telefonu samo najvažnije, da gornja traka ne bude šira od ekrana
+  $('#statusTxt').innerHTML = `<span class="long">${esc(long)}</span><span class="short">${esc(short)}</span>`;
+  pill.title = 'Provere: ' + long;
   const c = $('#dcChecks');
   c.hidden = !(err || warn); c.textContent = err || warn; c.className = 'dcount ' + (err ? 'err' : 'warn');
 }
@@ -102,13 +106,15 @@ function reveal(el) {
   });
 }
 const ACTIONS = [
-  ['Pregledaj i preuzmi .gcode.3mf', 'Radnja', () => $('#exp').click()],
+  ['Pregled štampe: ceo G-code, provera, pa preuzimanje', 'Radnja', () => startReview()],
   ['Učitaj šablon (.gcode.3mf)', 'Radnja · Štampa', () => { showWs('stampa'); $('#tplFile').click(); }],
   ['Sačuvaj projekat (.talas)', 'Radnja · Projekat', () => $('#projSave').click()],
   ['Otvori projekat', 'Radnja · Projekat', () => $('#projOpen').click()],
   ['Za odluku: cela lampa iz četiri ugla', 'Radnja · Pregled', () => $('#decideBtn').click()],
-  ['Render sa svetlom iznutra', 'Prikaz', () => setMode('render')],
-  ['Putanja po visini', 'Prikaz', () => { colorMode = 'height'; setMode('design'); if (view) view.colors(); }],
+  ['Izgled: upaljena lampa', 'Prikaz', () => { $('#rOn').checked = true; setMode('render'); }],
+  ['Izgled: ugašena lampa', 'Prikaz', () => { $('#rOn').checked = false; setMode('render'); }],
+  ['Boje i slika lampe (PNG)', 'Prikaz · Izgled', () => { lookOpen = true; setMode('render'); }],
+  ...[['height', 'po visini'], ['slope', 'nagib'], ['speed', 'brzina'], ['thick', 'debljina sloja']].map(([m, t]) => [`Putanja: ${t}`, 'Prikaz', () => { colorMode = m; if (view && G) view.colors(); setMode('design'); }]),
   ['Provere', 'Kartica ispod pregleda', () => { closeSheet(); showDock('checks', true); }],
   ['Zid izbliza', 'Kartica ispod pregleda', () => { closeSheet(); showDock('wall', true); }],
   ['Presek sklopa: abažur, postolje, grlo, sijalica', 'Kartica ispod pregleda', () => { closeSheet(); showDock('asm', true); }],
@@ -141,6 +147,7 @@ function palIndex() {
     out.push({ title, sub: where(ws, sec), tf: fold(title), of: '', kw: fold([title, sec, WSN[ws], HELP[key].join(' ')].join(' ')), go: () => reveal(target) });
   });
   for (const [title, sub, fn] of ACTIONS) out.push({ title, sub, tf: fold(title), of: '', kw: fold(title + ' ' + sub), go: () => { closePalette(); fn(); } });
+  for (const it of presetItems()) out.push({ title: it.name, sub: it.user ? 'Moj preset' : 'Preset', tf: fold(it.name), of: '', kw: fold(it.name + ' preset ' + (it.user ? 'moj' : '')), go: () => { closePalette(); applyPresetId(it.id); } });
   return out;
 }
 function palSearch(q) {
@@ -190,9 +197,10 @@ $('#palList').addEventListener('click', (e) => { const li = e.target.closest('li
 $('#palette').addEventListener('click', (e) => { if (e.target.id === 'palette') closePalette(); });
 document.addEventListener('keydown', (e) => {
   const typing = e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';
+  if (openDlg()) return;  // otvoren prozor (npr. pregled za odluku): ostatak stranice nije dostupan
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#palette').hidden) openPalette(); else closePalette(); }
   else if (e.key === '/' && !typing && $('#palette').hidden) { e.preventDefault(); openPalette(); }
-  else if (e.key === 'Escape' && document.body.classList.contains('sheet') && $('#palette').hidden && $('#decide').hidden && $('#modal').hidden) closeSheet();
+  else if (e.key === 'Escape' && document.body.classList.contains('sheet') && $('#palette').hidden) closeSheet();
 });
 
 /* ---------- početak ---------- */

@@ -527,9 +527,12 @@ $('#libCmp').addEventListener('click', () => {
   $('#vTitle').textContent = 'Poređenje uzoraka';
   $('#vBody').innerHTML = `<div class="vgrid">${rs.map((r) => `<div><b>${esc(r.filament || '')}</b><p class="mini">${esc(r.meta || '')}${r.note ? ' · ' + esc(r.note) : ''}</p></div>`).join('')}` +
     rs.map((r) => fig(r.off, 'ugašeno')).join('') + rs.map((r) => fig(r.on, 'upaljeno')).join('') + '</div>';
-  $('#viewer').hidden = false;
-  $('#vClose').onclick = () => { $('#viewer').hidden = true; for (const u of urls) URL.revokeObjectURL(u); };
+  const vw = $('#viewer'), done = () => { vw.removeEventListener('close', done); hideDlg(vw); for (const u of urls) URL.revokeObjectURL(u); };
+  vw.addEventListener('close', done);
+  showDlg(vw);
+  $('#vClose').onclick = done;
 });
+$('#viewer').addEventListener('click', (e) => { if (e.target.id === 'viewer') hideDlg($('#viewer')); });
 $('#libExp').addEventListener('click', async () => {
   try {
     const all = await libAll(), files = [], meta = [];
@@ -618,5 +621,6 @@ startWorker();
 twStart();
 renderJoints(); renderBaseInfo(); renderCostInputs(); renderProj(); renderLog(); libRender(); renderFil();
 syncControls();
-setMode('design');
+// početni ekran: lampa kakva će biti (Izgled, sijalica upaljena); tehnički prikaz je na jedan klik (Putanja)
+setMode(view && view.hasSurface ? 'render' : 'design');
 if (P.text) refreshMask(true); else schedule(0);

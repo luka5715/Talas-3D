@@ -6,14 +6,14 @@ const HELP_T = {
   profileEditor: 'Kriva profila', secKeys: 'Presek po visini', stlLoad: 'STL model', depthCurves: 'Dubina po visini', calibTable: 'Kalibracione trake',
   texLoad: 'Slika za teksturu', ringTest: 'Probni prstenovi', wallCmp: 'Jedan ili dva zida', rimView: 'Rub odozgo i slobodan otvor', jointLib: 'Sačuvani spojevi',
   baseLoad: 'STL postolja', joinFit: 'Usklađivanje dna sa postoljem', sampleBest: 'Najizraženiji deo', coolPlan: 'Plan hlađenja', calibResult: 'Rezultat kalibracije',
-  tplDrop: 'Šablon iz Bambu Studija', tplCut: 'Šta zadržavaš iz šablona', align: 'Uskladi sa dnom iz šablona', exp2: 'Pregledaj i preuzmi',
+  tplDrop: 'Šablon iz Bambu Studija', tplCut: 'Šta zadržavaš iz šablona', align: 'Uskladi sa dnom iz šablona', exp2: 'Pregled štampe',
   expWall: 'Samo putanja (.gcode)', expShape: 'Oblik za Bambu Studio (.3mf)', batch: 'Serija porudžbina', batchLoad: 'Učitaj CSV', batchRun: 'Napravi seriju',
   presets: 'Preseti', pexp: 'Izvezi preset', pimp: 'Uvezi preset', projName: 'Naziv projekta', projSave: 'Sačuvaj projekat', projNew: 'Nova verzija',
   projOpen: 'Otvori projekat', projCmp: 'Uporedi sa drugom verzijom', projApprove: 'Odobri verziju za kupce', plog: 'Zapisnik štampe',
   libPhotos: 'Fotografije uzorka', libData: 'Podaci o uzorku', libAdd: 'Sačuvaj uzorak', libCmp: 'Uporedi dva uzorka', libExp: 'Izvezi biblioteku', libImp: 'Uvezi biblioteku',
   'cost-filKg': 'Filament abažura', 'cost-waste': 'Otpad i čišćenje', 'cost-baseG': 'Masa postolja', 'cost-baseH': 'Štampa postolja', 'cost-baseKg': 'Filament postolja',
   'cost-printerHour': 'Struja i habanje', 'cost-assemblyMin': 'Sklapanje', 'cost-hourRate': 'Moj rad', 'cost-batch': 'Serija', 'cost-part': 'Delovi', costWalls: 'Jedan ili dva zida u dinarima',
-  cmode: 'Prikaz u 3D', ghost: 'Glava', stlOv: 'Original (STL)', decideBtn: 'Za odluku', resetView: 'Pogled', prog: 'Do visine',
+  vmode: 'Prikaz', lightSeg: 'Sijalica', cmode: 'Boje putanje', ghost: 'Glava', stlOv: 'Original (STL)', decideBtn: 'Za odluku', resetView: 'Pogled', prog: 'Do visine',
   rBase: 'Boja filamenta', rGlow: 'Boja svetla', rOn: 'Sijalica upaljena', rStand: 'Postolje u renderu', rStandCol: 'Boja postolja', rSave: 'Sačuvaj sliku',
   asmAng: 'Ugao preseka', asmSnap: 'Kroz zarez ili između zareza', asmZoom: 'Uvećaj spoj', asmJoin: 'Uvećaj prelaz',
   filNow: 'Filament za ovaj model', filFromTpl: 'Sačuvaj filament iz .gcode.3mf', filMine: 'Moje rolne', filCat: 'Katalog proizvođača', filFilters: 'Filteri',
@@ -160,13 +160,13 @@ const HELP = {
   tplDrop: ['Isečen fajl iz Bambu Studija. Iz njega Talas uzima start i kraj G-koda, limite štampača, aktivni filament i hlađenje, a dno samo ako tako izabereš.', 'U Bambu Studiju: Slice, pa File → Export → Export plate sliced file. Prevuci fajl ovde ili klikni.'],
   tplCut: ['Koji deo šablona ostaje u gotovom fajlu: samo start i kraj (Talas pravi dno ili bez dna), dno do izabranog sloja, ili ceo predmet sa non-planar zidom na vrhu.', 'Za LAMBA abažur: „Samo start i kraj · Talas pravi dno". Dno iz šablona biraj samo kad ti treba baš to dno.'],
   align: ['Podesi centar i prečnik dna tako da zid tačno sedne na dno iz šablona.', 'Vidi se kad je izabrano dno iz šablona; klikni ga posle svake promene prečnika dna.'],
-  exp2: ['Sklopi ceo G-code (šablon i zid), simulira svaki pokret sa celom glavom i tek onda nudi .gcode.3mf.', 'Pregledaj crvene pokrete i upozorenja, pa fajl otvori i u Bambu Studiju pre slanja na štampač.'],
+  exp2: ['Sklopi ceo G-code (šablon i zid) i simulira svaki pokret sa celom glavom. Tek kad je pregled spreman pojavljuje se „Preuzmi .gcode.3mf", i u pregledu i u gornjoj traci.', 'Pregledaj crvene pokrete i upozorenja, pa fajl otvori i u Bambu Studiju pre slanja na štampač.'],
   expWall: ['Samo putanja zida u običnom .gcode fajlu, za proveru u drugom programu.', 'Nije za štampu: nema start, kraj ni hlađenje.'],
   expShape: ['Geometrija abažura kao 3MF model, za proveru proporcija u Bambu Studiju.', 'Štampa se iz .gcode.3mf, ne iz ovog fajla.'],
   batch: ['Isti abažur sa različitim imenima: jedno ime po redu ili CSV sa imenima u prvoj koloni.', 'Imena idu kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Svaki fajl prolazi proveru i simulaciju; u .zip idu samo ispravni, a za ostale dobiješ razlog.'],
   batchLoad: ['Učitava listu imena iz CSV ili TXT fajla (prva kolona).', ''],
   batchRun: ['Pravi jedan .gcode.3mf po imenu, proveri ga i spakuje sve u .zip.', 'Za odbijena imena napiše razlog i visinu.'],
-  presets: ['Sačuvaj trenutni oblik i šaru pod imenom u ovom pregledaču; izbor je u meniju „Preseti" gore.', 'Preset ne menja mere štampača i hlađenje iz šablona, a zaključan spoj ostaje.'],
+  presets: ['Sačuvaj trenutni oblik i šaru pod imenom u ovom pregledaču. Pojavljuje se u galeriji iznad (Moji preseti), u meniju „Preseti" gore i u pretrazi.', 'Preset ne menja mere štampača i hlađenje iz šablona, a zaključan spoj ostaje.'],
   pexp: ['Snima trenutna podešavanja u .json fajl, za drugi uređaj ili rezervu.', ''],
   pimp: ['Učitava preset iz .json fajla.', ''],
   /* projekat */
@@ -206,7 +206,9 @@ const HELP = {
   'cost-part': ['Cene kupljenih delova po lampi: grlo, kabl, prekidač, ambalaža.', 'Upiši 0 za delove koje ne koristiš.'],
   costWalls: ['Računa masu, vreme i cenu po lampi za jedan zid, dupli zid u zoni i ceo dupli zid.', ''],
   /* 3D pregled */
-  cmode: ['Šta boje u 3D znače. Visina: boja se menja od dna ka vrhu. Nagib: koliko strmo ide putanja (crveno preko granice). Brzina: gde Talas usporava. Debljina: tanji i deblji slojevi. Render: lampa sa svetlom iznutra. G-code: ceo fajl sa praznim hodovima, posle „Pregledaj i preuzmi".', 'Prevlačenje okreće pogled, desni klik ili Shift pomera, točkić ili dva prsta zumiraju.'],
+  vmode: ['Izgled: lampa kakva će biti, sa svetlom iznutra, ugašena ili upaljena. Putanja: tehnički prikaz linije dizne, obojen po visini, nagibu, brzini ili debljini sloja, uz glavu iznad rizičnog mesta. G-code: ceo fajl sa startom, dnom, zidom, krajem i praznim hodovima, posle „Pregled štampe".', 'Dok oblikuješ abažur ostani u Izgledu: odmah vidiš kako svetlo ističe talas i rebra. Putanju otvori kad proveravaš nagib, brzinu ili sudar glave. Prevlačenje okreće pogled, desni klik ili Shift pomera, točkić ili dva prsta zumiraju.'],
+  lightSeg: ['Ugašena: dnevni izgled abažura. Upaljena: tamna soba i sijalica koja svetli iznutra, pa se vidi kako zid propušta svetlo.', 'Boje filamenta i svetla, postolje i čuvanje slike su iza dugmeta pored.'],
+  cmode: ['Šta boje putanje znače. Visina: boja se menja od dna ka vrhu. Nagib: koliko strmo ide putanja (crveno preko granice). Brzina: gde Talas usporava. Debljina: tanji i deblji slojevi.', 'Broj krugova spirale, najveći nagib i vrh–dolina su na vrhu kartice Provere ispod pregleda.'],
   ghost: ['Crta glavu (dizna, blok, ventilator) iznad najrizičnijeg mesta ili tačke koju si izabrao u proverama.', 'Crvena glava znači da tu udara u materijal.'],
   stlOv: ['Preko putanje crta ivice originalnog STL-a, da vidiš šta se gubi jer se štampa samo spoljni zid.', ''],
   decideBtn: ['Cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe; upaljeno, ugašeno ili samo silueta. Sve četiri slike mogu u jedan PNG.', 'Dok ne učitaš STL postolja, crta se probno postolje koje prati izabrani prelaz.'],
@@ -270,6 +272,9 @@ function showHelp(btn) {
   document.getElementById('tipT').textContent = btn.dataset.title || HELP_T[key] || key;
   const rg = helpRange(key);
   document.getElementById('tipB').innerHTML = `<p><b>Šta radi.</b> ${hEsc(h[0])}</p>` + (h[1] ? `<p><b>Kako podesiti.</b> ${hEsc(h[1])}</p>` : '') + (rg ? `<p class="mini">${hEsc(rg)}</p>` : '');
+  // u otvorenom <dialog> ostatak stranice nije dostupan, pa oblačić ide u sam prozor
+  const host = document.querySelector('dialog[open]') || document.body;
+  if (tipEl.parentElement !== host) host.appendChild(tipEl);
   tipEl.hidden = false;
   placeTip();
 }
@@ -294,7 +299,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('.tipx')) { hideHelp(true); return; }
   if (!tipEl.hidden && !tipEl.contains(e.target)) hideHelp();
 }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tipEl.hidden) { e.stopPropagation(); hideHelp(true); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tipEl.hidden) { e.stopPropagation(); e.preventDefault(); hideHelp(true); } }, true);
 // pri pomeranju stranice ili panela oblačić prati ikonicu; zatvara se tek kad ikonica izađe iz vidnog polja
 function followTip(e) {
   if (tipEl.hidden || !tipFor || (e && e.target instanceof Node && tipEl.contains(e.target))) return;

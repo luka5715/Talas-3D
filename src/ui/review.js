@@ -69,14 +69,20 @@ function openDecide() {
   $('#dvShade').value = $('#rBase').value; $('#dvStandCol').value = $('#rStandCol').value;
   $('#dvSil').checked = DV.sil; $('#dvStand').checked = DV.stand;
   $('#dvLight').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'on') === DV.on)));
-  $('#decide').hidden = false;
+  DV.open = true;
+  showDlg($('#decide'));
   renderDecide();
 }
-function closeDecide() { $('#decide').hidden = true; DV.busy++; for (const u of DV.urls) URL.revokeObjectURL(u); DV.urls = []; $('#dvGrid').innerHTML = ''; }
+function closeDecide() {
+  if (!DV.open) return;
+  DV.open = false;
+  hideDlg($('#decide')); DV.busy++; for (const u of DV.urls) URL.revokeObjectURL(u); DV.urls = []; $('#dvGrid').innerHTML = '';
+}
 $('#decideBtn').addEventListener('click', openDecide);
 $('#dvClose').addEventListener('click', closeDecide);
 $('#decide').addEventListener('click', (e) => { if (e.target.id === 'decide') closeDecide(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#decide').hidden) closeDecide(); });
+// Esc zatvara <dialog> sam; ovde se samo oslobode slike
+$('#decide').addEventListener('close', closeDecide);
 $('#dvLight').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;

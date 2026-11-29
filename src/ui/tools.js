@@ -1,35 +1,58 @@
 /* UI: šablon, editor krive, STL/slika/tekst, kalibracija, pregled G-koda, export, serija, preseti, PWA */
 const view = makeView();
 
-/* ---------- režimi prikaza ---------- */
+/* ---------- prikaz: Izgled (lampa sa svetlom iznutra), Putanja (boje po visini, nagibu, brzini, debljini), G-code ---------- */
+let lastLook = 'render', lookOpen = false;
 function setMode(m) {
+  if (m === 'path') m = 'design';
   viewMode = m === 'render' ? (view && view.hasSurface ? 'render' : 'design') : m;
-  $('#cmode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(viewMode === 'design' ? b.dataset.m === colorMode : b.dataset.m === viewMode)));
-  $('#rpanel').hidden = viewMode !== 'render';
+  if (viewMode !== 'gcode') lastLook = viewMode;
+  const top = viewMode === 'render' ? 'render' : viewMode === 'gcode' ? 'gcode' : 'path';
+  $('#vmode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === top)));
+  $('#cmode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === colorMode)));
+  $('#subLook').hidden = viewMode !== 'render';
+  $('#subPath').hidden = viewMode !== 'design';
+  $('#rpanel').hidden = viewMode !== 'render' || !lookOpen;
+  $('#lookMore').setAttribute('aria-expanded', String(viewMode === 'render' && lookOpen));
+  syncLight();
   $('#progLab').textContent = viewMode === 'gcode' ? 'Korak' : 'Do visine';
   updateProgOut();
   if (view) { view.legend(); view.setGhost(); view.draw(); }
 }
+function syncLight() { const on = $('#rOn').checked; $('#lightSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'on') === on))); }
 function updateProgOut() {
   const v = +$('#prog').value;
   if (v >= 1000) { $('#progOut').textContent = 'sve'; return; }
   if (viewMode === 'gcode' && REVIEW) { const k = Math.max(1, Math.round((REVIEW.sim.n * v) / 1000)); $('#progOut').textContent = `linija ${REVIEW.sim.line[k - 1]}`; return; }
   if (G && A) $('#progOut').textContent = `${fmt(G.z0 + ((A.zMax - G.z0) * v) / 1000, 0)} mm`;
 }
-$('#cmode').addEventListener('click', (e) => {
+$('#vmode').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'render') { if (view && !view.hasSurface) toast('Ovaj pregledač ne podržava render.'); setMode('render'); return; }
+  if (m === 'render') { if (view && !view.hasSurface) toast('Ovaj pregledač ne podržava render, pa je prikazana putanja.'); setMode('render'); return; }
   if (m === 'gcode') { if (REVIEW) setMode('gcode'); else startReview(); return; }
-  colorMode = m;
+  setMode('design');
+});
+$('#cmode').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  colorMode = b.dataset.m;
   if (view && G) view.colors();
   setMode('design');
 });
+$('#lightSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  $('#rOn').checked = b.dataset.v === 'on';
+  syncLight();
+  if (view) view.draw();
+});
+$('#lookMore').addEventListener('click', () => { lookOpen = !lookOpen; setMode('render'); });
 $('#prog').addEventListener('input', () => { updateProgOut(); if (view) { view.setGhost(); view.draw(); } });
 $('#ghost').addEventListener('change', () => { if (view) { view.setGhost(); view.draw(); } });
 $('#resetView').addEventListener('click', () => view && view.reset());
-['rBase', 'rGlow', 'rOn'].forEach((id) => $('#' + id).addEventListener('input', () => view && view.draw()));
+['rBase', 'rGlow', 'rOn'].forEach((id) => $('#' + id).addEventListener('input', () => { syncLight(); if (view) view.draw(); }));
 $('#rSave').addEventListener('click', async () => {
   if (!view) return;
   const png = await view.capture(1600, 1600, 'render');
@@ -408,10 +431,23 @@ function confirmDlg(title, items, yes) {
     $('#mBody').innerHTML = `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
     $('#mYes').textContent = yes || 'Ipak nastavi';
     const m = $('#modal');
-    m.hidden = false; $('#mYes').focus();
-    const done = (v) => { m.hidden = true; $('#mYes').onclick = $('#mNo').onclick = null; res(v); };
+    let fin = false;
+    // Esc ili zatvaranje prozora znači „Odustani"
+    const done = (v) => { if (fin) return; fin = true; m.removeEventListener('close', onClose); hideDlg(m); $('#mYes').onclick = $('#mNo').onclick = null; res(v); };
+    const onClose = () => done(false);
+    m.addEventListener('close', onClose);
     $('#mYes').onclick = () => done(true); $('#mNo').onclick = () => done(false);
+    showDlg(m);
+    // bezbedniji izbor je podrazumevan: Enter ne preuzima fajl sa problemom
+    $('#mNo').focus();
   });
+}
+// rolna i šablon: ista provera pre svakog izvoza koji ide na štampač (pojedinačni, serija imena, probni prstenovi)
+async function filamentOk(yes) {
+  const fm = curRoll() ? filMatch() : null;
+  if (!fm || fm.level !== 'err') return true;
+  return confirmDlg('Šablon nije za ovu rolnu', fm.items.filter((q) => q.level === 'err').map((q) => q.text)
+    .concat(['Bezbednije je da u Bambu Studiju iseciš model sa profilom rolne i učitaš taj šablon, ili da u „Filament i rolne" izabereš filament iz šablona.']), yes || 'Ipak preuzmi');
 }
 const plain = () => JSON.parse(JSON.stringify(P));
 
@@ -430,12 +466,24 @@ function startReview() {
     if (view) view.setGcode(r.sim);
     setMode('gcode');
     renderReview();
-    $('#review').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    showReview();
+  });
+}
+// pregled je spreman: na telefonu se list sa podešavanjima zatvara (inače prekriva dugme za preuzimanje), pa skrol i fokus na naslov
+function showReview() {
+  closeSheet();
+  requestAnimationFrame(() => {
+    $('#review').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: mobile() ? 'start' : 'nearest' });
+    $('#rvTitle').focus({ preventScroll: true });
   });
 }
 function fanText(log) {
   if (!log || !log.length) return '–';
-  return log.map(([no, , s]) => `${no}. sl. ${s ? Math.round(s / 2.55) + ' %' : 'ugašen'}`).join(' · ');
+  const t = ([no, , s]) => `${no}. sl. ${s ? Math.round(s / 2.55) + ' %' : 'ugašen'}`;
+  if (log.length <= 8) return log.map(t).join(' · ');
+  // šablon koji menja ventilator na svakom sloju: početak i sažetak umesto stotinu stavki
+  const rest = log.slice(5), vals = rest.map((x) => Math.round(x[2] / 2.55)), lo = Math.min(...vals), hi = Math.max(...vals);
+  return log.slice(0, 5).map(t).join(' · ') + ` · zatim još ${rest.length} promena, ${lo === hi ? lo + ' %' : `${lo}–${hi} %`}`;
 }
 function renderReview() {
   const r = REVIEW.r, s = r.sim.stats, info = r.info || {}, warns = (r.checks || []).filter((c) => c.level === 'warn');
@@ -462,22 +510,31 @@ function renderReview() {
   for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
   $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');
   $('#rvSave').textContent = 'Preuzmi ' + (r.ext || '.gcode.3mf');
+  syncExp();
 }
 function closeReview() {
   REVIEW = null;
   $('#review').hidden = true;
-  if (viewMode === 'gcode') setMode('design');
+  if (viewMode === 'gcode') setMode(lastLook);
+  syncExp();
+}
+// glavna akcija: „Pregled štampe" dok fajl nije napravljen, „Preuzmi .gcode.3mf" kad je pregled spreman
+function syncExp() {
+  const ready = !!REVIEW, ext = ready ? REVIEW.r.ext || '.gcode.3mf' : '';
+  $('#expLong').textContent = ready ? 'Preuzmi ' + ext : 'Pregled štampe';
+  $('#expShort').textContent = ready ? 'Preuzmi' : 'Pregled';
+  $('#exp').title = ready ? 'Preuzmi fajl iz pregleda' : 'Sklopi ceo G-code, proveri ga i tek onda preuzmi';
+  $('#exp').classList.toggle('ready', ready);
 }
 async function saveReviewed() {
   if (!REVIEW || busy) return;
   const r = REVIEW.r;
   if (!r.ok && !(await confirmDlg('G-code ima problema', r.reasons, 'Ipak preuzmi'))) return;
-  const fm = curRoll() ? filMatch() : null;
-  if (fm && fm.level === 'err' && !(await confirmDlg('Šablon nije za ovu rolnu', fm.items.filter((q) => q.level === 'err').map((q) => q.text).concat(['Bezbednije je da u Bambu Studiju iseciš model sa profilom rolne i učitaš taj šablon, ili da u „Filament i rolne" izabereš filament iz šablona.']), 'Ipak preuzmi'))) return;
+  if (!(await filamentOk('Ipak preuzmi'))) return;
   if (!r.bytes) { toast('Fajl nije napravljen.'); return; }
   await saveFile(baseName() + (P.sample ? '-uzorak' : '') + (r.ext || '.gcode.3mf'), r.bytes);
 }
-$('#exp').addEventListener('click', startReview);
+$('#exp').addEventListener('click', () => (REVIEW ? saveReviewed() : startReview()));
 $('#exp2').addEventListener('click', startReview);
 $('#rvSave').addEventListener('click', saveReviewed);
 $('#rvBack').addEventListener('click', closeReview);
@@ -514,7 +571,8 @@ function renderReport(el, rep) {
   el.innerHTML = `<b>${okN} od ${rep.length} prošlo proveru i simulaciju${okN < rep.length ? '; u .zip idu samo one' : ''}.</b>` +
     `<ul class="msgs">${rep.map((r) => `<li class="${r.ok ? 'ok' : 'err'}">${esc(r.name)}: ${r.ok ? `${fmt(r.zMax, 1)} mm, ${hm(r.time)}, ${fmt(r.mass, 0)} g` : `${fmt(r.zMax, 1)} mm, ${esc(r.reasons.join(' · '))}`}</li>`).join('')}</ul>`;
 }
-function runBatch(items, el, zipBase) {
+async function runBatch(items, el, zipBase) {
+  if (!(await filamentOk('Ipak napravi .zip')) || busy) return;
   return job(async () => {
     el.textContent = '';
     const thumb = view ? await view.capture(512, 512, 'design') : null;
@@ -567,6 +625,7 @@ function fillPresets() {
   $('#preset').innerHTML = '<option value="">Preseti…</option><optgroup label="Ugrađeni">' + PRESETS.map((p, i) => `<option value="b${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' +
     (u.length ? '<optgroup label="Moji">' + u.map((p, i) => `<option value="u${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' : '');
   $('#preset').value = '';
+  renderGallery();
 }
 function applyPreset(p) {
   snapshot();
@@ -584,9 +643,7 @@ function applyPreset(p) {
 }
 $('#preset').addEventListener('change', (e) => {
   const v = e.target.value;
-  if (!v) return;
-  const p = v[0] === 'b' ? PRESETS[+v.slice(1)].p : (userPresets()[+v.slice(1)] || {}).p;
-  if (p) applyPreset(p);
+  if (v) applyPresetId(v);
   e.target.value = '';
 });
 $('#psave').addEventListener('click', () => {
@@ -620,7 +677,8 @@ document.addEventListener('keydown', (e) => {
 
 let tt = 0;
 function toast(msg) {
-  const t = $('#toast');
+  const t = $('#toast'), host = openDlg() || document.body;
+  if (t.parentElement !== host) host.appendChild(t);
   t.textContent = msg; t.hidden = false;
   clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4200);
 }

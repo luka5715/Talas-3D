@@ -12,9 +12,13 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Levo **radni prostori**: Oblik, Šara, Lampa, Filament, Štampa, Projekat. Desno su samo podešavanja izabranog, umesto jedne duge kolone.
 - **Pretraga podešavanja i radnji** (Ctrl+K ili /): npr. „ubrzanje", „bajonet" ili „sačuvaj projekat", i bez kvačica. Otvori pravi radni prostor i sekciju, istakne polje i stavi kursor u njega.
 - **Osnovno / Sve**: napredna podešavanja (glava, ubrzanja, jerk, pojedinačne vrednosti hlađenja, ručno naleganje) su sklonjena dok ih ne zatražiš; na dnu sekcije piše koliko ih ima
-- **Gornja traka**: stanje provera (klik vodi na listu), preseti, undo/redo i **Pregledaj i preuzmi**
+- **Iznad modela tri prikaza: Izgled · Putanja · G-code.** Početni je **Izgled**: lampa sa svetlom iznutra, uz izbor **Ugašena / Upaljena** (boje, postolje i PNG slika su iza dugmeta pored). **Putanja** je tehnički prikaz po visini, nagibu, brzini ili debljini sloja, sa glavom iznad rizičnog mesta. **G-code** je ceo fajl posle pregleda štampe.
+- **Gornja traka**: stanje provera (klik vodi na listu), preseti, undo/redo i **Pregled štampe**; kad je fajl spreman, isto dugme postaje **Preuzmi .gcode.3mf**. Glavna akcija je u boji interfejsa, a crvena znači samo grešku.
+- Ispod modela samo **vreme, masa i mere (Ø × visina)**; krugovi spirale, najveći nagib i vrh–dolina su na vrhu kartice Provere
 - Ispod 3D pregleda **kartice**: Provere, Zid izbliza, Presek sklopa, Vreme (i Poređenje kad ga uključiš)
-- **Telefon i tablet**: radni prostori su dole, podešavanja se izvlače kao list, a 3D se smanji iznad lista da se promena vidi odmah. Položeno, list je sa desne strane.
+- **Galerija preseta** u radnom prostoru Projekat: mala slika lampe iz istog ugla (presek, rebra, talas po Z), naziv i mere, npr. Ø 164 × 160 mm; tvoji preseti su na vrhu i mogu da se obrišu. Isti spisak je u meniju gore i u pretrazi.
+- Prozori (pregled za odluku, potvrde, fotografije) su modalni `<dialog>`, iznad panela i navigacije i na telefonu
+- **Telefon i tablet**: radni prostori su dole, podešavanja se izvlače kao list, a 3D se smanji iznad lista da se promena vidi odmah. Položeno, list je sa desne strane. Kad je pregled štampe gotov, list se zatvara i pregled dolazi na ekran, da dodir ne pogodi pogrešno dugme.
 - Pamti poslednji radni prostor, karticu i režim
 
 **Oblik**
@@ -79,7 +83,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Uz svaku stavku piše poreklo: **Zvanični P2S profil**, **Preporuka proizvođača** (AzureFilm ne objavljuje P2S profile: temperature su sa stranice proizvoda, a protok, gustina i hlađenje iz Bambu Generic profila istog materijala) ili **Moj profil**
 - **Moje rolne**: „Sačuvaj filament iz ovog .gcode.3mf" pravi rolnu iz aktivnog filamenta u tvom fajlu (profil, štampač i dizna, temperature, ploča, protok, gustina, hlađenje, boja); rolne iz kataloga dobijaju tvoj naziv i boju; AMS slot kao podsetnik za mapiranje pri slanju
 - **Uvoz profila iz Bambu Studija** (.json ili .zip): nasleđivanje se razreši iz zvaničnog P2S profila ili iz osnovnog profila izabranog u istom uvozu; ako osnovni fali, Talas kaže koji
-- „Koristi za ovaj model" prenosi protok, gustinu, hlađenje i temperaturu od drugog sloja. Start i zagrevanje dolaze iz šablona, pa Talas odmah pokaže ako šablon nije isečen za isti materijal, dizna ili ploču, nudi šablon za tu rolnu ili filament iz šablona, i pita još jednom pre preuzimanja
+- „Koristi za ovaj model" prenosi protok, gustinu, hlađenje i temperaturu od drugog sloja. Start i zagrevanje dolaze iz šablona, pa Talas odmah pokaže ako šablon nije isečen za isti materijal, dizna ili ploču, nudi šablon za tu rolnu ili filament iz šablona, i pita još jednom pre svakog izvoza za štampač: pojedinačnog fajla, serije imena i probnih prstenova (podrazumevan izbor je „Odustani")
 - Projekat (.talas) nosi svoju rolnu, pa je drugi uređaj dobija sa projektom
 
 **Projekat i verzije**
@@ -99,7 +103,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 2. Otvori alat, izaberi preset ili podesi oblik i šaru.
 3. U radnom prostoru **Štampa** prevuci `.gcode.3mf` u panel **Šablon i export**. Alat čita limite štampača, aktivni filament i hlađenje iz fajla.
 4. Odštampaj preset **Kalibracija amplitude** i u panelu **Štampač i glava** izaberi poslednju čistu traku (radni prostor Štampa). Može i ručno: izmeri šublerom koliko dizna viri ispod bloka i ventilatora.
-5. **Pregledaj i preuzmi**: proveri crvene pokrete i upozorenja, pa preuzmi `.gcode.3mf`. Otvori ga i u Bambu Studiju pre slanja na štampač.
+5. **Pregled štampe**: proveri crvene pokrete i upozorenja, pa **Preuzmi .gcode.3mf**. Otvori ga i u Bambu Studiju pre slanja na štampač.
 
 Šabloni, STL-ovi i slike se obrađuju samo u pregledaču; ništa se ne šalje na server.
 
@@ -118,6 +122,7 @@ src/ui/tools.js     šablon, editor krive, STL, kalibracija, pregled i export, s
 src/ui/filament.js  filament i rolne: moje rolne, katalog, uvoz Bambu profila, slaganje sa šablonom
 src/ui/shape.js     silueta: presek po visini, krive dubine, gornji rub, prelaz na postolje
 src/ui/review.js    pregled za odluku: četiri ugla, svetlo, silueta, postolje u 3D
+src/ui/gallery.js   galerija preseta: slika lampe, naziv i mere; isti spisak za meni i pretragu
 src/ui/layout.js    raspored: radni prostori, kartice ispod pregleda, stanje provera, pretraga (Ctrl+K), osnovno/sve, telefon
 src/ui/studio.js    sklop i spoj, sijalica, projekat i verzije, poređenje, vreme, biblioteka uzoraka, ispravke, trošak
 src/index.src.html  stranica i stilovi

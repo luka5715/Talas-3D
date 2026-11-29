@@ -6,6 +6,18 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bez pamćenja */ } },
 };
+/* modalni prozori: <dialog> otvoren sa showModal() je u gornjem sloju, iznad gornje trake, panela i navigacije na telefonu */
+function showDlg(d) {
+  if (d.open) return;
+  d.hidden = false;
+  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+}
+function hideDlg(d) {
+  d.hidden = true;
+  if (d.open) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+}
+const openDlg = () => document.querySelector('dialog[open]');
+document.querySelectorAll('dialog.modal').forEach((d) => d.addEventListener('close', () => { d.hidden = true; }));
 const LS_P = 'talas.params.v3', LS_P2 = 'talas.params.v2', LS_U = 'talas.presets.v1';
 const fmt = NP.fmt;
 const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'accel', 'accelZ', 'jerkXY', 'jerkZ', 'travelV',

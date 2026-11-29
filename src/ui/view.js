@@ -301,7 +301,9 @@ gl_FragColor=vec4(c,1.0);}`);
   }
   function legend() {
     const el = $('#legend');
-    if (viewMode === 'render') { el.innerHTML = '<span>render sa svetlom iznutra</span>'; return; }
+    // u Izgledu legenda ne treba: lampa je sama sebi objašnjenje
+    el.hidden = viewMode === 'render';
+    if (viewMode === 'render') return;
     if (viewMode === 'gcode') {
       const sw = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
       el.innerHTML = sw(pal.p0, 'Talas: zid i dno') + sw(pal.tpl, 'šablon') + sw(mix3(pal.bg, pal.tpl, 0.5), 'start i servis') + sw(pal.warn, 'prazan hod') + sw(pal.err, 'rizik');
