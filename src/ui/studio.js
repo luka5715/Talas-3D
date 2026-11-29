@@ -564,8 +564,8 @@ const COSTF = [['filKg', 'Filament abažura, RSD/kg'], ['waste', 'Otpad i čiš�
   ['printerHour', 'Struja i habanje, RSD/h'], ['assemblyMin', 'Sklapanje, min'], ['hourRate', 'Moj rad, RSD/h'], ['batch', 'Serija, komada']];
 const rsd = (v) => `${Math.round(v).toLocaleString('sr-RS')} RSD`;
 function renderCostInputs() {
-  $('#costIn').innerHTML = COSTF.map(([k, l]) => `<label for="cost-${k}">${esc(l)}</label><input type="number" id="cost-${k}" data-cost="${k}" min="0" step="any" inputmode="decimal" value="${+COST[k] || 0}">`).join('') +
-    COST.parts.map((q, i) => `<label for="cost-p${i}">${esc(q.name)}, RSD</label><input type="number" id="cost-p${i}" data-part="${i}" min="0" step="any" inputmode="decimal" value="${+q.rsd || 0}">`).join('');
+  $('#costIn').innerHTML = COSTF.map(([k, l]) => `<span class="lh"><label for="cost-${k}">${esc(l)}</label>${infoBtn('cost-' + k, l)}</span><input type="number" id="cost-${k}" data-cost="${k}" min="0" step="any" inputmode="decimal" value="${+COST[k] || 0}">`).join('') +
+    COST.parts.map((q, i) => `<span class="lh"><label for="cost-p${i}">${esc(q.name)}, RSD</label>${infoBtn('cost-part', q.name)}</span><input type="number" id="cost-p${i}" data-part="${i}" min="0" step="any" inputmode="decimal" value="${+q.rsd || 0}">`).join('');
 }
 function renderCost() {
   if (!A || !$('#costSec').open) return;

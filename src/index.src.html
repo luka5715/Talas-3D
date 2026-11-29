@@ -83,6 +83,20 @@ summary::after{content:"+";color:var(--mut);font-weight:400;font-size:20px}detai
 summary::-webkit-details-marker{display:none}
 .ctl{padding:4px 0 10px}
 .ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin-bottom:2px}
+.ctl .lh,.lh{display:flex;align-items:center;gap:2px;margin-bottom:2px;min-height:26px;font-size:14px;color:var(--mut)}
+.ctl .lh>label,.ctl .lh>.lab,.lh>.lab{display:block;margin:0}.ctl .lh>label.chk{display:flex;flex:0 1 auto}.lh>.tag{margin-left:auto}.lh>.lhm{margin:0 0 0 auto;font-size:12px;text-align:right}
+.brow{display:flex;align-items:center;gap:2px}.brow>.btn{flex:1;min-width:0}.brow:has(>.btn[hidden]){display:none}
+.hrow{display:flex;align-items:center;gap:2px}.hrow h2{margin:0}
+.vgrp{display:inline-flex;align-items:center;gap:2px}.vgrp[hidden]{display:none}.scrubw{display:flex;align-items:center;gap:2px;margin-left:auto}.scrubw .scrub{margin-left:0}
+.rrow{display:flex;align-items:center;gap:2px}.rrow>label,.rrow>.btn{flex:1}.rrow[hidden]{display:none}
+.info{flex:0 0 auto;width:26px;height:26px;display:inline-grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer;vertical-align:middle}
+.info::before{content:"i";width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%;display:grid;place-items:center;font:italic 700 11px/1 Georgia,"Times New Roman",serif}
+.info:hover,.info:focus-visible,.info[aria-expanded=true]{color:var(--slate)}.info:focus-visible{outline:2px solid var(--slate);outline-offset:1px}
+.view .info{background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.tip{position:fixed;z-index:30;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:10px 12px 8px;font-size:14px;line-height:1.45;max-height:min(60vh,420px);overflow:auto}
+.tip .tiphead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}.tip .tiphead b{font-size:14px}
+.tip .tipx{border:0;background:transparent;color:var(--mut);font-size:20px;line-height:1;cursor:pointer;min-width:28px;min-height:28px;margin:-6px -6px 0 0}
+.tip p{margin:0 0 6px}.tip .mini{margin-top:2px}
 .tag{font-size:12px;color:var(--slate);background:color-mix(in srgb,var(--slate) 12%,transparent);padding:0 6px;border-radius:4px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 84px 52px;gap:8px;align-items:center}
 .row input[type=number]{width:100%;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
@@ -104,7 +118,7 @@ input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
 .skrow .skname{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);min-width:64px}.skrow .skname i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .skrow label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px}.skrow input{width:62px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg);font-size:14px}
 .skrow select{width:auto;flex:0 0 auto;min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;padding:0 6px}.skrow button{margin-left:auto}
-.dvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}.dvbar .chk{min-height:36px}.dvcol{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.dvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}.dvcol+.dvcol{margin-left:10px}.dvbar .chk{min-height:36px}.dvcol{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 .dvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dvgrid figure{margin:0}.dvgrid img{width:100%;aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:block}.dvgrid figcaption{font-size:13px;color:var(--mut);margin-top:4px}
 .dvgrid[aria-busy=true]{opacity:.6}
 .calt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -176,24 +190,24 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <div class="vbar">
         <div class="seg" id="cmode" role="group" aria-label="Prikaz">
           <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button><button data-m="render" aria-pressed="false">Render</button><button data-m="gcode" aria-pressed="false">G-code</button>
-        </div>
-        <label class="vchk"><input type="checkbox" id="ghost"> Glava</label>
-        <label class="vchk" id="stlOvBox" hidden><input type="checkbox" id="stlOv"> Original</label>
+        </div><i data-info="cmode"></i>
+        <span class="vgrp"><label class="vchk"><input type="checkbox" id="ghost"> Glava</label><i data-info="ghost"></i></span>
+        <span class="vgrp" id="stlOvBox" hidden><label class="vchk"><input type="checkbox" id="stlOv"> Original</label><i data-info="stlOv"></i></span>
         <span class="busy" id="busy" hidden>Računam…</span>
-        <button class="btn" id="decideBtn" type="button" style="min-height:36px;padding:0 12px;margin-left:auto" title="Cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe">Za odluku</button>
-        <button class="btn" id="resetView" style="min-height:36px;padding:0 12px">Pogled</button>
+        <span class="vgrp" style="margin-left:auto"><button class="btn" id="decideBtn" type="button" style="min-height:36px;padding:0 12px">Za odluku</button><i data-info="decideBtn"></i></span>
+        <span class="vgrp"><button class="btn" id="resetView" style="min-height:36px;padding:0 12px">Pogled</button><i data-info="resetView"></i></span>
       </div>
       <div class="rpanel" id="rpanel" hidden>
-        <label>Filament <input type="color" id="rBase" value="#f3ede2"></label>
-        <label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label>
-        <label class="chk" style="min-height:32px"><span>Sijalica upaljena</span><input type="checkbox" id="rOn" checked></label>
-        <label class="chk" id="rStandBox" style="min-height:32px" hidden><span id="rStandLab">Postolje</span><input type="checkbox" id="rStand" checked></label>
-        <label id="rStandColBox" hidden>Boja postolja <input type="color" id="rStandCol" value="#8b4a2b"></label>
-        <button class="btn" id="rSave">Sačuvaj sliku (PNG)</button>
+        <div class="rrow"><label>Filament <input type="color" id="rBase" value="#f3ede2"></label><i data-info="rBase"></i></div>
+        <div class="rrow"><label>Svetlo <input type="color" id="rGlow" value="#ffc27a"></label><i data-info="rGlow"></i></div>
+        <div class="rrow"><label class="chk" style="min-height:32px"><span>Sijalica upaljena</span><input type="checkbox" id="rOn" checked></label><i data-info="rOn"></i></div>
+        <div class="rrow" id="rStandBox" hidden><label class="chk" style="min-height:32px"><span id="rStandLab">Postolje</span><input type="checkbox" id="rStand" checked></label><i data-info="rStand"></i></div>
+        <div class="rrow" id="rStandColBox" hidden><label>Boja postolja <input type="color" id="rStandCol" value="#8b4a2b"></label><i data-info="rStandCol"></i></div>
+        <div class="rrow"><button class="btn" id="rSave">Sačuvaj sliku (PNG)</button><i data-info="rSave"></i></div>
       </div>
       <div class="vfoot">
         <div class="legend" id="legend"></div>
-        <label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label>
+        <div class="scrubw"><label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label><i data-info="prog"></i></div>
       </div>
       <div class="trial" id="trial" hidden><span id="trialMsg"></span><span class="acts"><button class="btn" id="trialKeep" type="button">Zadrži</button><button class="btn quiet" id="trialUndo" type="button">Vrati original</button></span></div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
@@ -224,10 +238,10 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
     <section class="asm" id="asm" aria-label="Presek sklopa">
       <div class="cardhead"><h2>Presek sklopa</h2>
         <div class="acts">
-          <label class="vchk">Ugao <input type="range" id="asmAng" min="0" max="359" step="1" value="0" aria-label="Ugao preseka"><output id="asmAngOut">0°</output></label>
-          <div class="seg" id="asmSnap" role="group" aria-label="Presek kroz"><button type="button" data-a="notch" aria-pressed="false">Kroz zarez</button><button type="button" data-a="solid" aria-pressed="false">Između zareza</button></div>
-          <label class="vchk"><input type="checkbox" id="asmZoom"> Uvećaj spoj</label>
-          <label class="vchk"><input type="checkbox" id="asmJoin"> Uvećaj prelaz</label>
+          <span class="vgrp"><label class="vchk">Ugao <input type="range" id="asmAng" min="0" max="359" step="1" value="0" aria-label="Ugao preseka"><output id="asmAngOut">0°</output></label><i data-info="asmAng"></i></span>
+          <div class="vgrp"><div class="seg" id="asmSnap" role="group" aria-label="Presek kroz"><button type="button" data-a="notch" aria-pressed="false">Kroz zarez</button><button type="button" data-a="solid" aria-pressed="false">Između zareza</button></div><i data-info="asmSnap"></i></div>
+          <span class="vgrp"><label class="vchk"><input type="checkbox" id="asmZoom"> Uvećaj spoj</label><i data-info="asmZoom"></i></span>
+          <span class="vgrp"><label class="vchk"><input type="checkbox" id="asmJoin"> Uvećaj prelaz</label><i data-info="asmJoin"></i></span>
         </div>
       </div>
       <div class="asmgrid"><div class="fig asmfig"><svg id="asmSvg" role="img" aria-label="Presek abažura, postolja, grla i sijalice"></svg></div><div id="asmInfo" class="asminfo"></div></div>
@@ -238,17 +252,17 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
     <div id="ctls"></div>
     <details id="projSec"><summary>Projekat i verzije</summary>
       <p class="help">Projekat (.talas) čuva sve što treba za istu štampu kasnije: parametre, izvorni STL i sliku, postolje, šablon sa profilom filamenta, verziju Talasa i zapisnik štampe sa fotografijama.</p>
-      <div class="ctl"><label for="projName">Naziv projekta</label><input type="text" id="projName" maxlength="60" placeholder="npr. LAMBA_Twist" autocomplete="off"></div>
+      <div class="ctl"><div class="lh"><label for="projName">Naziv projekta</label><i data-info="projName"></i></div><input type="text" id="projName" maxlength="60" placeholder="npr. LAMBA_Twist" autocomplete="off"></div>
       <p class="mini" id="projInfo"></p>
       <div class="stack">
-        <button class="btn primary" id="projSave" type="button">Sačuvaj projekat (.talas)</button>
-        <button class="btn" id="projNew" type="button">Sačuvaj kao novu verziju</button>
-        <button class="btn" id="projOpen" type="button">Otvori projekat</button>
-        <button class="btn" id="projCmp" type="button">Uporedi sa drugom verzijom</button>
-        <button class="btn" id="projApprove" type="button">Odobri ovu verziju za kupce</button>
+        <div class="brow"><button class="btn primary" id="projSave" type="button">Sačuvaj projekat (.talas)</button><i data-info="projSave"></i></div>
+        <div class="brow"><button class="btn" id="projNew" type="button">Sačuvaj kao novu verziju</button><i data-info="projNew"></i></div>
+        <div class="brow"><button class="btn" id="projOpen" type="button">Otvori projekat</button><i data-info="projOpen"></i></div>
+        <div class="brow"><button class="btn" id="projCmp" type="button">Uporedi sa drugom verzijom</button><i data-info="projCmp"></i></div>
+        <div class="brow"><button class="btn" id="projApprove" type="button">Odobri ovu verziju za kupce</button><i data-info="projApprove"></i></div>
       </div>
       <input type="file" id="projFile" accept=".talas,.zip" hidden><input type="file" id="cmpFile" accept=".talas,.zip" hidden>
-      <h2 style="margin-top:14px">Zapisnik štampe</h2>
+      <div class="hrow" style="margin-top:14px"><h2>Zapisnik štampe</h2><i data-info="plog"></i></div>
       <div class="logform">
         <div class="row2"><label>Stvarno vreme <input type="text" id="logTime" placeholder="2:25" inputmode="numeric" autocomplete="off"></label><label class="chk"><input type="checkbox" id="logOk" checked> Uspelo</label></div>
         <input type="text" id="logNote" maxlength="200" placeholder="napomena, npr. zazor odgovara bakarnom postolju" aria-label="Napomena o štampi" autocomplete="off">
@@ -260,50 +274,52 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
     </details>
     <details open id="tplSec"><summary>Šablon i export</summary>
       <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>
+      <div class="lh"><span class="lab">Šablon (.gcode.3mf)</span><i data-info="tplDrop"></i></div>
       <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
       <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
       <div class="prog" id="tplProg" hidden><progress id="tplBar" max="1" value="0"></progress><div class="progrow"><span id="tplMsg" aria-live="polite"></span><button class="btn" id="tplCancel" type="button">Otkaži</button></div></div>
-      <div class="ctl" id="cutBox" hidden><label for="tplCut">Šta zadržavaš iz šablona</label><select id="tplCut"></select><p class="mini" id="cutMsg"></p></div>
+      <div class="ctl" id="cutBox" hidden><div class="lh"><label for="tplCut">Šta zadržavaš iz šablona</label><i data-info="tplCut"></i></div><select id="tplCut"></select><p class="mini" id="cutMsg"></p></div>
       <div id="tplInfo"></div>
       <div class="stack">
-        <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
-        <button class="btn primary" id="exp2">Pregledaj i preuzmi</button>
+        <div class="brow"><button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button><i data-info="align"></i></div>
+        <div class="brow"><button class="btn primary" id="exp2">Pregledaj i preuzmi</button><i data-info="exp2"></i></div>
         <p class="mini" id="expFil"></p>
-        <button class="btn" id="expWall">Samo putanja (.gcode, za proveru)</button>
-        <button class="btn" id="expShape">Oblik za Bambu Studio (.3mf)</button>
+        <div class="brow"><button class="btn" id="expWall">Samo putanja (.gcode, za proveru)</button><i data-info="expWall"></i></div>
+        <div class="brow"><button class="btn" id="expShape">Oblik za Bambu Studio (.3mf)</button><i data-info="expShape"></i></div>
       </div>
       <p class="note" id="dlNote"></p>
-      <h2 style="margin-top:18px">Serija porudžbina</h2>
+      <div class="hrow" style="margin-top:18px"><h2>Serija porudžbina</h2><i data-info="batch"></i></div>
       <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Svaki fajl prolazi iste provere i simulaciju kao pojedinačni export; u .zip idu samo oni koji prođu, a za ostale dobijaš razlog i visinu.</p>
       <textarea id="batchNames" rows="4" placeholder="Milica&#10;Marko&#10;Jelena" aria-label="Imena za seriju"></textarea>
       <input type="file" id="batchFile" accept=".csv,.txt" hidden>
-      <div class="stack"><button class="btn" id="batchLoad">Učitaj CSV</button><button class="btn" id="batchRun">Napravi seriju</button></div>
+      <div class="stack"><div class="brow"><button class="btn" id="batchLoad">Učitaj CSV</button><i data-info="batchLoad"></i></div><div class="brow"><button class="btn" id="batchRun">Napravi seriju</button><i data-info="batchRun"></i></div></div>
       <p class="note" id="batchStatus" aria-live="polite"></p>
-      <h2 style="margin-top:18px">Preseti</h2>
+      <div class="hrow" style="margin-top:18px"><h2>Preseti</h2><i data-info="presets"></i></div>
       <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
-      <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
+      <div class="stack"><div class="brow"><button class="btn" id="pexp">Izvezi preset (.json)</button><i data-info="pexp"></i></div><div class="brow"><button class="btn" id="pimp">Uvezi preset</button><i data-info="pimp"></i></div></div>
       <input type="file" id="presetFile" accept=".json" hidden>
     </details>
     <details id="libSec"><summary>Biblioteka uzoraka</summary>
       <p class="help">Za svaki odštampan uzorak sačuvaj dve fotografije, sa ugašenom i upaljenom sijalicom, uz filament, zidove i sijalicu. Slike ostaju u ovom pregledaču; izvezi ih da ih ne izgubiš.</p>
       <div class="logform">
-        <div class="row2"><button class="btn" id="libOffBtn" type="button">Ugašeno</button><button class="btn" id="libOnBtn" type="button">Upaljeno</button></div>
+        <div class="row2"><button class="btn" id="libOffBtn" type="button">Ugašeno</button><button class="btn" id="libOnBtn" type="button">Upaljeno</button><i data-info="libPhotos"></i></div>
         <p class="mini" id="libPhotos">Nijedna fotografija nije izabrana.</p>
         <input type="file" id="libOff" accept="image/*" capture="environment" hidden><input type="file" id="libOn" accept="image/*" capture="environment" hidden>
+        <div class="lh"><span class="lab">Podaci o uzorku</span><i data-info="libData"></i></div>
         <input type="text" id="libFil" maxlength="80" placeholder="filament, npr. AzureFilm PETG Transparent" aria-label="Filament" autocomplete="off">
         <input type="text" id="libMeta" maxlength="120" placeholder="zidovi, linija, sijalica" aria-label="Zidovi, linija i sijalica" autocomplete="off">
         <input type="text" id="libNote" maxlength="200" placeholder="napomena, npr. sijalica se nazire, reljef se dobro čita" aria-label="Napomena" autocomplete="off">
-        <button class="btn" id="libAdd" type="button">Sačuvaj uzorak</button>
+        <div class="brow"><button class="btn" id="libAdd" type="button">Sačuvaj uzorak</button><i data-info="libAdd"></i></div>
       </div>
       <div class="libgrid" id="libGrid"></div>
-      <div class="stack"><button class="btn" id="libCmp" type="button" disabled>Uporedi izabrana dva</button><button class="btn" id="libExp" type="button">Izvezi biblioteku (.zip)</button><button class="btn" id="libImp" type="button">Uvezi biblioteku</button></div>
+      <div class="stack"><div class="brow"><button class="btn" id="libCmp" type="button" disabled>Uporedi izabrana dva</button><i data-info="libCmp"></i></div><div class="brow"><button class="btn" id="libExp" type="button">Izvezi biblioteku (.zip)</button><i data-info="libExp"></i></div><div class="brow"><button class="btn" id="libImp" type="button">Uvezi biblioteku</button><i data-info="libImp"></i></div></div>
       <input type="file" id="libFile" accept=".zip" hidden>
     </details>
     <details id="costSec"><summary>Trošak lampe (RSD)</summary>
       <p class="help">Upiši svoje cene; Talas dodaje masu i vreme abažura iz trenutnog dizajna. Ništa se ne šalje nikuda.</p>
       <div class="costgrid" id="costIn"></div>
       <table class="calt" id="costT"></table>
-      <div class="stack"><button class="btn" id="costWalls" type="button">Uporedi jedan i dva zida u dinarima</button></div>
+      <div class="stack"><div class="brow"><button class="btn" id="costWalls" type="button">Uporedi jedan i dva zida u dinarima</button><i data-info="costWalls"></i></div></div>
       <table class="calt" id="costWT" hidden></table>
     </details>
   </aside>
@@ -312,12 +328,11 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 <div class="modal" id="decide" hidden><div role="dialog" aria-modal="true" aria-labelledby="dvTitle" class="wide">
   <div class="cardhead"><h2 id="dvTitle">Pregled za odluku</h2><button class="btn quiet" id="dvClose" type="button">Zatvori</button></div>
   <div class="dvbar">
-    <div class="seg" id="dvLight" role="group" aria-label="Svetlo"><button type="button" data-v="on" aria-pressed="true">Upaljeno</button><button type="button" data-v="off" aria-pressed="false">Ugašeno</button></div>
-    <label class="chk" for="dvSil"><input type="checkbox" id="dvSil"> Samo silueta</label>
-    <label class="chk" id="dvStandBox" for="dvStand"><input type="checkbox" id="dvStand" checked> <span id="dvStandLab">Postolje</span></label>
-    <label class="dvcol">Abažur <input type="color" id="dvShade" value="#f3ede2"></label>
-    <label class="dvcol">Postolje <input type="color" id="dvStandCol" value="#8b4a2b"></label>
-    <button class="btn" id="dvSave" type="button">Sačuvaj kao jednu sliku</button>
+    <div class="vgrp"><div class="seg" id="dvLight" role="group" aria-label="Svetlo"><button type="button" data-v="on" aria-pressed="true">Upaljeno</button><button type="button" data-v="off" aria-pressed="false">Ugašeno</button></div><i data-info="dvLight"></i></div>
+    <span class="vgrp"><label class="chk" for="dvSil"><input type="checkbox" id="dvSil"> Samo silueta</label><i data-info="dvSil"></i></span>
+    <span class="vgrp" id="dvStandBox"><label class="chk" for="dvStand"><input type="checkbox" id="dvStand" checked> <span id="dvStandLab">Postolje</span></label><i data-info="dvStand"></i></span>
+    <span class="vgrp"><label class="dvcol">Abažur <input type="color" id="dvShade" value="#f3ede2"></label><label class="dvcol">Postolje <input type="color" id="dvStandCol" value="#8b4a2b"></label><i data-info="dvColors"></i></span>
+    <span class="vgrp"><button class="btn" id="dvSave" type="button">Sačuvaj kao jednu sliku</button><i data-info="dvSave"></i></span>
   </div>
   <p class="mini" id="dvSum"></p>
   <div class="dvgrid" id="dvGrid"></div>

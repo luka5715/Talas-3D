@@ -1,0 +1,296 @@
+/* UI: pomoć uz svaku opciju — mala „i" ikonica pored naziva, klik otvara šta opcija radi i kako se podešava.
+   Ovaj fajl ide prvi, pa ne koristi pomoćne funkcije iz base.js na nivou fajla. */
+
+// Naslovi za opcije koje nisu u šemi kontrola (dugmad, polja i pregled); kod kontrola iz šeme naslov je njihov naziv.
+const HELP_T = {
+  profileEditor: 'Kriva profila', secKeys: 'Presek po visini', stlLoad: 'STL model', depthCurves: 'Dubina po visini', calibTable: 'Kalibracione trake',
+  texLoad: 'Slika za teksturu', ringTest: 'Probni prstenovi', wallCmp: 'Jedan ili dva zida', rimView: 'Rub odozgo i slobodan otvor', jointLib: 'Sačuvani spojevi',
+  baseLoad: 'STL postolja', joinFit: 'Usklađivanje dna sa postoljem', sampleBest: 'Najizraženiji deo', coolPlan: 'Plan hlađenja', calibResult: 'Rezultat kalibracije',
+  tplDrop: 'Šablon iz Bambu Studija', tplCut: 'Šta zadržavaš iz šablona', align: 'Uskladi sa dnom iz šablona', exp2: 'Pregledaj i preuzmi',
+  expWall: 'Samo putanja (.gcode)', expShape: 'Oblik za Bambu Studio (.3mf)', batch: 'Serija porudžbina', batchLoad: 'Učitaj CSV', batchRun: 'Napravi seriju',
+  presets: 'Preseti', pexp: 'Izvezi preset', pimp: 'Uvezi preset', projName: 'Naziv projekta', projSave: 'Sačuvaj projekat', projNew: 'Nova verzija',
+  projOpen: 'Otvori projekat', projCmp: 'Uporedi sa drugom verzijom', projApprove: 'Odobri verziju za kupce', plog: 'Zapisnik štampe',
+  libPhotos: 'Fotografije uzorka', libData: 'Podaci o uzorku', libAdd: 'Sačuvaj uzorak', libCmp: 'Uporedi dva uzorka', libExp: 'Izvezi biblioteku', libImp: 'Uvezi biblioteku',
+  'cost-filKg': 'Filament abažura', 'cost-waste': 'Otpad i čišćenje', 'cost-baseG': 'Masa postolja', 'cost-baseH': 'Štampa postolja', 'cost-baseKg': 'Filament postolja',
+  'cost-printerHour': 'Struja i habanje', 'cost-assemblyMin': 'Sklapanje', 'cost-hourRate': 'Moj rad', 'cost-batch': 'Serija', 'cost-part': 'Delovi', costWalls: 'Jedan ili dva zida u dinarima',
+  cmode: 'Prikaz u 3D', ghost: 'Glava', stlOv: 'Original (STL)', decideBtn: 'Za odluku', resetView: 'Pogled', prog: 'Do visine',
+  rBase: 'Boja filamenta', rGlow: 'Boja svetla', rOn: 'Sijalica upaljena', rStand: 'Postolje u renderu', rStandCol: 'Boja postolja', rSave: 'Sačuvaj sliku',
+  asmAng: 'Ugao preseka', asmSnap: 'Kroz zarez ili između zareza', asmZoom: 'Uvećaj spoj', asmJoin: 'Uvećaj prelaz',
+  dvLight: 'Upaljeno ili ugašeno', dvSil: 'Samo silueta', dvStand: 'Postolje na slikama', dvColors: 'Boje na slikama', dvSave: 'Sačuvaj kao jednu sliku',
+};
+
+// [šta radi, kako se podešava]
+const HELP = {
+  /* oblik */
+  profileMode: ['Kako zadaješ bočni obris lampe. „Jednostavan": prečnik dole, prečnik gore i ispupčenje. „Kriva": tačke po visini koje povlačiš mišem ili prstom.', 'Za valjak, bure ili blagu kupu dovoljan je jednostavan. Za kupolu, tulipan ili pečurku izaberi krivu.'],
+  H: ['Visina zida od ploče do gornje ivice, bez talasa.', 'LAMBA abažuri su obično 140–170 mm; P2S štampa do oko 250 mm, a talas dodaje do jedne amplitude iznad. Viši abažur traje srazmerno duže.'],
+  dBot: ['Spoljni prečnik zida na dnu.', 'Najviše 246 mm (ploča je 256 mm, uz rezervu). Kod bajoneta dno mora biti bar 15–20 mm šire od zareza, da oko rupe ostane materijala.'],
+  dTop: ['Spoljni prečnik zida na vrhu.', 'Kroz gornji otvor se menja sijalica: za A60 treba bar Ø60 i mesto za prste. Stvarnu meru otvora pokazuje „Gornji rub".'],
+  bulge: ['Koliko se zid na pola visine ispupči napolje (+) ili uvuče (−) u odnosu na pravu liniju od dna do vrha, u mm po strani.', '5–20 mm daje blago bure. Veliko ispupčenje pravi strm zid pri dnu i vrhu; prati proveru „Nagib zida" (do 45° je bez problema).'],
+  profileEditor: ['Bočni obris kao kriva kroz tačke: uspravno je visina, vodoravno prečnik, simetrično oko ose.', 'Prevuci tačku da menjaš prečnik ili visinu, klik na prazno dodaje tačku, dupli klik je briše. Krajnje tačke su dno i vrh. Kriva između tačaka ne pravi talase i ne prelazi najširu tačku.'],
+  section: ['Oblik zida gledano odozgo. Krug; poligon sa zaobljenim temenima; cvet sa laticama; „Po visini": dole, u sredini i na vrhu različit presek; STL: oblik iz tvog modela.', 'Kod poligona je prečnik iz profila mera do temena, kod cveta latice idu malo i preko njega. Za oblik koji se menja od dna ka vrhu izaberi „Po visini".'],
+  secKeys: ['Ključni preseci na zadatim visinama (0 % je dno, 100 % vrh) koji se glatko pretapaju jedan u drugi. Pogled odozgo crta stvarne obrise na tim visinama, sa rebrima.', 'Za svaki presek izaberi visinu, vrstu i zaokret. Oval: odnos bok/front (0,9 = sa boka 10 % uži). Poligon: broj strana i zaobljenje. Latice: broj i dubina u % poluprečnika. „Dodaj presek" ubacuje novi u najveći razmak, × ga briše; pređi mišem preko reda da istakneš njegov obris.'],
+  stlLoad: ['Učitaj STL i Talas uzme njegovu spoljnu površinu oko uspravne ose kao oblik zida.', 'Model treba da stoji uspravno, sa osom u sredini. Unutrašnji delovi, rupe i prepusti se gube jer se štampa jedan zid; uključi „Original" u pregledu da vidiš šta otpada.'],
+  stlScale: ['Povećava ili smanjuje STL oko ose (širinu); visinu određuje polje „Visina".', '1 su prave mere iz fajla. Kod dna iz šablona Talas sam podesi razmeru da zid sedne na dno.'],
+  sides: ['Broj strana poligona.', '3–12; 6 je šestougao. Više strana daje oblik bliži krugu.'],
+  round: ['Koliko su temena poligona zaobljena: 0 su oštra temena, 1 je krug.', '0,2–0,4 daje mekane ivice koje se lepo štampaju u vase modu; oštra temena usporavaju glavu.'],
+  lobes: ['Broj latica cveta oko obima.', '5–12 za izražen cvet. Više latica znači sitniji talas po obimu.'],
+  lobeDepth: ['Koliko latice idu napolje i unutra, kao deo poluprečnika (0,06 = ±6 %).', '0,04–0,08 za blag cvet. Preko 0,12 latice su duboke i zid se strmo naginje.'],
+  secTwist: ['Presek se okreće sa visinom, u stepenima po mm (poligon, cvet i presek po visini).', '0,1–0,4 °/mm daje spiralu: 0,25 °/mm na 150 mm je okret od 37,5°. Prevelik okret pravi strm bočni nagib.'],
+  /* rebra i dubina */
+  ribDepth: ['Dubina širokih rebara u mm. Pozitivno: rebra idu napolje. Negativno: udubljeni nabori.', '−3 do −5 mm za široke nabore kao na opalnom abažuru; 0 isključuje velika rebra. Gde su najdublja, određuje kriva „Dubina po visini".'],
+  ribN: ['Koliko širokih rebara ili nabora ima oko obima.', '4–8 za izražene nabore. Uz tri latice na vrhu dobro se slaže 6 nabora, po dva na laticu.'],
+  ribShape: ['Presek jednog rebra. „Meko": kao talas. „Oštar žleb": zaobljena polja sa uskim žlebom između. „Trougao": ravni bokovi.', 'Za opal i meko svetlo izaberi meko. Oštar žleb jače hvata senku, ali glava usporava u svakom žlebu.'],
+  fineDepth: ['Dubina sitnih uspravnih linija u mm, preko velikih rebara.', '0,2–0,5 mm za fine linije. Preko 1 mm liče na velika rebra i usporavaju štampu; 0 ih isključuje.'],
+  fineN: ['Koliko finih linija ima oko obima.', '40–120. Razmak između linija je obim podeljen brojem; kad je manji od oko 3 mm, linije se slabije razlikuju.'],
+  fineShape: ['Presek jedne fine linije: meko, oštar žleb ili trougao.', 'Oštar žleb daje najjasniju liniju pod svetlom.'],
+  ribTwist: ['Rebra se okreću sa visinom, u stepenima po mm, pa idu dijagonalno.', '0 su uspravna rebra; 0,2–0,6 °/mm daje blagu spiralu. Dublje rebro i jače uvrtanje daju strmiji bok; Talas upozori kad nagib zida pređe 45° i ponudi ispravku.'],
+  depthCurves: ['Kriva množioca po visini (od 0 do 1,5×) za velika rebra, fina rebra i, posebno, amplitudu talasa po Z. Druge dve krive su isprekidane, radi poređenja.', 'Uspravno je visina lampe, vodoravno množilac: 1× je puna dubina iz polja iznad, 0 znači bez rebara na toj visini. Prevuci tačku, klik dodaje, dupli klik briše. „Talas po Z" važi kad je uključena kvačica ispod kartica; crtanje te krive je sama uključi.'],
+  /* šara */
+  pattern: ['Kako se slojevi talasaju po Z. Paralelni talasi: uspravne pruge. Twist: dijagonalne. Riblja kost: dijagonale koje menjaju smer na svakoj traci. Mreža: dve dijagonale u dijamante. Organski šum: nepravilne mrlje. Trake: talas koji raste i nestaje po visini. Kalibracija: trake sve veće amplitude.', 'Talas po Z ne menja oblik zida, nego visinu sloja, pa se vidi kao igra svetla. Za početak: paralelni talasi, 18 po krugu, 0,8 mm.'],
+  wave: ['Profil jednog talasa: sinus (mekan), trougao (ravni bokovi, oštri vrhovi), trapez (ravni vrhovi i doline).', 'Sinus najlepše prelama svetlo. Trougao ima oko trećinu manji nagib putanje od sinusa iste amplitude, pa dozvoljava više talasa.'],
+  nWaves: ['Koliko talasa ima jedan sloj oko obima.', '12–24 za abažure Ø120–200 mm. Više talasa na istoj amplitudi znači strmiju putanju; prati proveru „Nagib putanje".'],
+  amp: ['Koliko sloj ide gore i dole od ravne visine, u mm; vrh–dolina je dvostruko.', '0,4–0,9 mm. Granicu postavlja glava: dizna viri ispod bloka samo par mm, a „Sudar glave" kaže koliko sme. Kalibracija amplitude daje tačnu granicu za tvoj štampač.'],
+  twist: ['Koliko se talas pomera po obimu sa visinom, u stepenima po mm (twist, riblja kost, mreža).', '0,3–0,8 °/mm. Veći pomeraj daje strmije dijagonale; ako „Debljina sloja" upozori, smanji ga ili produži ulaz talasa.'],
+  bandH: ['Visina jedne trake: kod riblje kosti posle nje se menja smer, kod traka je to razmak između dva najjača pojasa talasa, a kod kalibracije visina jedne amplitude.', 'Riblja kost 15–30 mm, trake 20–40 mm, kalibracija 5–8 mm.'],
+  noiseScale: ['Veličina mrlja organskog šuma, uglavnom po visini, u mm.', '20–50 mm. Manje mrlje su nemirnije i daju strmiju putanju.'],
+  noiseDetail: ['Koliko sitnijih talasa se dodaje preko osnovnih mrlja.', '2–4. Više detalja daje grublju i nemirniju površinu.'],
+  noiseSeed: ['Broj koji bira raspored mrlja; isti broj uvek daje istu šaru.', 'Menjaj dok ne dobiješ raspored koji ti se sviđa; ostala podešavanja ostaju ista.'],
+  calibBands: ['Koliko traka sa različitom amplitudom ima kalibracioni prsten.', '5–7 je dovoljno da se nađe granica.'],
+  calibStart: ['Amplituda najniže trake.', 'Počni ispod očekivane granice, na primer 0,25 mm.'],
+  calibStep: ['Za koliko je svaka sledeća traka veća.', '0,2–0,25 mm. Manji korak daje tačniju granicu, ali treba više traka.'],
+  calibTable: ['Visina i amplituda svake trake kalibracionog prstena.', 'Za vreme štampe prati glavu i zaustavi štampu kad dizna zastruže. Poslednju čistu traku izaberi u „Štampač i glava → Rezultat kalibracije".'],
+  rampIn: ['Na kolikoj visini od dna talas raste od nule do pune amplitude.', '6–10 mm. Talas sam produži ulaz na bar dve amplitude, da dolina nikad ne zaroni u dno.'],
+  /* gornji rub */
+  rim: ['Kako izgleda gornja ivica. „Prati talas": ivica ide gore-dole sa talasom. „Ravan": talas i reljef se smiruju pri vrhu i ivica je ravna. „Blago uvučen": zid se pri vrhu uvuče ka osi, a ivica je ravna.', 'Za opal i čist izgled ravan rub od 6–10 mm. Uvučen rub bolje skriva sijalicu odozgo, ali smanjuje otvor.'],
+  rampOut: ['Kod ruba koji prati talas: na kolikoj visini pred vrhom talas postepeno nestaje.', '0 znači da ivica potpuno prati talas. Svaka vrednost iznad nule daje ravnu ivicu sa blagim prelazom.'],
+  rimH: ['Na kolikoj visini pred vrhom se talas i reljef smiruju (ravan i uvučen rub); kod uvučenog to je i dužina uvlačenja.', '6–10 mm. Kraća visina daje oštriji prelaz, a uvučen rub sa kratkom visinom postaje strm.'],
+  rimIn: ['Koliko se zid pri vrhu uvuče ka osi, u mm po strani.', '2–5 mm. Nagib uvlačenja piše ispod pogleda odozgo; drži ga ispod 45° (povećaj visinu ruba).'],
+  rimView: ['Vrh abažura odozgo: obris zida, najširi deo lampe (isprekidano), slobodan otvor (zeleni krug) i sijalica (žuto).', 'Slobodan otvor je najveći krug na osi koji prolazi kroz vrh. Ako je crven, sijalica ne prolazi uz rezervu za prste.'],
+  /* tekst i tekstura */
+  text: ['Natpis reljefom na zidu, na primer ime za porudžbinu. Ivice slova su omekšane da slojevi ne preskaču.', 'Do 40 znakova. U seriji porudžbina ovo polje se zamenjuje imenima sa liste.'],
+  textFont: ['Slova bez serifa (čista, moderna) ili sa serifima (klasična).', 'Za slova niža od 15 mm bolje se čitaju slova bez serifa.'],
+  textSize: ['Visina velikih slova u mm.', '15–30 mm. Manja slova traže manju dubinu reljefa, inače „Reljef" upozori na skok između slojeva.'],
+  textZ: ['Na kojoj visini od ploče je sredina natpisa.', 'Obično na najširem i najravnijem delu zida; izbegavaj ulaz talasa i gornji rub.'],
+  textAngle: ['Gde je natpis oko obima, u stepenima: −90° je spreda (prednja strana ploče), 90° pozadi.', 'Okreni natpis na stranu koja će gledati u prostoriju.'],
+  textDepth: ['Koliko slova izlaze iz zida (+) ili su utisnuta (−), u mm.', '0,4–0,8 mm za izdignuta slova. Skok između dva sloja sme biti do 45 % širine linije; Talas upozori i pokaže mesto.'],
+  tex: ['Bez teksture ili reljef iz slike koja se namota oko zida.', 'Svetlo na slici ide napolje, tamno unutra.'],
+  texLoad: ['Učitaj PNG ili JPG koji se pretvara u reljef zida.', 'Najbolje rade slike sa mekim prelazima (kamen, drvo, talasi). Oštre ivice daju skokove između slojeva.'],
+  texDepth: ['Ukupna razlika između najsvetlijeg i najtamnijeg dela slike na zidu, u mm.', '0,3–0,8 mm. Kod opalnog abažura sa sijalicom iznutra već 0,4 mm se jasno vidi.'],
+  texRepU: ['Koliko puta se slika ponovi oko obima.', 'Biraj tako da jedno ponavljanje bude približno kvadratno: obim podeljen ovim brojem je oko visine podeljene ponavljanjem uvis.'],
+  texRepV: ['Koliko puta se slika ponovi po visini.', 'Uskladi sa ponavljanjem oko obima, da se slika ne razvuče.'],
+  /* zid i dno */
+  base: ['Odakle dolazi dno. „Iz šablona": dno iz Bambu Studija, Talas nastavlja zid. „Sopstveno": Talas pravi puno dno, sa rupom ili bajonetom. „Bez dna": samo zid, kao prsten (uzorci, kalibracija).', 'Za LAMBA abažur na postolju izaberi „Sopstveno" sa bajonetom E27.'],
+  z0: ['Visina na kojoj se završava dno iz šablona i počinje non-planar zid.', 'Postavi se samo kad učitaš šablon. Menjaj samo ako znaš da je dno u šablonu drugačije debljine.'],
+  bottomH: ['Debljina sopstvenog dna u mm.', '1,6 mm je proverena debljina za bajonet LAMBA lampi. Kad spoj prođe probu, ne menjaj je; zato postoji „Zaključaj spoj".'],
+  hole: ['„Puno": dno bez rupe (vaza). „Rupa": okrugla rupa. „Bajonet E27": rupa sa zarezima kroz koje prolaze zupci postolja, pa se abažur okretom zaključa.', 'Za abažur na LAMBA postolju izaberi bajonet.'],
+  holeD: ['Prečnik okrugle rupe, bez zareza.', '55,8 mm prelazi preko prstena E27 grla Ø54. Za drugo grlo izmeri prsten i dodaj oko 1,5–2 mm.'],
+  notchD: ['Do kog prečnika idu zarezi bajoneta.', '62 mm za zupce LAMBA postolja; zarez mora biti malo veći od spoljne ivice zubaca.'],
+  notches: ['Koliko zareza ima bajonet; mora biti isto kao broj zubaca na postolju.', '3 za LAMBA postolje.'],
+  notchW: ['Ugaona širina jednog zareza.', '26° za zupce od 25°; zarez treba da bude 1–2° širi od zupca.'],
+  bayClear: ['Dodaje se poluprečniku rupe i zareza: +0,2 mm proširi rupu za 0,4 mm u prečniku.', 'Počni od 0. Ako abažur teško ide na postolje ili se klati, odštampaj probne prstenove i upiši zazor koji prolazi bez klaćenja.'],
+  ringTest: ['Četiri mala diska sa istom rupom i zazorima −0,2 / 0 / +0,2 / +0,4 mm, svaki u svom fajlu (.zip).', 'Štampaju se za par minuta. Isprobaj ih na postolju, pa zazor onog koji prolazi i zaključava se bez klaćenja upiši u „Zazor rupe".'],
+  doubleWall: ['Zid se štampa kao dve spojene linije umesto jedne: jači i manje providan, ali se duže štampa.', 'Za jači spoj sa grlom uključi ga samo u donjoj zoni („Dupli zid do visine").'],
+  dwZone: ['Do koje visine je zid dupli; iznad je jedan zid.', '0 znači dupli po celoj visini. 10–20 mm ojača spoj, a svetlo i vreme ostaju skoro isti.'],
+  wallCmp: ['Izračuna vreme i grame za jedan zid, dupli zid u zoni i ceo dupli zid.', 'Pogledaj razliku pre odluke; cenu u dinarima daje „Trošak lampe".'],
+  /* spoj i sklop */
+  jointLib: ['Mere rupe i dna (prečnici, zarezi, zazor, debljina dna) sačuvane pod imenom, na primer „LAMBA E27 – postolje A".', 'Kad probni prsten prođe, sačuvaj spoj i zaključaj ga: tada menjaš oblik i talase, a rupa ostaje ista, i kroz presete. Označi „Fizički proveren" kad ga isprobaš na štampi.'],
+  baseLoad: ['Učitaj STL postolja: Talas nađe gde abažur naleže, izmeri zazore spoja i crta celu lampu.', 'Postolje treba da stoji uspravno, sa osom u sredini modela.'],
+  joinStyle: ['Kako se spoljna ivica dna abažura spaja sa obodom postolja: „U istoj liniji" (površine se nastavljaju), „Abažur preko" (abažur malo širi od postolja) ili „Vidi se obod" (postolje šire, odozgo se vidi tanak obod).', 'Za bakarno postolje i opalni abažur: „Vidi se obod" 1–2 mm. Primenjuje se dugmetom „Uskladi dno abažura sa postoljem".'],
+  joinGap: ['Za koliko mm po strani abažur prelazi preko postolja, ili koliko oboda postolja ostaje vidljivo.', '1–2 mm. Ispod 0,5 mm razlika izgleda kao greška, a ne kao namera.'],
+  joinFit: ['Meri obod postolja (gornjih 8 mm do naleganja) i dno abažura i pokaže razliku.', 'Dugme menja samo prečnik dna (kod krive njenu prvu tačku). Ako je postolje mnogo uže od abažura, dno se mnogo smanji, pa proveri siluetu; „Poništi" vraća.'],
+  seatAuto: ['Talas sam traži visinu postolja na koju naleže dno abažura (iz STL-a postolja).', 'Ostavi uključeno. Isključi samo ako postolje ima više stepenika i Talas izabere pogrešan.'],
+  seatZ: ['Ručno zadata visina, od dna postolja, na kojoj leži dno abažura.', 'Izmeri je na modelu postolja i prati crvenu isprekidanu liniju u preseku sklopa.'],
+  holder: ['Model E27 grla u postolju, za presek sklopa i proveru sijalice.', 'Aling-Conel E27 sa spoljnim navojem je grlo LAMBA lampi.'],
+  holderTop: ['Koliko je vrh grla, gde počinje staklo sijalice, iznad dna abažura.', 'Izmeri na sklopljenoj lampi ili u preseku sklopa. Od ove mere zavise udaljenost sijalice od zida i svetlo u renderu.'],
+  bulb: ['Koja sijalica ide u lampu: njene mere služe za proveru zamene i razmaka od zida.', 'A60 je klasična. Za drugu izaberi „Moja sijalica" i upiši prečnik i dužinu.'],
+  bulbD: ['Najveći prečnik tvoje sijalice.', 'Izmeri šublerom najširi deo stakla.'],
+  bulbL: ['Ukupna dužina sijalice, sa E27 navojem.', 'Izmeri od vrha stakla do dna navoja.'],
+  bulbMargin: ['Koliko mesta po strani treba između sijalice i otvora da je uhvatiš pri zameni.', '10–15 mm ako sijalicu vadiš prstima kroz vrh; 0 proverava samo da li uopšte prolazi.'],
+  /* uzorak */
+  sample: ['Štampa samo isečak pravog abažura, kao prsten iste krivine, talasa i broja zidova.', 'Za probu boje, svetla i debljine pre štampe od više sati. Provere i export tada važe za uzorak.'],
+  sampleZ: ['Visina u dizajnu od koje počinje isečak.', '„Izaberi najizraženiji deo" nađe deo sa najjačim talasom, reljefom ili naborima.'],
+  sampleH: ['Koliko je isečak visok.', '20–30 mm je dovoljno da se vide talas i svetlo.'],
+  sampleBest: ['Bira visinu na kojoj su talas, reljef, rebra i prepust najizraženiji.', 'Klikni, pa u 3D proveri da li je to deo koji želiš da vidiš.'],
+  /* hlađenje */
+  coolPlan: ['Raspored ventilatora po slojevima i koliko slojeva je usporeno, za trenutni dizajn.', 'Vrednosti dolaze iz filamenta u šablonu; menjaj ih samo ako ti Bambu profil ne odgovara.'],
+  fanOff: ['Broj prvih slojeva bez ventilatora, radi boljeg prianjanja za ploču.', '1–3 (PLA obično 1, PETG 2–3).'],
+  fanAuto: ['Ventilator se menja prema trajanju sloja, kao u Bambu profilu: kratki slojevi dobijaju najviše vazduha, dugi najmanje.', 'Ostavi uključeno. Isključeno znači stalan ventilator iz „Ventilator za zid".'],
+  fanMin: ['Ventilator za duge slojeve, duže od „Najmanji ventilator iznad".', 'Iz profila filamenta; PETG obično 30–40 %, PLA 100 %.'],
+  fanMax: ['Ventilator za kratke slojeve, kraće od „Sloj traje bar".', 'Iz profila filamenta.'],
+  fanCoolTime: ['Slojevi duži od ovoliko sekundi dobijaju najmanji ventilator; između ove vrednosti i „Sloj traje bar" ventilator se menja postepeno.', 'Iz profila filamenta (PETG oko 30 s).'],
+  fanWall: ['Stalna brzina ventilatora za zid kad je „Ventilator prema vremenu sloja" isključen.', 'Za PLA 100 %, za PETG 30–50 %.'],
+  ovhOn: ['Slojevi sa prepustom dobijaju jači ventilator.', 'Ostavi uključeno za kupole i ispupčenja.'],
+  ovhThr: ['Od kolikog pomeranja zida napolje u jednom sloju, u % širine linije, pali se jači ventilator.', 'Iz profila filamenta; vrednost zavisi od materijala.'],
+  ovhFan: ['Brzina ventilatora na prepustu.', 'Iz profila filamenta.'],
+  slowOn: ['Kad je sloj kraći od „Sloj traje bar", glava uspori da se sloj ohladi pre sledećeg.', 'Uključeno; najviše utiče na male predmete i vrh uskih vaza.'],
+  minLayerTime: ['Najkraće trajanje jednog sloja, u sekundama.', 'Iz profila filamenta (na primer 12 s za PETG HS).'],
+  minSpeed: ['Usporavanje zbog hlađenja ne ide ispod ove brzine.', '20 mm/s; presporo štampanje pravi kapljice na zidu.'],
+  temp2: ['Temperatura dizne posle prvog sloja; 0 ostavlja temperaturu iz šablona.', 'Uglavnom 0, jer profil filamenta već ima obe temperature.'],
+  bed2: ['Temperatura ploče posle prvog sloja; 0 ostavlja temperaturu iz šablona.', 'Uglavnom 0.'],
+  /* štampa */
+  layer: ['Za koliko se spirala podigne u jednom krugu, tj. prosečna debljina sloja.', '0,24–0,28 mm za abažure: deblji sloj je brži i bolje sakriva linije pod svetlom. Talas po Z menja debljinu oko ove vrednosti; prati proveru „Debljina sloja".'],
+  lineW: ['Širina linije zida, a time i debljina zida (jedan zid je jedna linija).', '0,5 mm za mlaznicu 0,4 daje čvrst zid koji lepo propušta svetlo. Šira linija traži veći protok.'],
+  vxy: ['Brzina štampe zida duž obima, u mm/s.', 'Talas sam usporava gde treba (Z brzina, protok, hlađenje). Sa Generic PLA (12 mm³/s), slojem 0,28 i linijom 0,5 protok ograničava već iznad oko 85 mm/s.'],
+  firstV: ['Brzina prvog sloja: dno ili prvi krug prstena.', '20–40 mm/s za dobro prianjanje.'],
+  cx: ['X koordinata ose predmeta na ploči.', '128 je sredina P2S ploče. Kod dna iz šablona Talas sam postavi centar dna.'],
+  cy: ['Y koordinata ose predmeta na ploči.', '128 je sredina P2S ploče. Kod dna iz šablona Talas sam postavi centar dna.'],
+  /* štampač i glava */
+  clearance: ['Koliko vrh dizne viri ispod grejnog bloka. Materijal pored dizne sme biti najviše toliko visok (minus rezerva), inače ga blok udari.', 'Izmeri šublerom na hladnoj glavi ili odštampaj kalibraciju amplitude i izaberi rezultat ispod. Podrazumevano je 2,5 mm, ali proveri na svom štampaču.'],
+  ductH: ['Visina donje ivice ventilatora (kanala za vazduh) iznad vrha dizne.', 'Izmeri šublerom; mora biti bar koliko i „Dizna viri ispod bloka".'],
+  clearMeasured: ['Potvrda da su mere glave izmerene na tvom štampaču. Dok nije uključena, „Sudar glave" je samo upozorenje.', 'Uključi kad izmeriš glavu ili izabereš rezultat kalibracije.'],
+  calibResult: ['Izbor poslednje čiste trake sa kalibracionog prstena: Talas upiše granicu glave i potvrdi mere.', 'Izaberi traku ispod one na kojoj je dizna počela da struže.'],
+  margin: ['Sigurnosna rezerva koja se oduzima od svih mera glave pri proveri sudara.', '0,3–0,5 mm. Veća rezerva je sigurnija, ali traži manju amplitudu.'],
+  noseR: ['Poluprečnik vrha dizne (konusa), dela glave najbližeg materijalu.', 'Oko 3 mm za standardnu diznu.'],
+  coneAngle: ['Ugao bočne strane konusa dizne prema ploči; određuje koliko visok materijal sme da bude blizu dizne.', 'Oko 40°; izmeri na slici dizne sa strane.'],
+  blockR: ['Koliko je grejni blok širok od ose dizne; do te udaljenosti važi „Dizna viri ispod bloka".', 'Oko 10 mm.'],
+  headR: ['Do koje udaljenosti od dizne se proverava sudar (ventilator i kućište glave).', '25 mm; veća vrednost je strožija provera.'],
+  slopeMax: ['Najveći dozvoljeni nagib putanje, tj. koliko strmo dizna ide gore-dole dok ide napred, u stepenima.', '20°. Strmija putanja slabije pritiska sloj ispod i može da struže; to je granica za proveru „Nagib putanje".'],
+  vzMax: ['Najveća brzina po Z osi; ako talas traži bržu, Talas uspori ceo pokret.', 'Iz šablona (P2S 20 mm/s).'],
+  flowMax: ['Najveći protok filamenta u mm³/s; iznad njega Talas usporava.', 'Iz aktivnog filamenta u šablonu: Generic PLA 12, Bambu PLA Basic oko 21.'],
+  accel: ['Ubrzanje glave po XY, za procenu vremena kao u firmveru.', 'Iz šablona; ne menjaj ručno osim ako znaš da štampač radi drugačije.'],
+  accelZ: ['Ubrzanje po Z osi, za procenu vremena.', 'Iz šablona.'],
+  jerkXY: ['Najveća promena brzine bez kočenja po X i Y; određuje koliko glava usporava na oštrim uglovima i žlebovima.', 'Iz šablona (P2S 9 mm/s).'],
+  jerkZ: ['Isto za Z osu.', 'Iz šablona.'],
+  maxH: ['Najveća visina štampe; Talas upozori ako predmet pređe.', 'P2S oko 250 mm.'],
+  density: ['Gustina filamenta, za računanje mase iz zapremine.', 'Iz filamenta u šablonu: PLA oko 1,24, PETG 1,27 g/cm³.'],
+  /* šablon i export */
+  tplDrop: ['Isečen fajl iz Bambu Studija. Iz njega Talas uzima start i kraj G-koda, limite štampača, aktivni filament i hlađenje, a dno samo ako tako izabereš.', 'U Bambu Studiju: Slice, pa File → Export → Export plate sliced file. Prevuci fajl ovde ili klikni.'],
+  tplCut: ['Koji deo šablona ostaje u gotovom fajlu: samo start i kraj (Talas pravi dno ili bez dna), dno do izabranog sloja, ili ceo predmet sa non-planar zidom na vrhu.', 'Za LAMBA abažur: „Samo start i kraj · Talas pravi dno". Dno iz šablona biraj samo kad ti treba baš to dno.'],
+  align: ['Podesi centar i prečnik dna tako da zid tačno sedne na dno iz šablona.', 'Vidi se kad je izabrano dno iz šablona; klikni ga posle svake promene prečnika dna.'],
+  exp2: ['Sklopi ceo G-code (šablon i zid), simulira svaki pokret sa celom glavom i tek onda nudi .gcode.3mf.', 'Pregledaj crvene pokrete i upozorenja, pa fajl otvori i u Bambu Studiju pre slanja na štampač.'],
+  expWall: ['Samo putanja zida u običnom .gcode fajlu, za proveru u drugom programu.', 'Nije za štampu: nema start, kraj ni hlađenje.'],
+  expShape: ['Geometrija abažura kao 3MF model, za proveru proporcija u Bambu Studiju.', 'Štampa se iz .gcode.3mf, ne iz ovog fajla.'],
+  batch: ['Isti abažur sa različitim imenima: jedno ime po redu ili CSV sa imenima u prvoj koloni.', 'Imena idu kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Svaki fajl prolazi proveru i simulaciju; u .zip idu samo ispravni, a za ostale dobiješ razlog.'],
+  batchLoad: ['Učitava listu imena iz CSV ili TXT fajla (prva kolona).', ''],
+  batchRun: ['Pravi jedan .gcode.3mf po imenu, proveri ga i spakuje sve u .zip.', 'Za odbijena imena napiše razlog i visinu.'],
+  presets: ['Sačuvaj trenutni oblik i šaru pod imenom u ovom pregledaču; izbor je u meniju „Preseti" gore.', 'Preset ne menja mere štampača i hlađenje iz šablona, a zaključan spoj ostaje.'],
+  pexp: ['Snima trenutna podešavanja u .json fajl, za drugi uređaj ili rezervu.', ''],
+  pimp: ['Učitava preset iz .json fajla.', ''],
+  /* projekat */
+  projName: ['Ime projekta u .talas fajlu i na listu za odluku.', 'Na primer LAMBA_Opal; verzije dobijaju V01, V02… automatski.'],
+  projSave: ['Čuva sve: parametre, izvorne fajlove (STL, sliku), postolje, šablon sa filamentom, verziju Talasa i zapisnik štampe.', 'Isti .talas fajl na drugom uređaju daje istu putanju.'],
+  projNew: ['Povećava broj verzije (V02, V03…) i čuva projekat.', 'Koristi pre većih izmena, da prethodna verzija ostane za poređenje.'],
+  projOpen: ['Otvara .talas fajl i vraća sva podešavanja i fajlove.', 'Talas proveri da li i dalje daje istu putanju kao kad je sačuvan.'],
+  projCmp: ['Učita drugi .talas i pokaže razlike: tabelu (visina, otvor, presek, rebra, rub, zid, spoj, vreme, masa) i boje u 3D gde se oblik razlikuje.', ''],
+  projApprove: ['Označi trenutnu verziju kao odobrenu i zapamti otisak njene putanje.', 'Kasnije Talas upozori ako otvoren projekat više ne daje istu putanju.'],
+  plog: ['Beleška o svakoj stvarnoj štampi: stvarno vreme (npr. 2:25), da li je uspela, napomena i fotografija.', 'Čuva se u .talas fajlu, a stvarno vreme se poredi sa procenom Talasa.'],
+  /* biblioteka */
+  libPhotos: ['Dve fotografije istog uzorka: sa ugašenom i sa upaljenom sijalicom.', 'Slikaj sa iste udaljenosti i pri istom svetlu u sobi, da se uzorci mogu porediti.'],
+  libData: ['Filament, zidovi, linija, sijalica i napomena uz fotografije.', 'Upiši tačan naziv i boju filamenta; to ćeš kasnije tražiti.'],
+  libAdd: ['Čuva fotografije i podatke u biblioteku ovog pregledača.', 'Izvezi biblioteku povremeno, da je ne izgubiš.'],
+  libCmp: ['Prikazuje dva izabrana uzorka jedan pored drugog, ugašeno i upaljeno.', 'Označi tačno dva uzorka u listi.'],
+  libExp: ['Pakuje sve uzorke i fotografije u .zip, za rezervu ili drugi uređaj.', ''],
+  libImp: ['Dodaje uzorke iz .zip biblioteke; postojeći uzorci ostaju.', ''],
+  /* trošak */
+  'cost-filKg': ['Cena kilograma filamenta za abažur.', 'Upiši stvarnu cenu kalema; Talas je množi sa masom abažura iz dizajna.'],
+  'cost-waste': ['Dodatak na masu filamenta za čišćenje dizne, probe i neuspele štampe.', '5–10 %.'],
+  'cost-baseG': ['Masa postolja u gramima.', 'Prepiši iz Bambu Studija.'],
+  'cost-baseH': ['Vreme štampe postolja u satima.', 'Prepiši iz Bambu Studija.'],
+  'cost-baseKg': ['Cena kilograma filamenta za postolje, na primer Silk Dark Copper.', ''],
+  'cost-printerHour': ['Trošak jednog sata rada štampača: struja i potrošni delovi (dizna, ploča, remenje).', 'Proceni iz računa za struju i cena delova; računa se za abažur i postolje.'],
+  'cost-assemblyMin': ['Koliko minuta treba da se sklopi i spakuje jedna lampa.', ''],
+  'cost-hourRate': ['Cena tvog sata rada; množi se sa vremenom sklapanja.', ''],
+  'cost-batch': ['Za koliko lampi se računa serija u tabeli ispod.', ''],
+  'cost-part': ['Cene kupljenih delova po lampi: grlo, kabl, prekidač, ambalaža.', 'Upiši 0 za delove koje ne koristiš.'],
+  costWalls: ['Računa masu, vreme i cenu po lampi za jedan zid, dupli zid u zoni i ceo dupli zid.', ''],
+  /* 3D pregled */
+  cmode: ['Šta boje u 3D znače. Visina: boja se menja od dna ka vrhu. Nagib: koliko strmo ide putanja (crveno preko granice). Brzina: gde Talas usporava. Debljina: tanji i deblji slojevi. Render: lampa sa svetlom iznutra. G-code: ceo fajl sa praznim hodovima, posle „Pregledaj i preuzmi".', 'Prevlačenje okreće pogled, desni klik ili Shift pomera, točkić ili dva prsta zumiraju.'],
+  ghost: ['Crta glavu (dizna, blok, ventilator) iznad najrizičnijeg mesta ili tačke koju si izabrao u proverama.', 'Crvena glava znači da tu udara u materijal.'],
+  stlOv: ['Preko putanje crta ivice originalnog STL-a, da vidiš šta se gubi jer se štampa samo spoljni zid.', ''],
+  decideBtn: ['Cela lampa spreda, sa boka, odozgo i iz ugla sedeće osobe; upaljeno, ugašeno ili samo silueta. Sve četiri slike mogu u jedan PNG.', 'Dok ne učitaš STL postolja, crta se probno postolje koje prati izabrani prelaz.'],
+  resetView: ['Vraća kameru na početni ugao i veličinu.', 'Isto radi i dupli klik na 3D pregled.'],
+  prog: ['Prikazuje putanju samo do izabranog dela, da vidiš unutrašnje slojeve i redosled štampe.', ''],
+  rBase: ['Boja filamenta u renderu.', 'Za opal izaberi toplu belu (oko #f3ede2).'],
+  rGlow: ['Boja svetla sijalice.', 'Topla bela je oko #ffc27a, neutralna oko #fff1dc.'],
+  rOn: ['Upaljeno: tamna soba i abažur koji svetli iznutra. Ugašeno: dnevno svetlo.', ''],
+  rStand: ['Prikazuje postolje ispod abažura: tvoj STL ili probno postolje dok STL nije učitan.', ''],
+  rStandCol: ['Boja postolja u renderu.', 'Za Silk Dark Copper oko #8b4a2b.'],
+  rSave: ['Slika 1600 × 1600 iz trenutnog ugla, za oglas ili poruku kupcu.', ''],
+  /* presek sklopa */
+  asmAng: ['Pod kojim uglom ravan kroz osu preseca lampu.', 'Za bajonet su najvažnija dva preseka: dugmad „Kroz zarez" i „Između zareza".'],
+  asmSnap: ['„Kroz zarez": presek kroz zarez bajoneta, gde prolaze zupci. „Između zareza": presek kroz punu ploču dna.', ''],
+  asmZoom: ['Uvećava rupu i zupce bajoneta, sa radijalnim zazorom i razmakom ispod zubaca.', ''],
+  asmJoin: ['Uvećava spoljnu ivicu dna abažura i obod postolja, sa razlikom u mm.', 'Za proveru prelaza („u istoj liniji", „abažur preko", „vidi se obod").'],
+  /* pregled za odluku */
+  dvLight: ['Upaljeno: tamna soba i abažur koji svetli. Ugašeno: dnevno svetlo, vide se oblik i boja.', ''],
+  dvSil: ['Sve crno na belom, samo obris lampe.', 'Za proporcije i ravnotežu oblika, bez uticaja boje i svetla.'],
+  dvStand: ['Uključuje ili isključuje postolje na slikama.', ''],
+  dvColors: ['Boje abažura i postolja samo za ove slike; render u aplikaciji ostaje isti.', ''],
+  dvSave: ['Sve četiri slike na jednom listu, sa merama, vremenom, masom i datumom (PNG).', ''],
+};
+
+const hEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Ikonica pomoći; title je naziv opcije (za čitač ekrana i naslov u oblačiću).
+function infoBtn(key, title) {
+  if (!HELP[key]) return '';
+  const t = title || HELP_T[key] || key;
+  return `<button type="button" class="info" data-help="${hEsc(key)}" data-title="${hEsc(t)}" aria-label="Pomoć: ${hEsc(t)}" aria-expanded="false" aria-controls="tip"></button>`;
+}
+// zamena oznaka <i data-info="ključ"> u statičnoj stranici
+function decorateHelp(root) {
+  (root || document).querySelectorAll('i[data-info]').forEach((el) => { el.outerHTML = infoBtn(el.dataset.info, el.dataset.title || null); });
+}
+
+const tipEl = document.createElement('div');
+tipEl.className = 'tip'; tipEl.id = 'tip'; tipEl.hidden = true;
+tipEl.setAttribute('role', 'dialog'); tipEl.setAttribute('aria-labelledby', 'tipT');
+tipEl.innerHTML = '<div class="tiphead"><b id="tipT"></b><button type="button" class="tipx" aria-label="Zatvori pomoć">×</button></div><div id="tipB"></div>';
+document.body.appendChild(tipEl);
+let tipFor = null;
+
+// opseg i podrazumevana vrednost za kontrole iz šeme
+function helpRange(key) {
+  if (typeof ITEMS === 'undefined' || !window.NP) return '';
+  const it = ITEMS.find((x) => x.k === key), d = window.NP.DEFAULTS[key];
+  if (!it || d === undefined) return '';
+  const num = (v) => String(+Number(v).toFixed(4)).replace('.', ',').replace(/^-/, '−'), u = it.u ? ' ' + it.u : '';
+  if (it.min != null) return `Od ${num(it.min)} do ${num(it.max)}${u} · podrazumevano ${num(d)}${u}`;
+  if (it.type === 'check') return `Podrazumevano ${d ? 'uključeno' : 'isključeno'}`;
+  if (it.opts) { const o = it.opts.find((x) => x[0] === d); return o ? `Podrazumevano: ${o[1]}` : ''; }
+  return '';
+}
+function showHelp(btn) {
+  const key = btn.dataset.help, h = HELP[key];
+  if (!h) return;
+  if (tipFor) tipFor.setAttribute('aria-expanded', 'false');
+  tipFor = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  document.getElementById('tipT').textContent = btn.dataset.title || HELP_T[key] || key;
+  const rg = helpRange(key);
+  document.getElementById('tipB').innerHTML = `<p><b>Šta radi.</b> ${hEsc(h[0])}</p>` + (h[1] ? `<p><b>Kako podesiti.</b> ${hEsc(h[1])}</p>` : '') + (rg ? `<p class="mini">${hEsc(rg)}</p>` : '');
+  tipEl.hidden = false;
+  placeTip();
+}
+function placeTip() {
+  if (!tipFor || tipEl.hidden) return;
+  const r = tipFor.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  tipEl.style.maxWidth = Math.min(340, vw - 16) + 'px';
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = Math.min(Math.max(8, r.left - 12), vw - w - 8), y = r.bottom + 6;
+  if (y + h > vh - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+  tipEl.style.left = x + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideHelp(focusBack) {
+  if (tipEl.hidden) return;
+  tipEl.hidden = true;
+  if (tipFor) { tipFor.setAttribute('aria-expanded', 'false'); if (focusBack) tipFor.focus(); }
+  tipFor = null;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button.info');
+  if (b) { e.preventDefault(); e.stopPropagation(); if (tipFor === b && !tipEl.hidden) hideHelp(); else showHelp(b); return; }
+  if (e.target.closest && e.target.closest('.tipx')) { hideHelp(true); return; }
+  if (!tipEl.hidden && !tipEl.contains(e.target)) hideHelp();
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tipEl.hidden) { e.stopPropagation(); hideHelp(true); } }, true);
+// pri pomeranju stranice ili panela oblačić prati ikonicu; zatvara se tek kad ikonica izađe iz vidnog polja
+function followTip(e) {
+  if (tipEl.hidden || !tipFor || (e && e.target instanceof Node && tipEl.contains(e.target))) return;
+  const r = tipFor.getBoundingClientRect();
+  if (!tipFor.isConnected || r.bottom < 0 || r.top > window.innerHeight || (!r.width && !r.height)) { hideHelp(); return; }
+  placeTip();
+}
+document.addEventListener('scroll', followTip, true);
+window.addEventListener('resize', () => followTip());
+decorateHelp();

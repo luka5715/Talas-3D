@@ -55,6 +55,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - **Oblik za Bambu Studio** (`.3mf` sa geometrijom), za proveru proporcija; kod STL-a alat upozori koliko modela se gubi (štampa se samo spoljni obris) i može da prikaže original preko putanje
 - **Render sa svetlom iznutra** i PNG slika za oglase, pre nego što išta odštampaš
 - Preseti, undo/redo, pamćenje podešavanja; računanje u Web Workeru da klizači ne seckaju
+- **Pomoć uz svaku opciju**: ikonica „i" pored naziva kaže šta opcija radi i kako se podešava, uz opseg i podrazumevanu vrednost
 
 **Sklop, spoj i sijalica**
 - **Presek sklopa** ispod 3D pregleda: abažur, postolje iz STL-a, grlo E27 i sijalica, pod bilo kojim uglom (kroz zarez ili između zareza), uz uvećanje spoja
@@ -91,6 +92,7 @@ Ceo alat je jedan statičan `index.html`, bez servera i bez zavisnosti.
 
 ```
 src/core.js         generator, šare, dno, reljef, STL, provere, planer, G-code, simulacija, .gcode.3mf (ZIP, MD5, CRC32)
+src/ui/help.js      pomoć uz svaku opciju (ikonica „i" i oblačić)
 src/ui/base.js      stanje, preseti, kontrole, undo
 src/ui/compute.js   Web Worker, maska teksta, tekstura, pokazatelji, provere
 src/ui/view.js      WebGL: putanja, render sa svetlom, ceo G-code, glava
