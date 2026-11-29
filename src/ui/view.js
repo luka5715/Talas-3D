@@ -46,7 +46,7 @@ gl_FragColor=vec4(col,1.0);}`);
   for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc', 'xp', 'xc']) B[k] = gl.createBuffer();
   const SI = gl.createBuffer();
   let nOv = 0, ovIdx = null, nPts = 0, nGrid = 0, nTpl = 0, nBot = 0, nMesh = 0, nGhost = 0, nSurf = 0, surfFor = null, nG = 0, meshStep = 1, pal = null, frame = 0, sim = null;
-  let meshAt = null, nStl = 0;
+  let meshAt = null, nStl = 0, focusI = -1, focusBad = false;
   const cam = { yaw: -1.8, pitch: 0.38, dist: 420, tx: 128, ty: 128, tz: 80 };
   const FOV = 35 * DEGR;
 
@@ -96,7 +96,10 @@ gl_FragColor=vec4(col,1.0);}`);
     for (let i = 0; i < N; i++) {
       const s = Math.min(i, A.M - 1);
       let col;
-      if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
+      if (colorMode === 'diff' && DIFF && DIFF.delta && DIFF.delta.length === N) {
+        const dv = DIFF.delta[i];
+        col = !isFinite(dv) ? mix3(pal.bg, pal.tpl, 0.6) : Math.abs(dv) < 0.15 ? mix3(pal.bg, pal.tpl, 0.25) : dv > 0 ? mix3(pal.warn, pal.err, Math.min(1, (Math.abs(dv) - 0.15) / 3)) : mix3(pal.slate, pal.p0, Math.min(1, (Math.abs(dv) - 0.15) / 3));
+      } else if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
       else if (colorMode === 'speed') col = mix3(pal.warn, pal.slate, Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)));
       else if (colorMode === 'thick') { const u = (G.t[i] - P.layer) / (0.25 * P.layer); col = u < 0 ? mix3(pal.p1, pal.slate, Math.min(1, -u)) : mix3(pal.p1, pal.warn, Math.min(1, u)); }
       else {
@@ -114,7 +117,7 @@ gl_FragColor=vec4(col,1.0);}`);
     const N = G.x.length, pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { pos[i * 3] = G.x[i]; pos[i * 3 + 1] = G.y[i]; pos[i * 3 + 2] = G.z[i]; }
     bind(B.pp, pos);
-    nPts = N;
+    nPts = N; focusI = -1;
     // zaklon za linije iza zida: trake na svakih meshStep slojeva, spojene po istom zidu (prev), i kod duplog zida u zoni
     meshStep = Math.max(1, Math.round(1.1 / P.layer));
     const pv = G.prev, lay = G.lay, low = new Int32Array(N);
@@ -204,7 +207,8 @@ gl_FragColor=vec4(col,1.0);}`);
     if (viewMode === 'gcode' && sim) {
       const k = Math.max(0, Math.min(sim.n - 1, Math.round(sim.n * ($('#prog').value / 1000)) - 1));
       ghostAt(sim.pos[k * 6 + 3], sim.pos[k * 6 + 4], sim.pos[k * 6 + 5], !!sim.flag[k]);
-    } else if (G && HC) {
+    } else if (G && focusI >= 0 && focusI < G.x.length) ghostAt(G.x[focusI], G.y[focusI], G.z[focusI], focusBad);
+    else if (G && HC) {
       const i = HC.worstI >= 0 ? HC.worstI : Math.floor(G.x.length / 2);
       ghostAt(G.x[i], G.y[i], G.z[i], HC.worstEx > 0);
     }
@@ -219,6 +223,11 @@ gl_FragColor=vec4(col,1.0);}`);
     }
     const sw2 = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
     const extra = (nTpl ? sw2(pal.tpl, 'zadržano iz šablona') : '') + (nStl ? sw2(pal.warn, 'original (STL)') : '');
+    if (colorMode === 'diff' && DIFF) {
+      const sw = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
+      el.innerHTML = `<span>sada prema ${esc(DIFF.nameB)}:</span>` + sw(mix3(pal.bg, pal.tpl, 0.25), 'isto') + sw(pal.warn, 'šire ili više') + sw(pal.slate, 'uže ili niže') + sw(mix3(pal.bg, pal.tpl, 0.6), 'nema u njoj');
+      return;
+    }
     const L = {
       height: [`linear-gradient(90deg,${css3(pal.p0)},${css3(pal.p1)})`, 'dole', 'gore'],
       slope: [`linear-gradient(90deg,${css3(pal.ok)},${css3(pal.warn)} 75%,${css3(pal.err)})`, '0°', `${P.slopeMax}°`],
@@ -316,6 +325,16 @@ gl_FragColor=vec4(col,1.0);}`);
     }
     if (nGhost) { gl.disable(gl.DEPTH_TEST); lines(B.hp, B.hc, gl.LINES, 0, nGhost); gl.enable(gl.DEPTH_TEST); }
   }
+  // pokaži tačku putanje: kamera na nju, glava iznad nje
+  function focus(i, bad) {
+    if (!G || i == null || i < 0 || i >= G.x.length) return;
+    cam.tx = G.x[i]; cam.ty = G.y[i]; cam.tz = G.z[i];
+    const dx = G.x[i] - P.cx, dy = G.y[i] - P.cy;
+    if (Math.hypot(dx, dy) > 1) { cam.yaw = Math.atan2(dy, dx); cam.pitch = 0.25; }
+    cam.dist = Math.max(60, Math.min(cam.dist, 140));
+    focusI = i; focusBad = !!bad;
+    setGhost(); draw();
+  }
   function fit() {
     cam.tx = P.cx; cam.ty = P.cy; cam.tz = (A ? A.zMax : P.H) * 0.45;
     const R = Math.max(G ? G.rOut : P.dBot / 2, (A ? A.zMax : P.H) * 0.62);
@@ -366,5 +385,5 @@ gl_FragColor=vec4(col,1.0);}`);
     drawNow();
     return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
   }
-  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, capture, hasSurface: !!U32 };
+  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, focus, capture, hasSurface: !!U32 };
 }

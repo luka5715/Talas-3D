@@ -23,6 +23,8 @@ const DEFAULTS = Object.freeze({
   bottomH: 1.6, hole: 'bayonet', holeD: 55.8, notchD: 62, notches: 3, notchW: 26, bayClear: 0,
   // uzorak dela abažura
   sample: false, sampleZ: 60, sampleH: 25,
+  // sklop: grlo, sijalica, naleganje na postolje, zaključan spoj
+  holder: 'aling', holderTop: 25, bulb: 'A60', bulbD: 60, bulbL: 108, bulbMargin: 0, seatAuto: true, seatZ: 0, jointName: '', jointLock: false,
   // štampa
   layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
   // hlađenje i temperatura posle prvog sloja (iz aktivnog filamenta kad se učita šablon)
@@ -312,7 +314,7 @@ function generate(pIn, assets) {
   const rel = S.relief ? new Float32Array(NN) : null, rr = S.relief ? new Float32Array(NN) : null;
   const tr = Math.max(4, Math.round(n / 60));
   const lastStart = [-1, -1];
-  let reliefStep = 0, reliefStepZ = 0, N = 0, prevWall = revs.length ? revs[0].wall : 0, anyDbl = false;
+  let reliefStep = 0, reliefStepZ = 0, reliefStepI = -1, N = 0, prevWall = revs.length ? revs[0].wall : 0, anyDbl = false;
   for (let r = 0; r < revs.length && N < NN - 1; r++) {
     const rv = revs[r], cur = rv.wall ? -gap : 0, from = r ? (prevWall ? -gap : 0) : cur;
     if (rv.wall) anyDbl = true;
@@ -330,21 +332,21 @@ function generate(pIn, assets) {
       lay[i] = rv.pre ? -1 : rv.layer + (rv.dbl ? 0.5 * (rv.wall + j / n) : j / n);
       if (rr) {
         rr[i] = rad; rel[i] = rad - S.base(th, zd) - off;
-        if (pv >= 0 && !revs[r].pre) { const d = Math.abs(rad - rr[pv]); if (d > reliefStep) { reliefStep = d; reliefStepZ = zd; } }
+        if (pv >= 0 && !revs[r].pre) { const d = Math.abs(rad - rr[pv]); if (d > reliefStep) { reliefStep = d; reliefStepZ = zd; reliefStepI = i; } }
       }
     }
     lastStart[rv.wall] = N - n;
     prevWall = rv.wall;
   }
   const cut = (a) => a.slice(0, N);
-  let overhang = 0;
+  let overhang = 0, ovhZ = z0, ovhTh = 0;
   for (let a = 0; a < 36; a++) {
     const th = (TAU * a) / 36;
     let pr = S.base(th, z0 + zs);
     for (let k = 1; k <= 120; k++) {
       const za = z0 + ((zTop - z0) * (k - 1)) / 120, zc = z0 + ((zTop - z0) * k) / 120, r2 = S.base(th, zc + zs);
       const ang = Math.atan2(Math.abs(r2 - pr), zc - za) / DEG;
-      if (ang > overhang) overhang = ang;
+      if (ang > overhang) { overhang = ang; ovhZ = (za + zc) / 2; ovhTh = th; }
       pr = r2;
     }
   }
@@ -355,7 +357,7 @@ function generate(pIn, assets) {
   const dwEnd = isFinite(dwTop) && anyDbl ? dwTop + zs : anyDbl ? zTopD : 0;
   return {
     p, x: cut(x), y: cut(y), z: cut(z), t: cut(t), lay: cut(lay), prev: cut(prev), revWall, n, L, rpl: anyDbl ? 2 : 1, pre, z0, zTop, zs, dwEnd,
-    loops: (zTop - z0) / h, dw: anyDbl, rOut: rMax + p.lineW / 2, overhang, reliefStep, reliefStepZ, rel: rel ? cut(rel) : null, bottom,
+    loops: (zTop - z0) / h, dw: anyDbl, rOut: rMax + p.lineW / 2, overhang, ovhZ, ovhTh, reliefStep, reliefStepZ, reliefStepI, rel: rel ? cut(rel) : null, bottom,
     textActive: S.textActive, texActive: S.texActive, stlActive: S.stl, stlLoss: S.stl && assets.stl ? assets.stl.lossFrac || 0 : 0, sample,
   };
 }
@@ -498,7 +500,8 @@ function analyze(g) {
   const aFil = Math.PI * (p.filD / 2) ** 2;
   const E = new Float32Array(M), V = new Float32Array(M), F = new Float32Array(M), S = new Float32Array(M), LXY = new Float32Array(M), L3 = new Float32Array(M);
   let time0 = 0, len = 0, vol = 0, maxSlope = 0, vzNeed = 0, flowNeed = 0, nCapZ = 0, nCapF = 0;
-  let tMin = Infinity, tMax = -Infinity, zMax = -Infinity;
+  let tMin = Infinity, tMax = -Infinity, zMax = -Infinity, iSlope = 0, iTmin = -1, iTmax = -1, iZmax = 0, iRmax = 0, rMaxP = 0;
+  let tNom = 0, tZcap = 0, tFcap = 0;
   const steadyFrom = pre + 2 * g.L;
   for (let i = 0; i < M; i++) {
     const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i];
@@ -508,19 +511,25 @@ function analyze(g) {
     let v = v0;
     const sl = Math.atan2(adz, lxy) / DEG;
     S[i] = sl;
-    if (sl > maxSlope) maxSlope = sl;
+    if (sl > maxSlope) { maxSlope = sl; iSlope = i; }
     const vzReq = (v0 * adz) / lxy;
     if (vzReq > vzNeed) vzNeed = vzReq;
     if (vzReq > p.vzMax) { v = (p.vzMax * lxy) / adz; nCapZ++; }
+    const vZ = v;
     const fReq = p.lineW * ts * v0;
     if (fReq > flowNeed) flowNeed = fReq;
     if (p.lineW * ts * v > p.flowMax) { v = p.flowMax / (p.lineW * ts); nCapF++; }
     V[i] = Math.max(2, v); LXY[i] = lxy; L3[i] = l3;
+    tNom += lxy / v0; tZcap += lxy / vZ - lxy / v0; tFcap += lxy / V[i] - lxy / vZ;
     E[i] = (p.lineW * ts * lxy) / aFil;
     time0 += lxy / v0; len += lxy; vol += p.lineW * ts * lxy;
-    if (i >= steadyFrom) { if (t[i] < tMin) tMin = t[i]; if (t[i] > tMax) tMax = t[i]; }
+    if (i >= steadyFrom) { if (t[i] < tMin) { tMin = t[i]; iTmin = i; } if (t[i] > tMax) { tMax = t[i]; iTmax = i; } }
   }
-  for (let i = 0; i <= M; i++) if (z[i] > zMax) zMax = z[i];
+  for (let i = 0; i <= M; i++) {
+    if (z[i] > zMax) { zMax = z[i]; iZmax = i; }
+    const r = (x[i] - p.cx) ** 2 + (y[i] - p.cy) ** 2;
+    if (r > rMaxP) { rMaxP = r; iRmax = i; }
+  }
   if (!isFinite(tMin)) tMin = tMax = p.layer;
   // hlađenje: svaki sloj traje bar minLayerTime (kao u Bambu profilu), ali ne sporije od minSpeed
   const nLay = Math.max(1, Math.ceil(g.loops) + 2), layerTime = new Float64Array(nLay + 1), layerOvh = new Float32Array(nLay + 1);
@@ -536,7 +545,8 @@ function analyze(g) {
       if (d > 0) { const k = li(Math.min(i, M - 1)), r = d / p.lineW; if (r > layerOvh[k]) layerOvh[k] = r; }
     }
   }
-  let nSlow = 0, vSlowest = Infinity;
+  let nSlow = 0, vSlowest = Infinity, tCapped = 0;
+  for (let i = 0; i < M; i++) tCapped += LXY[i] / V[i];
   if (p.slowOn && p.minLayerTime > 0) {
     const fac = new Float64Array(nLay + 1).fill(1), cnt = new Int32Array(nLay + 1);
     for (let i = 0; i < M; i++) cnt[li(i)]++;
@@ -557,7 +567,7 @@ function analyze(g) {
   let naive = 0;
   for (let i = 0; i < M; i++) { F[i] = ((V[i] * L3[i]) / LXY[i]) * 60; naive += LXY[i] / V[i]; }
   const pl = plannerTimes(x, y, z, F, p);
-  let bTime = 0, bVol = 0, bLen = 0, bottomE = null, bottomT = null;
+  let bTime = 0, bVol = 0, bLen = 0, bottomE = null, bottomT = null, bExt = 0, bTr = 0;
   if (g.bottom) {
     const B = g.bottom, nb = B.x.length;
     bottomE = new Float32Array(nb); bottomT = new Float32Array(nb);
@@ -570,13 +580,17 @@ function analyze(g) {
         tt = lxy / B.v[i];
       } else tt = lxy / p.travelV + (lxy > 2 ? 0.35 : 0) + (B.z[i] !== B.z[i - 1] ? 0.3 : 0);
       bottomT[i] = tt * 1.12; bTime += tt * 1.12;
+      if (B.kind[i]) bExt += tt * 1.12; else bTr += tt * 1.12;
     }
   }
+  // kuda odlazi vreme: dno, zid punom brzinom, i koliko dodaju ograničenja (zbir = ukupno vreme)
+  const breakdown = { bottomExt: bExt, bottomTravel: bTr, wallNominal: tNom, zCap: tZcap, flowCap: tFcap, cooling: naive - tCapped, accel: pl.total - naive };
   return {
     E, V, F, S, LXY, T: pl.T, M, time: pl.total + bTime, wallTime: pl.total, naive, time0: time0 + bTime, len: len + bLen,
     vol: vol + bVol, filLen: (vol + bVol) / aFil, mass: ((vol + bVol) / 1000) * p.density, wallMass: (vol / 1000) * p.density, bottomE, bottomT, bottomTime: bTime,
     maxSlope, vzNeed, flowNeed, nCapZ, nCapF, tMin, tMax, zMax: Math.max(zMax, g.bottom ? p.bottomH : 0), overhang: g.overhang,
     layerTime: Float32Array.from(layerTime), layerOvh, nSlow, vSlowest: isFinite(vSlowest) ? vSlowest : 0,
+    breakdown, at: { slope: iSlope, tMin: iTmin, tMax: iTmax, zMax: iZmax, rMax: iRmax },
   };
 }
 
@@ -618,20 +632,30 @@ function headCheck(g, samples) {
 
 /* ---------------- provere ---------------- */
 
+// Prva tačka putanje blizu ugla th i visine z (za pokazivanje mesta u pregledu).
+function pointNear(g, th, z) {
+  const n = g.n, revs = Math.floor((g.x.length - 1) / n) + 1;
+  let r = 0;
+  while (r + 1 < revs && g.z[(r + 1) * n] <= z) r++;
+  const j = Math.round((((th % TAU) + TAU) % TAU) / TAU * n) % n;
+  return Math.min(g.x.length - 1, r * n + j);
+}
 function checks(g, a, hc, tplState) {
   const p = g.p, out = [];
   const add = (id, level, title, detail, zAt) => out.push({ id, level, title, detail, z: zAt });
+  const at = (i) => { const c = out[out.length - 1]; if (c && i != null && i >= 0) { c.i = i; c.z = g.z[i]; } };
   const r = g.rOut;
   const fits = p.cx - r >= p.bedMargin && p.cx + r <= p.bedW - p.bedMargin && p.cy - r >= p.bedMargin && p.cy + r <= p.bedD - p.bedMargin;
-  add('bed', fits ? 'ok' : 'err', 'Ploča', `najširi deo Ø${fmt(2 * r, 1)} mm` + (fits ? ', staje' : `, ne staje uz marginu ${p.bedMargin} mm`));
-  add('height', a.zMax <= p.maxH ? 'ok' : 'err', 'Visina', `${fmt(a.zMax, 1)} od ${fmt(p.maxH, 0)} mm`);
+  add('bed', fits ? 'ok' : 'err', 'Ploča', `najširi deo Ø${fmt(2 * r, 1)} mm` + (fits ? ', staje' : `, ne staje uz marginu ${p.bedMargin} mm`)); at(a.at && a.at.rMax);
+  add('height', a.zMax <= p.maxH ? 'ok' : 'err', 'Visina', `${fmt(a.zMax, 1)} od ${fmt(p.maxH, 0)} mm`); at(a.at && a.at.zMax);
   if (g.sample) add('sample', 'info', 'Uzorak', `isečak ${fmt(g.zs + g.z0, 1)}–${fmt(g.zs + g.zTop, 1)} mm iz dizajna, štampa se bez dna`);
   if (p.pattern === 'calib') add('calib', 'info', 'Kalibracija', 'Gornje trake namerno prelaze granicu glave. Prati štampu i zaustavi je kad dizna počne da struže, pa upiši poslednju čistu traku.');
   const hl = hc.worstEx > 0 ? (p.pattern === 'calib' ? 'warn' : 'err') : p.clearMeasured ? 'ok' : 'warn';
   add('head', hl, 'Sudar glave', hc.worstEx > 0
     ? `na ${fmt(hc.worstZ, 1)} mm visine materijal je ${fmt(hc.worstAllowed + hc.worstEx, 2)} mm iznad vrha dizne, ${fmt(hc.worstD, 1)} mm od nje; dozvoljeno je ${fmt(hc.worstAllowed, 2)} mm sa rezervom`
     : `najviši materijal u krugu ${fmt(p.headR, 0)} mm je ${fmt(hc.worstRise, 2)} mm iznad vrha dizne, glava ga prelazi` + (p.clearMeasured ? '' : '. Mere glave nisu potvrđene.'), hc.worstEx > 0 ? hc.worstZ : undefined);
-  add('slope', a.maxSlope <= p.slopeMax ? 'ok' : 'warn', 'Nagib putanje', `najviše ${fmt(a.maxSlope, 1)}°, granica ${fmt(p.slopeMax, 0)}°`);
+  at(hc.worstI);
+  add('slope', a.maxSlope <= p.slopeMax ? 'ok' : 'warn', 'Nagib putanje', `najviše ${fmt(a.maxSlope, 1)}°, granica ${fmt(p.slopeMax, 0)}°`); at(a.at && a.at.slope);
   add('vz', a.nCapZ ? 'info' : 'ok', 'Z brzina', a.nCapZ
     ? `${fmt(p.vxy, 0)} mm/s traži do ${fmt(a.vzNeed, 1)} mm/s po Z, pa se ${fmt((100 * a.nCapZ) / a.M, 0)}% putanje usporava na ${fmt(p.vzMax, 1)}`
     : `najviše ${fmt(a.vzNeed, 1)} mm/s, limit ${fmt(p.vzMax, 1)}`);
@@ -644,10 +668,13 @@ function checks(g, a, hc, tplState) {
     (p.temp2 > 0 ? `; od 2. sloja dizna ${fmt(p.temp2, 0)} °C` : ''));
   const tLo = Math.max(0.06, 0.45 * p.layer), tHi = 0.8 * p.nozzle;
   add('thick', a.tMin < tLo || a.tMax > tHi ? 'warn' : 'ok', 'Debljina sloja', `${fmt(a.tMin, 3)}–${fmt(a.tMax, 3)} mm, preporuka ${fmt(tLo, 2)}–${fmt(tHi, 2)}`);
+  if (a.at) at(a.tMin < tLo ? a.at.tMin : a.tMax > tHi ? a.at.tMax : null);
   add('ovh', a.overhang <= 45 ? 'ok' : a.overhang <= 60 ? 'warn' : 'err', 'Nagib zida', `najviše ${fmt(a.overhang, 0)}° od vertikale`);
+  if (g.ovhZ != null) at(pointNear(g, g.ovhTh, g.ovhZ - g.zs));
   if (g.textActive || g.texActive) {
     const lim = 0.45 * p.lineW, okR = g.reliefStep <= lim;
     add('relief', okR ? 'ok' : 'warn', 'Reljef', `najveći skok između slojeva ${fmt(g.reliefStep, 2)} mm` + (okR ? `, granica ${fmt(lim, 2)}` : ` na ${fmt(g.reliefStepZ, 1)} mm visine, granica ${fmt(lim, 2)}. Smanji dubinu ili povećaj slova.`), okR ? undefined : g.reliefStepZ);
+    at(g.reliefStepI);
   }
   if (p.text && !g.textActive) add('text', 'info', 'Tekst', 'Pripremam slova…');
   if (g.bottom) {
@@ -1737,6 +1764,361 @@ async function build3mf(tf, gcode, ex) {
   return { bytes: writeZip(out), md5: sum };
 }
 
+/* ---------------- sklop: presek, spoj sa postoljem, grlo i sijalica ---------------- */
+
+const TALAS_VERSION = '3.2';
+// mere spoja abažura i postolja: kad je spoj zaključan, ove vrednosti ostaju iste dok se menja oblik
+const JOINT_KEYS = ['base', 'bottomH', 'hole', 'holeD', 'notchD', 'notches', 'notchW', 'bayClear'];
+const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k]; return r; };
+
+// Zid na visini z: najmanji unutrašnji i najveći spoljni poluprečnik po obimu (nA uglova).
+function wallRadii(p, S, z, nA) {
+  const w = p.lineW, z0D = designZ0(p);
+  const dw = p.doubleWall && (!(p.dwZone > 0) || z < z0D + p.dwZone) ? 0.92 * w : 0;
+  let rin = Infinity, rout = 0, thIn = 0, thOut = 0;
+  for (let k = 0; k < nA; k++) {
+    const th = (TAU * k) / nA, rc = S.rc(th, Math.max(0.01, z));
+    if (rc - w / 2 - dw < rin) { rin = rc - w / 2 - dw; thIn = th; }
+    if (rc + w / 2 > rout) { rout = rc + w / 2; thOut = th; }
+  }
+  return { rin, rout, thIn, thOut };
+}
+const shapeOf = (pIn, assets) => { const p = withDefaults(pIn), z0D = designZ0(p), zTop = Math.max(z0D + 1, p.H); return { p, z0D, zTop, S: makeShape(p, assets || {}, z0D, zTop) }; };
+
+// Presek abažura ravni kroz osu pod uglom th: spoljna i unutrašnja ivica zida (r, z) i ploča dna.
+function shadeSection(pIn, assets, th) {
+  const { p, z0D, zTop, S } = shapeOf(pIn, assets), w = p.lineW;
+  const nZ = clamp(Math.ceil(zTop / 0.5), 24, 700), outer = new Float32Array(2 * (nZ + 1)), inner = new Float32Array(2 * (nZ + 1));
+  for (let k = 0; k <= nZ; k++) {
+    const z = (zTop * k) / nZ, rc = S.rc(th, Math.max(0.01, z));
+    const dw = p.doubleWall && (!(p.dwZone > 0) || z < z0D + p.dwZone) ? 0.92 * w : 0;
+    outer[2 * k] = rc + w / 2; outer[2 * k + 1] = z; inner[2 * k] = rc - w / 2 - dw; inner[2 * k + 1] = z;
+  }
+  const plate = p.base === 'own' ? { r0: p.hole === 'none' ? 0 : holeRadius(p, th), r1: S.rc(th, p.bottomH) - w / 2, z0: 0, z1: p.bottomH } : null;
+  return { th, outer, inner, plate, H: zTop, amp: ampMax(p) };
+}
+
+// Presek STL-a ravni kroz vertikalnu osu (cx, cy) pod uglom th: duži [r0, z0, r1, z1], r < 0 je suprotna strana (th + π).
+// Temena tačno na ravni se računaju kao „iznad" (polu-otvoren test), pa presek kroz ivice mreže nije prazan.
+function stlSection(tris, cx, cy, zmin, th) {
+  const ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux, out = [];
+  for (let o = 0; o < tris.length; o += 9) {
+    const q = [];
+    for (let e = 0; e < 3; e++) {
+      const i = o + e * 3, j = o + ((e + 1) % 3) * 3;
+      const di = (tris[i] - cx) * nx + (tris[i + 1] - cy) * ny, dj = (tris[j] - cx) * nx + (tris[j + 1] - cy) * ny;
+      if (di >= 0 !== dj >= 0) {
+        const f = di / (di - dj), x = tris[i] + (tris[j] - tris[i]) * f, y = tris[i + 1] + (tris[j + 1] - tris[i + 1]) * f, z = tris[i + 2] + (tris[j + 2] - tris[i + 2]) * f;
+        q.push((x - cx) * ux + (y - cy) * uy, z - zmin);
+      }
+    }
+    if (q.length >= 4) out.push(q[0], q[1], q[2], q[3]);
+  }
+  return Float32Array.from(out);
+}
+
+// Presek trouglova sa ravni z (iznad dna STL-a): poziva fn(x0, y0, x1, y1) za svaku duž, koordinate oko ose.
+function stlSliceZ(tris, cx, cy, zmin, zl, fn) {
+  for (let o = 0; o < tris.length; o += 9) {
+    const za = tris[o + 2] - zmin, zb = tris[o + 5] - zmin, zc = tris[o + 8] - zmin;
+    if ((za < zl && zb < zl && zc < zl) || (za >= zl && zb >= zl && zc >= zl)) continue;
+    const q = [];
+    for (let e = 0; e < 3; e++) {
+      const i = o + e * 3, j = o + ((e + 1) % 3) * 3, z1 = tris[i + 2] - zmin, z2 = tris[j + 2] - zmin;
+      if (z1 >= zl !== z2 >= zl) { const f = (zl - z1) / (z2 - z1); q.push(tris[i] + (tris[j] - tris[i]) * f - cx, tris[i + 1] + (tris[j + 1] - tris[i + 1]) * f - cy); }
+    }
+    if (q.length >= 4) fn(q[0], q[1], q[2], q[3]);
+  }
+}
+// Najveći poluprečnik u ravni z (svi uglovi), tačno: kod duži je najdalja tačka uvek na kraju.
+function stlRmaxAt(base, zl) {
+  let m = -1;
+  stlSliceZ(base.tris, base.cx, base.cy, base.zmin, zl, (x0, y0, x1, y1) => { const r = Math.max(Math.hypot(x0, y0), Math.hypot(x1, y1)); if (r > m) m = r; });
+  return m;
+}
+// Najveći poluprečnik po uglu (nb uglova) u ravni z; korak uzorkovanja prati ugaonu rezoluciju, pa nema praznih uglova.
+function stlRingAt(base, zl, nb) {
+  const out = new Float32Array(nb).fill(-1), dA = TAU / nb;
+  stlSliceZ(base.tris, base.cx, base.cy, base.zmin, zl, (x0, y0, x1, y1) => {
+    const rmin = Math.max(1, Math.min(Math.hypot(x0, y0), Math.hypot(x1, y1))), step = Math.max(0.01, 0.45 * rmin * dA);
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let k = 0; k <= steps; k++) {
+      const x = x0 + ((x1 - x0) * k) / steps, y = y0 + ((y1 - y0) * k) / steps, r = Math.hypot(x, y);
+      const b = Math.floor((((Math.atan2(y, x) + TAU) % TAU) / TAU) * nb) % nb;
+      if (r > out[b]) out[b] = r;
+    }
+  });
+  return out;
+}
+
+// Najveći poluprečnik materijala oko ose po visini i uglu (mreža), u opsegu [zLo, zHi] iznad dna STL-a.
+function stlGridRange(tris, cx, cy, zmin, zLo, zHi, dz, nb) {
+  const nz = Math.max(2, Math.round((zHi - zLo) / dz) + 1), grid = new Float32Array(nz * nb).fill(-1), base = { tris, cx, cy, zmin };
+  for (let l = 0; l < nz; l++) grid.set(stlRingAt(base, zLo + l * dz, nb), l * nb);
+  return { grid, nz, nb, zLo, dz, z: (l) => zLo + l * dz };
+}
+
+// Spoj abažura (sopstveno dno sa rupom ili bajonetom) i postolja iz STL-a.
+// base = { tris, cx, cy, zmin, H }; o.seat = ručno zadata visina naleganja (mm iznad dna postolja).
+function jointMeasure(pIn, assets, base, o) {
+  o = o || {};
+  const { p, S } = shapeOf(pIn, assets), w = p.lineW, NB = 720, out = { notes: [] };
+  const z0D = designZ0(p), dwB = p.doubleWall && (!(p.dwZone > 0) || p.bottomH < z0D + p.dwZone) ? 0.92 * w : 0;
+  let hMin = Infinity, hMax = 0, ring = Infinity, ringTh = 0;
+  for (let b = 0; b < NB; b++) {
+    const th = (TAU * b) / NB, hr = p.base === 'own' && p.hole !== 'none' ? holeRadius(p, th) : 0;
+    hMin = Math.min(hMin, hr); hMax = Math.max(hMax, hr);
+    const rr = S.rc(th, p.bottomH) - w / 2 - dwB - hr;
+    if (rr < ring) { ring = rr; ringTh = th; }
+  }
+  Object.assign(out, { own: p.base === 'own', plate: p.bottomH, holeD: 2 * hMin, notchD: 2 * hMax, ring, ringTh, bayonet: p.hole === 'bayonet' && hMax > hMin + 0.05 });
+  if (!base || !out.own || p.hole === 'none') return out;
+  // brza procena iz grube mreže postolja (ako je ima), tačno tek pri polovljenju
+  if (base.grid && !base.levelMax) {
+    const lm = new Float32Array(base.nz).fill(-1);
+    for (let l = 0; l < base.nz; l++) for (let b = 0; b < base.nb; b++) if (base.grid[l * base.nb + b] > lm[l]) lm[l] = base.grid[l * base.nb + b];
+    base.levelMax = lm;
+  }
+  const LM = base.levelMax, eps = Math.min(0.05, base.H * 0.001), dzL = LM ? (base.H - 2 * eps) / (LM.length - 1) : 1;
+  const quick = LM ? (z) => { const l = Math.floor((z - eps) / dzL); return Math.max(LM[clamp(l, 0, LM.length - 1)], LM[clamp(l + 1, 0, LM.length - 1)]); } : (z) => stlRmaxAt(base, z);
+  const exact = (z) => stlRmaxAt(base, z);
+  // granica između dva nivoa, tačno (polovljenjem): najviša/najniža visina gde je postolje šire od r
+  const refine = (zA, zB, r, wantTop) => {
+    let a = zA, b = zB;
+    for (let k = 0; k < 14; k++) { const m = (a + b) / 2, wide = exact(m) >= r; if (wantTop ? wide : !wide) a = m; else b = m; }
+    return wantTop ? a : b;
+  };
+  // naleganje: abažur se spušta dok ne naiđe na deo postolja širi od kruga zareza (zupci prolaze kroz zareze)
+  let seat = o.seat != null && isFinite(o.seat) ? +o.seat : null;
+  const auto = seat == null;
+  if (auto) {
+    for (let z = base.H; z >= 0; z -= 0.25) if (quick(z) >= hMax) {
+      let zz = z, guard = 0;
+      while (zz >= 0 && exact(zz) < hMax && guard++ < 8) zz -= 0.25;
+      if (exact(Math.max(0, zz)) >= hMax) { seat = refine(Math.max(0, zz), Math.min(base.H, zz + 0.25), hMax, true); break; }
+      z = zz;
+    }
+    if (seat == null) { seat = 0; out.notes.push('Ništa na postolju nije šire od rupe: abažur bi propao do stola.'); }
+  }
+  const top = seat + p.bottomH;
+  // na čemu abažur stoji: pun obod (rame) ili samo ispusti (zupci veći od zareza)
+  const below = stlRingAt(base, Math.max(0, seat - 0.05), NB);
+  let cover = 0, rBlock = 0;
+  for (let b = 0; b < NB; b++) if (below[b] >= hMax) { cover++; rBlock = Math.max(rBlock, below[b]); }
+  out.cover = cover / NB;
+  // radijalni zazor u ploči (najuža rupa prema najširem postolju u visini ploče; ne zavisi od okreta)
+  let radial = Infinity, radZ = seat, radR = 0;
+  for (let z = seat + 0.05; z <= top - 0.05 + 1e-9; z += 0.1) { const r = stlRmaxAt(base, z); if (r < 0) continue; if (hMin - r < radial) { radial = hMin - r; radZ = z; radR = r; } }
+  if (!isFinite(radial)) radial = null;
+  // zupci iznad ploče: najniža visina gde je postolje šire od rupe
+  let teethZ = null;
+  for (let z = top; z <= base.H; z += 0.25) if (quick(z) > hMin + 0.02) {
+    let zz = z, guard = 0;
+    while (zz <= base.H && exact(zz) <= hMin + 0.02 && guard++ < 8) zz += 0.25;
+    if (zz <= base.H && exact(zz) > hMin + 0.02) { teethZ = refine(Math.max(top, zz - 0.25), zz, hMin + 0.02, false); break; }
+    z = zz;
+  }
+  const runsAt = (ringR, thr) => {
+    const runs = [];
+    let start = -1, rT = 0;
+    const first = ringR.findIndex((v) => v <= thr);
+    if (first < 0) return { runs: [[0, NB]], rT: Math.max(...ringR) };
+    for (let k = 0; k <= NB; k++) {
+      const b = (first + k) % NB, v = k < NB && ringR[b] > thr;
+      if (v) { if (start < 0) start = k; rT = Math.max(rT, ringR[b]); } else if (start >= 0) { runs.push([start, k]); start = -1; }
+    }
+    return { runs, rT };
+  };
+  let teeth = null;
+  if (teethZ != null) {
+    const { runs, rT } = runsAt(stlRingAt(base, Math.min(base.H - 0.01, teethZ + 0.3), NB), hMin + 0.02), widths = runs.map((r) => (Math.max(1, r[1] - r[0] - 1) * 360) / NB);
+    teeth = { count: widths.length, width: widths.length ? Math.max(...widths) : 0, r: rT, passR: hMax - rT, passW: p.notchW - (widths.length ? Math.max(...widths) : 0) };
+  } else if (out.cover < 0.9 && cover > 0) {
+    // abažur se zaustavio na ispustima: to su zupci koji ne prolaze kroz zareze
+    const { runs } = runsAt(below, hMax - 1e-6), widths = runs.map((r) => (Math.max(1, r[1] - r[0] - 1) * 360) / NB);
+    teeth = { count: widths.length, width: widths.length ? Math.max(...widths) : 0, r: rBlock, passR: hMax - rBlock, passW: p.notchW - (widths.length ? Math.max(...widths) : 0), blocking: true };
+  }
+  Object.assign(out, { seat, seatAuto: auto, top, radial, radZ, radR, teethZ, axial: teethZ != null ? teethZ - top : null, teeth, depth: base.H - top, baseH: base.H });
+  if (teeth && teeth.blocking) out.notes.push(`Abažur staje na ispuste na ${fmt(seat, 1)} mm (${fmt(100 * out.cover, 0)} % obima): zupci su veći od zareza (Ø${fmt(2 * rBlock, 1)} prema Ø${fmt(2 * hMax, 1)}).`);
+  if (radial != null && radial < 0) out.notes.push(`Postolje je u visini ploče šire od rupe za ${fmt(-radial, 2)} mm.`);
+  if (teeth && !teeth.blocking && (teeth.passR < 0 || teeth.passW < 0)) out.notes.push('Zupci ne prolaze kroz zareze: veći su od zareza.');
+  if (out.axial != null && out.axial < 0.05) out.notes.push('Ispod zubaca nema mesta za ploču dna.');
+  return out;
+}
+
+// Grla E27 (spoljni navoj): obod dole, navoj, prsten koji steže; mere u mm.
+const HOLDERS = {
+  aling: { name: 'Aling-Conel E27, spoljni navoj', rimD: 50, rimH: 3, threadD: 39, ringD: 54, ringH: 6, ringAt: 10, H: 42 },
+  plain: { name: 'E27 bez prstena (Ø40)', rimD: 40, rimH: 0, threadD: 40, ringD: 0, ringH: 0, ringAt: 0, H: 45 },
+};
+const BULBS = {
+  A60: { name: 'A60 (klasična)', type: 'A', D: 60, L: 108 },
+  A67: { name: 'A67', type: 'A', D: 67, L: 120 },
+  ST64: { name: 'ST64 (Edison)', type: 'ST', D: 64, L: 140 },
+  G80: { name: 'G80 (kugla)', type: 'G', D: 80, L: 120 },
+  G95: { name: 'G95 (kugla)', type: 'G', D: 95, L: 135 },
+  G125: { name: 'G125 (kugla)', type: 'G', D: 125, L: 170 },
+};
+const E27_CAP = 25;
+const bulbOf = (p) => (p.bulb === 'custom' || !BULBS[p.bulb] ? { name: 'Moja sijalica', type: 'A', D: p.bulbD, L: p.bulbL } : BULBS[p.bulb]);
+// Profil stakla sijalice: poluprečnik u zavisnosti od visine iznad vrha grla sijalice (h od 0 do Hg).
+function bulbProfile(b) {
+  const R = b.D / 2, Hg = Math.max(12, b.L - E27_CAP), rn = Math.min(R, 15);
+  if (b.type === 'G') {
+    const hc = Hg - R, hn = hc - Math.sqrt(Math.max(0, R * R - rn * rn));
+    return { R, Hg, hw: hc, r: (h) => (h < 0 || h > Hg ? 0 : h < hn ? rn : Math.sqrt(Math.max(0, R * R - (h - hc) ** 2))) };
+  }
+  const hw = (b.type === 'ST' ? 0.5 : 0.6) * Hg;
+  return { R, Hg, hw, r: (h) => (h < 0 || h > Hg ? 0 : h <= hw ? rn + (R - rn) * Math.sin((Math.PI / 2) * smooth(h / hw)) : R * Math.sqrt(Math.max(0, 1 - ((h - hw) / (Hg - hw)) ** 2))) };
+}
+// Da li sijalica može da se zameni kroz gornji otvor i koliko je udaljena od zida.
+// holderTop = vrh grla (početak stakla) iznad dna abažura; margin = rezerva za prste po strani.
+function bulbCheck(pIn, assets, bulb, holderTop, margin) {
+  const { p, zTop, S } = shapeOf(pIn, assets), prof = bulbProfile(bulb), zg = holderTop, m = margin || 0;
+  let pass = Infinity, passZ = zTop, passD = 0, seated = Infinity, seatedZ = zg;
+  for (let z = Math.max(0, zg); z <= zTop + 1e-9; z += 0.5) {
+    const rin = wallRadii(p, S, z, 72).rin, h = z - zg;
+    const need = (h >= prof.hw ? prof.R : prof.r(h)) + m;
+    if (rin - need < pass) { pass = rin - need; passZ = z; passD = 2 * rin; }
+    if (h <= prof.Hg) { const sv = rin - prof.r(h); if (sv < seated) { seated = sv; seatedZ = z; } }
+  }
+  const topD = 2 * wallRadii(p, S, zTop, 144).rin;
+  return { ok: pass >= 0, pass, passZ, passD, topD, seated, seatedZ, bulbTop: zg + prof.Hg, sticksOut: zg + prof.Hg - zTop, D: bulb.D, R: prof.R, hw: prof.hw, Hg: prof.Hg, profile: prof };
+}
+
+/* ---------------- vreme, trošak, projekat, verzije, ispravke ---------------- */
+
+// Varijante koje vredi preračunati: koliko bi jedna promena uštedela.
+function whatIfVariants(pIn) {
+  const p = withDefaults(pIn), v = [];
+  v.push({ label: `Brzina ${fmt(p.vxy, 0)} → ${fmt(p.vxy + 20, 0)} mm/s`, o: { vxy: p.vxy + 20 } });
+  const lMax = Math.min(0.8 * p.nozzle, p.layer + 0.04);
+  if (lMax > p.layer + 0.005) v.push({ label: `Sloj ${fmt(p.layer, 2)} → ${fmt(lMax, 2)} mm`, o: { layer: Math.round(lMax * 100) / 100 } });
+  if (p.slowOn) v.push({ label: 'Bez usporavanja kratkih slojeva (lošije hlađenje)', o: { slowOn: false } });
+  v.push({ label: `Protok ${fmt(p.flowMax, 0)} → ${fmt(p.flowMax * 1.5, 0)} mm³/s (HF dizna ili filament)`, o: { flowMax: p.flowMax * 1.5 } });
+  if (p.doubleWall) v.push({ label: 'Jedan zid umesto duplog', o: { doubleWall: false } });
+  if (p.doubleWall && !(p.dwZone > 0)) v.push({ label: 'Dupli zid samo do 15 mm', o: { dwZone: 15 } });
+  return v;
+}
+
+// Trošak jedne lampe i serije (RSD). sum = { mass (g), time (s) } abažura; c = podešavanja cena.
+function costCalc(sum, c) {
+  c = c || {};
+  const waste = 1 + (+c.waste || 0) / 100, n = Math.max(1, Math.round(+c.batch || 1));
+  const shadeFil = ((sum.mass * waste) / 1000) * (+c.filKg || 0), baseFil = (((+c.baseG || 0) * waste) / 1000) * (+c.baseKg || 0);
+  const hours = sum.time / 3600 + (+c.baseH || 0), machine = hours * (+c.printerHour || 0);
+  const parts = (c.parts || []).reduce((a, q) => a + (+q.rsd || 0), 0), labor = ((+c.assemblyMin || 0) / 60) * (+c.hourRate || 0);
+  const piece = shadeFil + baseFil + machine + parts + labor;
+  return { shadeFil, baseFil, machine, parts, labor, piece, hours, n, batch: piece * n, batchHours: hours * n, missing: !(+c.filKg > 0) };
+}
+
+// Otisak putanje: ako se posle izmene generatora razlikuje, odobrena verzija se više ne štampa isto.
+function fingerprint(g, a) {
+  return { pts: g.x.length, zMax: Math.round(a.zMax * 1000) / 1000, mass: Math.round(a.mass * 100) / 100, time: Math.round(a.time), len: Math.round(a.len) };
+}
+const sameFingerprint = (f1, f2) => !!f1 && !!f2 && f1.pts === f2.pts && Math.abs(f1.zMax - f2.zMax) < 0.002 && Math.abs(f1.mass - f2.mass) < 0.02 && Math.abs(f1.time - f2.time) <= 1;
+
+// Projektni fajl .talas: ZIP sa project.json, izvorima (STL, slika), šablonom i fotografijama štampe.
+async function packProject(proj, files) {
+  const enc = new TextEncoder(), t = dosTime(new Date()), out = [];
+  const all = [{ name: 'project.json', bytes: enc.encode(JSON.stringify(proj, null, 1)) }].concat(files || []);
+  for (const f of all) {
+    const deflate = !/\.(jpe?g|png|webp|3mf|zip)$/i.test(f.name), raw = deflate ? await codec.deflateRaw(f.bytes) : f.bytes;
+    out.push({ name: f.name, flags: 0x0800, method: deflate ? 8 : 0, time: t.time, date: t.date, crc: crc32(f.bytes), usize: f.bytes.length, raw });
+  }
+  return writeZip(out);
+}
+async function unpackProject(bytes) {
+  let ents;
+  try { ents = readZip(bytes); } catch (e) { throw new Error('Ovo nije Talas projekat (.talas).'); }
+  const files = {};
+  for (const e of ents) files[e.name] = await entryData(e);
+  if (!files['project.json']) throw new Error('Ovo nije Talas projekat (.talas).');
+  const proj = JSON.parse(utf8d(files['project.json']));
+  if (!proj || proj.app !== 'talas') throw new Error('Ovo nije Talas projekat (.talas).');
+  return { proj, files };
+}
+
+// Glavne mere dizajna za poređenje verzija.
+function designStats(pIn, assets) {
+  const { p, zTop, S } = shapeOf(pIn, assets);
+  let maxD = 0, maxZ = 0;
+  for (let k = 0; k <= 160; k++) { const z = (zTop * k) / 160, wr = wallRadii(p, S, z, 72); if (2 * wr.rout > maxD) { maxD = 2 * wr.rout; maxZ = z; } }
+  const top = wallRadii(p, S, zTop, 144), bot = wallRadii(p, S, 0.01, 144);
+  return { H: zTop, topD: 2 * top.rin, bottomD: 2 * bot.rout, maxD, maxZ, amp: ampMax(p), nWaves: p.nWaves, pattern: p.pattern, walls: p.doubleWall ? (p.dwZone > 0 ? 3 : 2) : 1, dwZone: p.dwZone, joint: pick(p, JOINT_KEYS) };
+}
+function diffVersions(pa, aa, pb, ab, extra) {
+  const A = designStats(pa, aa), B = designStats(pb, ab), rows = [];
+  const num = (label, a, b, unit, d, tol) => { if (Math.abs(b - a) > (tol || 0.05)) rows.push({ label, a: fmt(a, d) + unit, b: fmt(b, d) + unit, delta: (b > a ? '+' : '−') + fmt(Math.abs(b - a), d) + unit, d: b - a }); };
+  num('Visina', A.H, B.H, ' mm', 1);
+  num('Gornji otvor', A.topD, B.topD, ' mm', 1);
+  num('Najširi deo', A.maxD, B.maxD, ' mm', 1);
+  num('Visina najšireg dela', A.maxZ, B.maxZ, ' mm', 0, 1.5);
+  num('Prečnik dna', A.bottomD, B.bottomD, ' mm', 1);
+  num('Amplituda talasa', A.amp, B.amp, ' mm', 2, 0.005);
+  if (A.pattern !== B.pattern) rows.push({ label: 'Šara', a: A.pattern, b: B.pattern, delta: 'promenjena' });
+  else num('Talasa po krugu', A.nWaves, B.nWaves, '', 0, 0.5);
+  const wl = (s) => (s.walls === 1 ? 'jedan' : s.walls === 2 ? 'dupli' : `dupli do ${fmt(s.dwZone, 0)} mm`);
+  if (A.walls !== B.walls || (A.walls === 3 && A.dwZone !== B.dwZone)) rows.push({ label: 'Zid', a: wl(A), b: wl(B), delta: 'promenjen' });
+  if (extra) { num('Vreme štampe', extra.ta / 60, extra.tb / 60, ' min', 0, 0.5); num('Masa', extra.ma, extra.mb, ' g', 1, 0.05); }
+  const jointSame = JOINT_KEYS.every((k) => A.joint[k] === B.joint[k]);
+  rows.push({ label: 'Spoj sa postoljem', a: '', b: '', delta: jointSame ? 'isti' : 'promenjen' });
+  return { rows, jointSame, A, B };
+}
+// Razlika druge verzije za svaku tačku putanje: radijalno (oblik, reljef) i po Z (talas), mm; NaN iznad vrha druge verzije.
+function pathDelta(g, assetsA, pb, assetsB) {
+  const a = shapeOf(g.p, assetsA), b = shapeOf(pb, assetsB), N = g.x.length, d = new Float32Array(N);
+  const ncA = a.p.pattern === 'noise' ? noiseComps(a.p) : null, ncB = b.p.pattern === 'noise' ? noiseComps(b.p) : null, zs = g.zs || 0;
+  for (let i = 0; i < N; i++) {
+    const dx = g.x[i] - a.p.cx, dy = g.y[i] - a.p.cy, th = (Math.atan2(dy, dx) + TAU) % TAU;
+    const zb = i < g.pre ? a.p.firstH + zs : g.z0 + (g.lay[i] >= 0 ? g.lay[i] : 0) * a.p.layer + zs;
+    if (zb > b.zTop + 1e-6) { d[i] = NaN; continue; }
+    const dr = b.S.rc(th, Math.max(0.01, zb)) - a.S.rc(th, Math.max(0.01, zb));
+    const dzw = zOffset(b.p, th, zb, b.z0D, b.zTop, ncB) - zOffset(a.p, th, zb, a.z0D, a.zTop, ncA);
+    d[i] = Math.abs(dr) > Math.abs(dzw) ? dr : dzw;
+  }
+  return d;
+}
+
+// Predlog ispravke za proveru: [{ label, patch }] ili [{ label, action }]; patch se probno primenjuje.
+function fixFor(c, g, a, hc) {
+  const p = g.p, r2 = (v) => Math.round(v * 100) / 100, out = [];
+  if (c.id === 'head' && hc.worstEx > 0 && p.pattern !== 'calib' && p.amp > 0) {
+    const k = hc.worstAllowed / Math.max(1e-6, hc.worstAllowed + hc.worstEx);
+    out.push({ label: `Amplituda ${fmt(p.amp, 2)} → ${fmt(r2(p.amp * k * 0.95), 2)} mm`, patch: { amp: r2(p.amp * k * 0.95) } });
+  }
+  if (c.id === 'slope' && a.maxSlope > p.slopeMax && p.amp > 0) {
+    const k = Math.tan(p.slopeMax * DEG) / Math.tan(a.maxSlope * DEG);
+    out.push({ label: `Amplituda ${fmt(p.amp, 2)} → ${fmt(r2(p.amp * k * 0.95), 2)} mm`, patch: { amp: r2(p.amp * k * 0.95) } });
+    const nw = Math.max(2, Math.floor(p.nWaves * k));
+    if (nw < p.nWaves) out.push({ label: `Talasa po krugu ${p.nWaves} → ${nw}`, patch: { nWaves: nw } });
+  }
+  if (c.id === 'thick' && c.level !== 'ok') {
+    if (['twist', 'herringbone', 'lattice'].includes(p.pattern)) out.push({ label: `Pomeraj talasa ${fmt(p.twist, 2)} → ${fmt(r2(p.twist * 0.7), 2)} °/mm`, patch: { twist: r2(p.twist * 0.7) } });
+    out.push({ label: `Ulaz talasa ${fmt(p.rampIn, 1)} → ${fmt(Math.max(p.rampIn * 1.5, p.rampIn + 4), 1)} mm`, patch: { rampIn: Math.round(Math.max(p.rampIn * 1.5, p.rampIn + 4) * 2) / 2 } });
+  }
+  if (c.id === 'relief' && c.level !== 'ok' && g.reliefStep > 0) {
+    const k = ((0.45 * p.lineW) / g.reliefStep) * 0.9;
+    if (g.textActive) out.push({ label: `Reljef slova ${fmt(p.textDepth, 2)} → ${fmt(r2(p.textDepth * k), 2)} mm`, patch: { textDepth: r2(p.textDepth * k) } });
+    if (g.texActive) out.push({ label: `Dubina teksture ${fmt(p.texDepth, 2)} → ${fmt(r2(p.texDepth * k), 2)} mm`, patch: { texDepth: r2(p.texDepth * k) } });
+  }
+  if (c.id === 'ovh' && c.level !== 'ok' && p.profileMode === 'simple' && p.section !== 'stl' && Math.abs(p.bulge) > 0.5)
+    out.push({ label: `Ispupčenje ${fmt(p.bulge, 1)} → ${fmt(r2(p.bulge * 0.6), 1)} mm`, patch: { bulge: r2(p.bulge * 0.6) } });
+  if (c.id === 'bed' && c.level === 'err') {
+    const room = Math.min(p.cx, p.bedW - p.cx, p.cy, p.bedD - p.cy) - p.bedMargin, k = (room / g.rOut) * 0.995;
+    if (k > 0.2 && k < 1) {
+      const patch = { dBot: r2(p.dBot * k), dTop: r2(p.dTop * k), bulge: r2(p.bulge * k), stlScale: Math.round(p.stlScale * k * 10000) / 10000 };
+      if (p.profileMode === 'curve') patch.profile = cleanProfile(p.profile).map((q) => [q[0], r2(q[1] * k)]);
+      out.push({ label: `Smanji prečnik ${fmt(100 * (1 - k), 1)} % da stane na ploču`, patch });
+    }
+  }
+  if (c.id === 'height' && c.level === 'err') out.push({ label: `Visina ${fmt(p.H, 0)} → ${fmt(Math.floor(p.maxH - ampMax(p) - 1), 0)} mm`, patch: { H: Math.floor(p.maxH - ampMax(p) - 1) } });
+  if (c.id === 'foot' && c.level === 'err') out.push({ label: 'Uskladi sa dnom iz šablona', action: 'align' });
+  if (c.id === 'vz' && a.nCapZ) out.push({ label: `Brzina ${fmt(p.vxy, 0)} → ${fmt(Math.floor((p.vxy * p.vzMax) / a.vzNeed), 0)} mm/s (bez Z ograničenja)`, patch: { vxy: Math.max(10, Math.floor((p.vxy * p.vzMax) / a.vzNeed)) } });
+  if (c.id === 'flow' && a.nCapF) out.push({ label: `Brzina ${fmt(p.vxy, 0)} → ${fmt(Math.floor((p.vxy * p.flowMax) / a.flowNeed), 0)} mm/s (bez ograničenja protoka)`, patch: { vxy: Math.max(10, Math.floor((p.vxy * p.flowMax) / a.flowNeed)) } });
+  return out;
+}
+
 /* ---------------- ceo export jednog predmeta (worker, serija, testovi) ---------------- */
 
 const errLevel = (c, p) => c.level === 'err' && !(c.id === 'head' && p.pattern === 'calib');
@@ -1778,6 +2160,8 @@ async function exportJob(T, params, assets, o) {
 const API = {
   DEFAULTS, withDefaults, radiusAt, monotone, cleanProfile, profileFn, sectionFactor, waveFn, zOffset, envelope, calibBands, noiseComps, designZ0,
   slojeva, makeShape, sampleBest, generate, holeRadius, analyze, plannerTimes, fanFor, fanSchedule, headAllowed, headCheck, checks, textKey, exportJob, auxFanCmds,
+  TALAS_VERSION, JOINT_KEYS, HOLDERS, BULBS, bulbOf, wallRadii, shadeSection, stlSection, stlSliceZ, stlRmaxAt, stlRingAt, stlGridRange, jointMeasure, bulbProfile, bulbCheck, whatIfVariants, costCalc,
+  fingerprint, sameFingerprint, packProject, unpackProject, designStats, diffVersions, pathDelta, fixFor, pointNear, pick,
   bodyLines, bodyOnlyGcode, wallOnlyGcode: bodyOnlyGcode, parseWords, cfgNum, cfgStr, filamentIndex, machineFromConfig, coolingFromFilament,
   scanBytes, scanGcode, layerOutlineBytes, keptSegments, planTemplate, footprint, matchBottom, assemble,
   simulateGcode, parseSTL, stlRadialGrid, stlR, shapeMesh, geometry3mf, crc32, md5, readZip, writeZip, zipOne, zipMany, openTemplate, updateSliceInfo, build3mf,

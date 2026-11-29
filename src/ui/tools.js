@@ -141,7 +141,9 @@ new ResizeObserver(() => drawProfileEditor()).observe($('#ctls'));
 async function loadSTL(file) {
   try {
     toast('Učitavam STL…');
-    const r = await stlAsync(await file.arrayBuffer());
+    const buf = await file.arrayBuffer();
+    RAW.stl = { name: file.name, bytes: new Uint8Array(buf.slice(0)) };
+    const r = await stlAsync(buf);
     r.name = file.name;
     setAsset('stl', r);
     snapshot();
@@ -160,7 +162,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'texFile' && e.target.files[0]) {
     const f = e.target.files[0];
     e.target.value = '';
-    try { setAsset('tex', await loadTexture(f)); snapshot(); P.tex = 'image'; commit(); schedule(0); }
+    try { setAsset('tex', await loadTexture(f)); RAW.tex = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; snapshot(); P.tex = 'image'; commit(); schedule(0); }
     catch (err) { toast('Slika nije učitana.'); }
   }
 });
@@ -255,25 +257,28 @@ async function openInWorker(file, onProg) {
   const buf = await file.arrayBuffer();
   return twCall({ type: 'open', buf, name: file.name, opts: { keepLayers: P.keepLayers, stack: P.stack } }, onProg);
 }
-function loadTemplate(file) {
-  return job(async () => {
-    showProg(0, 'Otvaram ' + file.name, true);
-    P.keepLayers = 0; P.stack = false;
-    const m = await openInWorker(file, (f, msg) => showProg(f, msg, true));
-    snapshot();
-    TPL = { file, name: file.name, summary: m.summary, plans: m.plans, segs: m.plans.segs, last: null };
+function loadTemplate(file, opts) { return job(() => loadTemplateInner(file, opts)); }
+// opts.keep: šablon iz projekta, parametri (dno, hlađenje, mašina) ostaju kakvi su sačuvani
+async function loadTemplateInner(file, opts) {
+  opts = opts || {};
+  showProg(0, 'Otvaram ' + file.name, true);
+  if (!opts.keep) { P.keepLayers = 0; P.stack = false; }
+  const m = await openInWorker(file, (f, msg) => showProg(f, msg, true));
+  if (!opts.keep) snapshot();
+  TPL = { file, name: file.name, summary: m.summary, plans: m.plans, segs: m.plans.segs, last: null };
+  const vase = m.summary.spiralLayer >= 0, f = m.summary.mc.filament;
+  if (!opts.keep) {
     applyMachine();
-    const vase = m.summary.spiralLayer >= 0;
     if (P.base === 'bottom' && vase && TPL.plans.bottom.outline) alignToBottom(false);
-    if (REVIEW) closeReview();
-    commit(); fitted = false; schedule(0);
-    renderTplInfo();
-    const f = m.summary.mc.filament;
-    if (P.base === 'bottom' && !vase) {
-      $('#tplSec').open = true;
-      toast(`Šablon nije spiral vase (${m.summary.layers} ${slojeva(m.summary.layers)}). Izaberi do kog sloja zadržavaš dno ili „Samo start i kraj".`);
-    } else toast(`Šablon učitan. Filament ${f.index + 1}: ${f.name}, ${fmt(f.flowMax, 0)} mm³/s.`);
-  });
+  }
+  if (REVIEW) closeReview();
+  if (!opts.keep) { commit(); fitted = false; schedule(0); }
+  renderTplInfo();
+  if (opts.keep) return;
+  if (P.base === 'bottom' && !vase) {
+    $('#tplSec').open = true;
+    toast(`Šablon nije spiral vase (${m.summary.layers} ${slojeva(m.summary.layers)}). Izaberi do kog sloja zadržavaš dno ili „Samo start i kraj".`);
+  } else toast(`Šablon učitan. Filament ${f.index + 1}: ${f.name}, ${fmt(f.flowMax, 0)} mm³/s.`);
 }
 // posle otkazivanja novi worker nema šablon: učitaj ga ponovo iz istog fajla
 async function reopenTemplate() {
@@ -310,6 +315,7 @@ function renderCut() {
 }
 $('#tplCut').addEventListener('change', (e) => job(async () => {
   const v = e.target.value, n = { keepLayers: 0, stack: false, base: 'bottom' };
+  if (P.jointLock && v !== 'own') { toast(`Spoj „${P.jointName || 'bez naziva'}" je zaključan na sopstveno dno sa rupom. Otključaj ga u „Spoj i sklop".`); renderCut(); return; }
   if (v === 'own' || v === 'ring') n.base = v;
   else { n.stack = v === 'stack'; n.keepLayers = v.startsWith('keep:') ? +v.slice(5) : 0; }
   showProg(0.5, 'Plan dna', false);
@@ -559,6 +565,7 @@ function applyPreset(p) {
   for (const k of MACHINE) keep[k] = P[k];
   if (TPL && (p.base || 'bottom') === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
   for (const k of COOL) keep[k] = P[k];
+  if (P.jointLock) for (const k of NP.JOINT_KEYS.concat(['jointLock', 'jointName'])) keep[k] = P[k];
   if (TPL) { keep.keepLayers = P.keepLayers; keep.stack = P.stack; }
   P = sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: P.tex }, p, keep));
   if (TPL) { if (P.base === 'bottom' && TPL.plans.bottom.outline) alignToBottom(false); renderTplInfo(); }
@@ -623,9 +630,4 @@ $('#install').addEventListener('click', async () => { if (!installEvt) return; i
 window.TALAS_DEBUG = () => ({ worker: !!worker, tplWorker: !!TW.w && !TW.local, P: JSON.parse(JSON.stringify(P)), checks: CH.map((c) => `${c.id}:${c.level}`), review: !!REVIEW, mode: viewMode, n: G ? G.x.length : 0,
   tpl: TPL ? { name: TPL.name, layers: TPL.summary.layers, filament: TPL.summary.mc.filament.name, kept: curPlan() && curPlan().keptMsg, segs: TPL.segs.length / 6 } : null,
   rev: REVIEW ? { ok: REVIEW.r.ok, reasons: REVIEW.r.reasons, stats: REVIEW.r.sim.stats, info: REVIEW.r.info } : null });
-fillPresets();
-startWorker();
-twStart();
-syncControls();
-setMode('design');
-if (P.text) refreshMask(true); else schedule(0);
+// pokretanje je na kraju studio.js

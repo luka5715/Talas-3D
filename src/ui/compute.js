@@ -23,6 +23,27 @@ self.onmessage = (e) => {
       return;
     }
     if (m.type === 'mesh') { NP.geometry3mf(m.p, assets).then((r) => self.postMessage({ type: 'mesh', id: m.id, r }, [r.bytes.buffer]), (err) => self.postMessage({ type: 'err', id: m.id, msg: String(err.message || err) })); return; }
+    if (m.type === 'joint') { self.postMessage({ type: 'joint', id: m.id, j: NP.jointMeasure(m.p, assets, assets.base || null, { seat: m.seat }) }); return; }
+    if (m.type === 'whatif') {
+      const t0 = NP.analyze(NP.generate(m.p, assets)).time;
+      const out = m.variants.map((v) => { const a = NP.analyze(NP.generate(Object.assign({}, m.p, v.o), assets)); return { label: v.label, time: a.time, d: a.time - t0, mass: a.mass }; });
+      self.postMessage({ type: 'whatif', id: m.id, t0, out });
+      return;
+    }
+    if (m.type === 'cmpver') {
+      const ab = Object.assign({}, assets, m.assetsB || {});
+      if (m.noStlB) delete ab.stl;
+      if (m.noTexB) delete ab.tex;
+      if (!m.textB) delete ab.mask;
+      const ga = NP.generate(m.pa, assets), aa = NP.analyze(ga), gb = NP.generate(m.pb, ab), bb = NP.analyze(gb);
+      // razlika = trenutni dizajn minus druga verzija (šta se promenilo u odnosu na nju)
+      const diff = NP.diffVersions(m.pb, ab, m.pa, assets, { ta: bb.time, tb: aa.time, ma: bb.mass, mb: aa.mass });
+      const delta = NP.pathDelta(ga, assets, m.pb, ab);
+      for (let i = 0; i < delta.length; i++) delta[i] = -delta[i];
+      const secB = NP.shadeSection(m.pb, ab, 0);
+      self.postMessage({ type: 'cmpver', id: m.id, diff, delta, secB, n: ga.x.length }, [delta.buffer]);
+      return;
+    }
   } catch (err) { self.postMessage({ type: 'err', id: m.id, msg: String((err && err.message) || err) }); }
 };`;
 
@@ -156,6 +177,7 @@ async function recompute() {
   const tplState = pl ? { errors: pl.errors, warnings: pl.warnings, keptMsg: pl.keptMsg, footprint: NP.footprint(G, pl) } : null;
   CH = NP.checks(G, A, HC, tplState);
   renderKpis(); renderChecks(); drawUnroll(); syncCustom(); renderCool();
+  afterRecompute();
   if (view) {
     view.setPath();
     if (!fitted) { view.fit(); fitted = true; }
@@ -176,7 +198,7 @@ function renderKpis() {
     [`${fmt(P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp), 2)} mm`, 'vrh–dolina'],
     [`${fmt(A.zMax, 1)} mm`, 'visina'],
   ];
-  $('#kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('#kpis').innerHTML = k.map(([b, s], i) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span>${i === 0 ? '<button class="btn sm quiet" type="button" id="timeBtn">Šta mi troši vreme?</button>' : ''}</div>`).join('');
 }
 // raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
 function renderCool() {
@@ -192,8 +214,15 @@ function renderCool() {
     (base ? ` Prvih ${base} slojeva je iz šablona, sa njegovim hlađenjem.` : '');
 }
 const LVL = { ok: 'U redu', info: 'Info', warn: 'Pažnja', err: 'Greška' };
+// provere: problem ima dugme za mesto u pregledu i predloge ispravke (probno, sa Zadrži/Vrati)
+let FIXES = [];
 function renderChecks() {
-  $('#checks').innerHTML = CH.map((c) => `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('');
+  FIXES = CH.map((c) => (G && A && HC && c.level !== 'ok' ? NP.fixFor(c, G, A, HC) : []));
+  $('#checks').innerHTML = CH.map((c, k) => {
+    const where = c.level !== 'ok' && c.i != null ? `<button class="btn sm quiet" type="button" data-show="${k}">Prikaži mesto</button>` : '';
+    const fx = FIXES[k].map((f, j) => `<button class="btn sm" type="button" data-fix="${k}:${j}">Probaj: ${esc(f.label)}</button>`).join('');
+    return `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p>${where || fx ? `<div class="fixes">${where}${fx}</div>` : ''}</div></li>`;
+  }).join('');
 }
 
 const unrollSvg = $('#unrollSvg');

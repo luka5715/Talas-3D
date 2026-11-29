@@ -52,6 +52,23 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - **Render sa svetlom iznutra** i PNG slika za oglase, pre nego što išta odštampaš
 - Preseti, undo/redo, pamćenje podešavanja; računanje u Web Workeru da klizači ne seckaju
 
+**Sklop, spoj i sijalica**
+- **Presek sklopa** ispod 3D pregleda: abažur, postolje iz STL-a, grlo E27 i sijalica, pod bilo kojim uglom (kroz zarez ili između zareza), uz uvećanje spoja
+- Mere spoja iz STL-a postolja: gde abažur naleže, radijalni zazor u ploči dna, razmak ispod zubaca, da li zupci prolaze kroz zareze, koliko materijala ostaje oko rupe
+- **Zaključan spoj**: sačuvaš ga pod imenom (npr. „LAMBA E27 – postolje A") i označiš kad je proveren na štampi; posle toga menjaš širinu, visinu i talase, a rupa, zarezi, zazor i dno ostaju isti, i kroz presete
+- **Zamena sijalice** (A60, A67, ST64, G80, G95, G125 ili tvoje mere): prolazi li kroz gornji otvor, gde je prolaz najuži i koliko je sijalica udaljena od zida
+
+**Projekat i verzije**
+- Projektni fajl **`.talas`**: parametri, izvorni STL i slika, izračunat reljef teksta i teksture (isti na svakom uređaju), postolje, šablon sa profilom filamenta, verzija Talasa i **zapisnik štampe** sa stvarnim vremenom, napomenom i fotografijom
+- Verzije (V01, V02…), **odobrenje za kupce** i provera da li otvoren projekat i dalje daje istu putanju kao odobrena verzija
+- **Poređenje sa drugom verzijom**: tabela razlika (visina, gornji otvor, najširi deo, amplituda, zid, spoj, vreme, masa) i boje u 3D samo na delovima koji su se promenili
+
+**Odluke pre štampe**
+- **Šta mi troši vreme**: dno, zid punom brzinom, hlađenje, ograničenja po Z i protoku; zatim koliko bi donela jedna promena (brzina, sloj, protok, zidovi)
+- **Upozorenje sa mestom i ispravkom**: klik vodi na tačno mesto u 3D sa glavom iznad, a „Probaj" privremeno primeni ispravku i pokaže efekat; izabereš „Zadrži" ili „Vrati original"
+- **Biblioteka uzoraka**: fotografije sa ugašenom i upaljenom sijalicom, filament, zidovi i sijalica; poređenje dva uzorka jedan pored drugog, izvoz i uvoz
+- **Trošak lampe u RSD**: filament abažura i postolja, štampač, delovi i rad, po komadu i za seriju, i razlika između jednog i dva zida u dinarima
+
 ## Kako se koristi
 
 1. U Bambu Studiju iseci model sa filamentom koji ćeš stvarno koristiti, pa **File → Export → Export plate sliced file**. Za sopstveno dno ili bez dna dovoljan je bilo koji predmet, jer se iz njega uzimaju samo start i kraj; za dno iz šablona uključi **Spiral vase** ili posle učitavanja izaberi do kog sloja ga zadržavaš.
@@ -73,6 +90,7 @@ src/ui/compute.js   Web Worker, maska teksta, tekstura, pokazatelji, provere
 src/ui/view.js      WebGL: putanja, render sa svetlom, ceo G-code, glava
 src/ui/tplw.js      drugi Web Worker: šablon, ceo export, simulacija i serija van glavne niti
 src/ui/tools.js     šablon, editor krive, STL, kalibracija, pregled i export, serija, uzorak, PWA
+src/ui/studio.js    sklop i spoj, sijalica, projekat i verzije, poređenje, vreme, biblioteka uzoraka, ispravke, trošak
 src/index.src.html  stranica i stilovi
 build.py            spaja src/ u index.html
 sw.js, manifest.webmanifest, icons/   instalacija i rad bez interneta
@@ -87,6 +105,7 @@ python3 test/make_fixture.py test/out/fixture.gcode.3mf
 node test/test_core.js test/out/fixture.gcode.3mf test/out
 node test/test_v2.js   test/out/fixture.gcode.3mf test/out
 node test/test_v3.js   test/p2s_fixture.gcode.3mf test/out   # treći argument: pun .gcode.3mf za test brzine
+node test/test_studio.js test/out
 ```
 
 Posle izmene u `src/` pokreni `python3 build.py` i commituj i `index.html`, jer njega servira GitHub Pages. Kad menjaš `index.html`, povećaj i `CACHE` u `sw.js` da bi instalirane kopije preuzele novu verziju.

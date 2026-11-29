@@ -109,6 +109,29 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 .prog{display:grid;gap:4px;margin:0 0 10px}.prog progress{width:100%;height:10px;accent-color:var(--slate)}
 .progrow{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut)}.progrow .btn{min-height:36px}
 .errt{color:var(--red)}
+.trial{position:absolute;left:50%;transform:translateX(-50%);top:54px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--bg);border:2px solid var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;max-width:calc(100% - 20px);box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.trial .btn{min-height:36px}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cardhead h2{margin:0}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.tbar{display:flex;height:18px;border-radius:6px;overflow:hidden;background:var(--line)}.tbar i{display:block;height:100%}
+.tleg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.tleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ctl.locked input,.ctl.locked select,.ctl.locked .seg{opacity:.55;pointer-events:none}
+.asm{display:grid;gap:10px}
+.asmgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.asmfig{height:440px}.asminfo{font-size:14px}.asminfo h3{font-size:14px;margin:6px 0 4px}.asminfo .kv{margin-bottom:6px}
+.logform{display:grid;gap:8px;margin:8px 0}.logform input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--bg);font-size:16px}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row2 label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.row2 input[type=text]{width:90px;min-height:40px}
+.plog{list-style:none;margin:0;padding:0;font-size:13px}.plog li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plog img,.libcard img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--panel)}
+.libgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.libcard{border:1px solid var(--line);border-radius:10px;padding:6px;font-size:12px;display:grid;gap:4px}.libcard .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.libcard label{display:flex;gap:6px;align-items:center}.libcard .btn{min-height:30px;font-size:12px;padding:0 8px}
+.costgrid{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:6px 10px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:10px}
+.costgrid input{min-height:38px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);font-size:16px;text-align:right;width:100%}
+.modal>.wide{max-width:min(1000px,96vw);max-height:92vh;overflow:auto}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vgrid img{width:100%;border-radius:8px}.vgrid figcaption{font-size:13px;color:var(--mut)}
 .msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}.msgs li.ok{color:var(--ok)}
 .stack{display:grid;gap:8px;margin:10px 0}
 .inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
@@ -120,7 +143,7 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
 .fine{font-size:13px;color:var(--mut);margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .fine a{color:var(--slate)}
 [hidden]{display:none!important}
-@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
+@media (max-width:900px){.asmgrid{grid-template-columns:minmax(0,1fr)}.asmfig{height:360px}.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
  .view{height:56vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
 @media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 8px}.rpanel{top:auto;bottom:52px;width:auto;left:10px}}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
@@ -160,6 +183,7 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
         <div class="legend" id="legend"></div>
         <label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label>
       </div>
+      <div class="trial" id="trial" hidden><span id="trialMsg"></span><span class="acts"><button class="btn" id="trialKeep" type="button">Zadrži</button><button class="btn quiet" id="trialUndo" type="button">Vrati original</button></span></div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
     </div>
     <div class="review" id="review" hidden>
@@ -169,14 +193,58 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <div class="acts"><button class="btn" id="rvBack">Nazad na dizajn</button><button class="btn primary" id="rvSave">Preuzmi .gcode.3mf</button></div>
     </div>
     <div class="kpis" id="kpis"></div>
+    <div class="tcard" id="timeCard" hidden>
+      <div class="cardhead"><h2>Šta mi troši vreme</h2><button class="btn sm quiet" id="timeClose" type="button">Zatvori</button></div>
+      <div class="tbar" id="tBar" role="img" aria-label="Raspodela vremena štampe"></div>
+      <ul class="tleg" id="tLeg"></ul>
+      <div class="acts"><button class="btn sm" id="whatIfRun" type="button">Izračunaj šta vredi menjati</button></div>
+      <table class="calt" id="whatIfT" hidden></table>
+      <p class="mini" id="whatIfNote"></p>
+    </div>
+    <div class="tcard" id="diffCard" hidden>
+      <div class="cardhead"><h2 id="diffTitle">Poređenje verzija</h2><button class="btn sm quiet" id="diffClose" type="button">Zatvori poređenje</button></div>
+      <table class="calt" id="diffT"></table>
+    </div>
     <div class="lower">
       <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
       <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
     </div>
+    <section class="asm" id="asm" aria-label="Presek sklopa">
+      <div class="cardhead"><h2>Presek sklopa</h2>
+        <div class="acts">
+          <label class="vchk">Ugao <input type="range" id="asmAng" min="0" max="359" step="1" value="0" aria-label="Ugao preseka"><output id="asmAngOut">0°</output></label>
+          <div class="seg" id="asmSnap" role="group" aria-label="Presek kroz"><button type="button" data-a="notch" aria-pressed="false">Kroz zarez</button><button type="button" data-a="solid" aria-pressed="false">Između zareza</button></div>
+          <label class="vchk"><input type="checkbox" id="asmZoom"> Uvećaj spoj</label>
+        </div>
+      </div>
+      <div class="asmgrid"><div class="fig asmfig"><svg id="asmSvg" role="img" aria-label="Presek abažura, postolja, grla i sijalice"></svg></div><div id="asmInfo" class="asminfo"></div></div>
+    </section>
     <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u alatu i u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
   </section>
   <aside class="panel" id="panel" aria-label="Podešavanja">
     <div id="ctls"></div>
+    <details id="projSec"><summary>Projekat i verzije</summary>
+      <p class="help">Projekat (.talas) čuva sve što treba za istu štampu kasnije: parametre, izvorni STL i sliku, postolje, šablon sa profilom filamenta, verziju Talasa i zapisnik štampe sa fotografijama.</p>
+      <div class="ctl"><label for="projName">Naziv projekta</label><input type="text" id="projName" maxlength="60" placeholder="npr. LAMBA_Twist" autocomplete="off"></div>
+      <p class="mini" id="projInfo"></p>
+      <div class="stack">
+        <button class="btn primary" id="projSave" type="button">Sačuvaj projekat (.talas)</button>
+        <button class="btn" id="projNew" type="button">Sačuvaj kao novu verziju</button>
+        <button class="btn" id="projOpen" type="button">Otvori projekat</button>
+        <button class="btn" id="projCmp" type="button">Uporedi sa drugom verzijom</button>
+        <button class="btn" id="projApprove" type="button">Odobri ovu verziju za kupce</button>
+      </div>
+      <input type="file" id="projFile" accept=".talas,.zip" hidden><input type="file" id="cmpFile" accept=".talas,.zip" hidden>
+      <h2 style="margin-top:14px">Zapisnik štampe</h2>
+      <div class="logform">
+        <div class="row2"><label>Stvarno vreme <input type="text" id="logTime" placeholder="2:25" inputmode="numeric" autocomplete="off"></label><label class="chk"><input type="checkbox" id="logOk" checked> Uspelo</label></div>
+        <input type="text" id="logNote" maxlength="200" placeholder="napomena, npr. zazor odgovara bakarnom postolju" aria-label="Napomena o štampi" autocomplete="off">
+        <div class="row2"><button class="btn" id="logPhotoBtn" type="button">Fotografija</button><span class="mini" id="logPhotoName"></span></div>
+        <input type="file" id="logPhoto" accept="image/*" capture="environment" hidden>
+        <button class="btn" id="logAdd" type="button">Dodaj u zapisnik</button>
+      </div>
+      <ul class="plog" id="plog"></ul>
+    </details>
     <details open id="tplSec"><summary>Šablon i export</summary>
       <p class="help">U Bambu Studiju iseci model sa pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona uzima start i kraj, aktivni filament i hlađenje, a dno samo ako tako izabereš. Fajl se čita u pozadini, pa i veliki šabloni (100+ MB G-koda) rade na telefonu.</p>
       <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
@@ -203,9 +271,32 @@ textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8p
       <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
       <input type="file" id="presetFile" accept=".json" hidden>
     </details>
+    <details id="libSec"><summary>Biblioteka uzoraka</summary>
+      <p class="help">Za svaki odštampan uzorak sačuvaj dve fotografije, sa ugašenom i upaljenom sijalicom, uz filament, zidove i sijalicu. Slike ostaju u ovom pregledaču; izvezi ih da ih ne izgubiš.</p>
+      <div class="logform">
+        <div class="row2"><button class="btn" id="libOffBtn" type="button">Ugašeno</button><button class="btn" id="libOnBtn" type="button">Upaljeno</button></div>
+        <p class="mini" id="libPhotos">Nijedna fotografija nije izabrana.</p>
+        <input type="file" id="libOff" accept="image/*" capture="environment" hidden><input type="file" id="libOn" accept="image/*" capture="environment" hidden>
+        <input type="text" id="libFil" maxlength="80" placeholder="filament, npr. AzureFilm PETG Transparent" aria-label="Filament" autocomplete="off">
+        <input type="text" id="libMeta" maxlength="120" placeholder="zidovi, linija, sijalica" aria-label="Zidovi, linija i sijalica" autocomplete="off">
+        <input type="text" id="libNote" maxlength="200" placeholder="napomena, npr. sijalica se nazire, reljef se dobro čita" aria-label="Napomena" autocomplete="off">
+        <button class="btn" id="libAdd" type="button">Sačuvaj uzorak</button>
+      </div>
+      <div class="libgrid" id="libGrid"></div>
+      <div class="stack"><button class="btn" id="libCmp" type="button" disabled>Uporedi izabrana dva</button><button class="btn" id="libExp" type="button">Izvezi biblioteku (.zip)</button><button class="btn" id="libImp" type="button">Uvezi biblioteku</button></div>
+      <input type="file" id="libFile" accept=".zip" hidden>
+    </details>
+    <details id="costSec"><summary>Trošak lampe (RSD)</summary>
+      <p class="help">Upiši svoje cene; Talas dodaje masu i vreme abažura iz trenutnog dizajna. Ništa se ne šalje nikuda.</p>
+      <div class="costgrid" id="costIn"></div>
+      <table class="calt" id="costT"></table>
+      <div class="stack"><button class="btn" id="costWalls" type="button">Uporedi jedan i dva zida u dinarima</button></div>
+      <table class="calt" id="costWT" hidden></table>
+    </details>
   </aside>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="viewer" hidden><div role="dialog" aria-modal="true" aria-labelledby="vTitle" class="wide"><div class="cardhead"><h2 id="vTitle"></h2><button class="btn quiet" id="vClose" type="button">Zatvori</button></div><div id="vBody"></div></div></div>
 <div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak nastavi</button></div></div></div>
 <span id="probe" style="position:absolute;visibility:hidden"></span>
 <script id="core">/*CORE*/</script>

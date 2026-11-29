@@ -6,7 +6,7 @@ root = pathlib.Path(__file__).parent
 src = root / "src"
 page = (src / "index.src.html").read_text(encoding="utf-8")
 core = (src / "core.js").read_text(encoding="utf-8")
-ui = "\n".join((src / "ui" / f).read_text(encoding="utf-8") for f in ("base.js", "compute.js", "view.js", "tplw.js", "tools.js"))
+ui = "\n".join((src / "ui" / f).read_text(encoding="utf-8") for f in ("base.js", "compute.js", "view.js", "tplw.js", "tools.js", "studio.js"))
 for name, code in (("core.js", core), ("ui", ui)):
     assert "</script" not in code.lower(), f"{name} sadrži </script"
 assert '<script id="core">/*CORE*/</script>' in page and "<script>/*UI*/</script>" in page

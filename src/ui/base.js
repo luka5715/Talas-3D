@@ -46,6 +46,9 @@ if (oldP) for (const k of MACHINE.concat(COOL)) if (k !== 'clearance' && k !== '
 let P = sanitize(Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || oldP || {}));
 P.sample = false;
 let G = null, A = null, HC = null, CH = [], TPL = null, REVIEW = null;
+// LAMBA studio: postolje (STL), poređenje sa drugom verzijom, probna ispravka, projekat
+let BASE = null, DIFF = null, TRIAL = null, PROJ = null;
+const RAW = { stl: null, tex: null };
 const ASSETS = {};
 const fromTpl = new Set();
 const hist = [], fut = [];
@@ -119,6 +122,18 @@ const SCHEMA = [
     { k: 'dwZone', l: 'Dupli zid do visine', min: 0, max: 120, step: 1, u: 'mm', show: (p) => p.doubleWall },
     { type: 'custom', id: 'wallCmp' },
   ] },
+  { sec: 'Spoj i sklop', help: 'Abažur, postolje, grlo i sijalica u preseku ispod 3D pregleda. Zaključan spoj zadržava mere rupe i dna dok menjaš oblik.', items: [
+    { type: 'custom', id: 'jointLib' },
+    { type: 'custom', id: 'baseLoad' },
+    { k: 'seatAuto', l: 'Naleganje na postolje nađi sam', type: 'check' },
+    { k: 'seatZ', l: 'Abažur naleže na visini postolja', min: 0, max: 400, step: 0.05, u: 'mm', show: (p) => !p.seatAuto },
+    { k: 'holder', l: 'Grlo', type: 'select', opts: Object.entries(NP.HOLDERS).map(([k, h]) => [k, h.name]) },
+    { k: 'holderTop', l: 'Vrh grla iznad dna abažura', min: 0, max: 150, step: 0.5, u: 'mm' },
+    { k: 'bulb', l: 'Sijalica', type: 'select', opts: Object.entries(NP.BULBS).map(([k, b]) => [k, `${b.name}, Ø${b.D} × ${b.L} mm`]).concat([['custom', 'Moja sijalica']]) },
+    { k: 'bulbD', l: 'Prečnik sijalice', min: 20, max: 200, step: 0.5, u: 'mm', show: (p) => p.bulb === 'custom' },
+    { k: 'bulbL', l: 'Dužina sijalice', min: 40, max: 300, step: 1, u: 'mm', show: (p) => p.bulb === 'custom' },
+    { k: 'bulbMargin', l: 'Rezerva za prste', min: 0, max: 25, step: 0.5, u: 'mm' },
+  ] },
   { sec: 'Uzorak', help: 'Isečak pravog abažura, iste krivine, dubine talasa i broja zidova. Za probu boje, svetla i debljine pre štampe od više sati.', items: [
     { k: 'sample', l: 'Štampaj samo uzorak', type: 'check' },
     { k: 'sampleZ', l: 'Od visine', min: 0, max: 250, step: 0.5, u: 'mm', show: (p) => p.sample },
@@ -182,6 +197,8 @@ function customHTML(id) {
   if (id === 'ringTest') return `<div class="ctl" data-c="ringTest"><button class="btn" id="ringRun" type="button">Probni prstenovi: zazor −0,2 / 0 / +0,2 / +0,4 mm</button><p class="mini">Četiri mala diska sa ovom rupom i niskim zidom, svaki u svom fajlu (.zip). Proveri koji prelazi preko grla i bajoneta, pa taj zazor upiši gore.</p><p class="mini" id="ringStatus" aria-live="polite"></p></div>`;
   if (id === 'wallCmp') return `<div class="ctl" data-c="wallCmp"><button class="btn" id="cmpRun" type="button">Uporedi jedan i dva zida</button><table class="calt" id="cmpT" hidden></table></div>`;
   if (id === 'sampleBest') return `<div class="ctl" data-c="sampleBest"><button class="btn" id="sampleBestBtn" type="button">Izaberi najizraženiji deo</button><p class="mini" id="sampleInfo"></p></div>`;
+  if (id === 'jointLib') return `<div class="ctl" data-c="jointLib"><label for="jointSel">Sačuvani spojevi</label><select id="jointSel"></select><div class="inline" style="margin-top:8px"><input id="jointName" placeholder="npr. LAMBA E27 – postolje A" aria-label="Naziv spoja"><button class="btn" id="jointSave" type="button">Sačuvaj spoj</button></div><div class="stack"><button class="btn" id="jointLock" type="button">Zaključaj spoj</button><label class="chk" for="jointVer"><input type="checkbox" id="jointVer"> Fizički proveren na štampi</label></div><p class="mini" id="jointInfo"></p></div>`;
+  if (id === 'baseLoad') return `<div class="ctl" data-c="baseLoad"><div class="drop" id="baseDrop" tabindex="0" role="button">Prevuci STL postolja ili klikni</div><input type="file" id="baseFile" accept=".stl" hidden><p class="mini" id="baseInfo">Bez postolja se meri samo abažur, grlo i sijalica.</p><button class="btn quiet" id="baseClear" type="button" hidden>Ukloni postolje</button></div>`;
   if (id === 'coolPlan') return `<div class="ctl" data-c="coolPlan"><p class="mini" id="coolInfo"></p><table class="calt" id="coolT"></table></div>`;
   return '';
 }
@@ -218,7 +235,8 @@ function syncControls() {
       r.value = v;
     }
     const tag = box.querySelector(`[data-tag="${it.k}"]`);
-    if (tag) tag.hidden = !fromTpl.has(it.k);
+    if (tag) { const lk = P.jointLock && NP.JOINT_KEYS.includes(it.k); tag.hidden = !fromTpl.has(it.k) && !lk; tag.textContent = lk ? 'zaključano' : 'iz šablona'; }
+    box.classList.toggle('locked', !!(P.jointLock && NP.JOINT_KEYS.includes(it.k)));
   }
   $('#undo').disabled = !hist.length;
   $('#redo').disabled = !fut.length;
@@ -233,6 +251,7 @@ function commit() {
   syncControls();
 }
 function setParam(k, v, ms) {
+  if (P.jointLock && NP.JOINT_KEYS.includes(k)) { toast(`Spoj „${P.jointName || 'bez naziva'}" je zaključan: otključaj ga da menjaš ${k === 'base' ? 'dno' : 'mere rupe i dna'}.`); syncControls(); return; }
   const it = ITEMS.find((i) => i.k === k);
   if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
   P[k] = v;
