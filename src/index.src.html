@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talas — non-planar vaze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: radionički instrument — precizno, mirno, brojevi pre reči.
+   IDEA: prozor za pregled iz slajsera spojen sa tehničkim listom dela.
+   PICTURE: živa 3D putanja dizne, plus razmotan presek zida sa talasima.
+   COLOUR and TYPE: bela, mastilo #121212, škriljac #2e6f8e za putanju, crvena #e3120b samo za greške i glavnu akciju; Source Serif 4 naslov, Inter sve ostalo.
+   LAYOUT: pregled levo i gore, kontrole u desnoj koloni; ispod 900px redom naslov, pregled, provere, kontrole. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e6edf0);--mut:light-dark(#56626b,#97a8b1);
+--panel:light-dark(#e3ecf0,#15232a);--line:light-dark(#d3dee3,#23343c);--view:light-dark(#eef4f6,#0b1418);
+--red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#71b5d3);--ok:light-dark(#1c7a49,#52c58c);--warn:light-dark(#a85a00,#f2a640);
+--path0:light-dark(#173f52,#3f8db0);--path1:light-dark(#6aa9c5,#e2f3fb);--grid:light-dark(#c9d7dd,#1d2c33);--tplc:light-dark(#8c979d,#5d6d75);--fill:light-dark(#fbfdfe,#122730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.2vw,16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-right:auto}
+h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--mut);font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--slate)}
+select.btn{padding-right:28px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--slate) 55%,transparent);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start}
+.stage{padding:14px max(1.6vw,14px) 40px;display:grid;gap:14px}
+.view{position:relative;height:min(64vh,660px);min-height:320px;background:var(--view);border-radius:12px;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.view canvas:active{cursor:grabbing}
+.vbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.vbar>*{pointer-events:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--slate);color:#fff}
+.vfoot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);pointer-events:none}
+.vfoot>*{pointer-events:auto}
+.legend{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
+.legend i{display:block;width:120px;height:8px;border-radius:4px}
+.scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
+.scrub input{width:min(220px,40vw)}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{padding:10px 12px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
+.kpi b{display:block;font:600 22px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 8px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lvl{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;justify-self:start;align-self:start;white-space:nowrap}
+.lvl.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.lvl.info{color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent)}
+.lvl.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.lvl.err{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+.checks b{font-weight:600}.checks p{margin:0;color:var(--mut);font-size:14px}
+.fig{position:relative;height:210px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mut);margin:6px 0 0}
+.panel{border-left:1px solid var(--line);padding:6px 16px 48px;position:sticky;top:0;max-height:100vh;overflow:auto}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:600;font-size:16px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+summary::after{content:"+";color:var(--mut);font-weight:400;font-size:20px}details[open]>summary::after{content:"–"}
+summary::-webkit-details-marker{display:none}
+.ctl{padding:4px 0 10px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin-bottom:2px}
+.tag{font-size:12px;color:var(--slate);background:color-mix(in srgb,var(--slate) 12%,transparent);padding:0 6px;border-radius:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 52px;gap:8px;align-items:center}
+.row input[type=number]{width:100%;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.row input[type=number]::-webkit-inner-spin-button,.row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.row .u{font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
+.ctl select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px}
+.ctl .seg{display:flex}.ctl .seg button{flex:1;min-height:40px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--slate)}
+.help{font-size:13px;color:var(--mut);margin:0 0 10px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:14px;margin:6px 0 10px;cursor:pointer}
+.drop.on,.drop:hover{border-color:var(--slate);color:var(--ink)}
+.drop.flash{animation:fl 1s ease 2}@keyframes fl{50%{border-color:var(--red)}}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:13px;margin:0 0 10px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}
+.stack{display:grid;gap:8px;margin:10px 0}
+.inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,560px);box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:9}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:8;padding:16px}
+.modal>div{background:var(--bg);border-radius:12px;padding:20px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal ul{padding-left:18px;color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.fine{font-size:13px;color:var(--mut);margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.fine a{color:var(--slate)}
+[hidden]{display:none!important}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
+ .view{height:54vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 9px}}
+@media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Talas</h1><p>non-planar vaze i abažuri za Bambu Lab P2S</p></div>
+  <div class="acts">
+    <select class="btn" id="preset" aria-label="Preset"></select>
+    <button class="btn quiet" id="undo" title="Poništi (Ctrl+Z)">Poništi</button>
+    <button class="btn quiet" id="redo" title="Vrati (Ctrl+Shift+Z)">Vrati</button>
+    <button class="btn primary" id="exp">Preuzmi .gcode.3mf</button>
+  </div>
+</header>
+<main class="app">
+  <section class="stage" aria-label="Pregled">
+    <div class="view" id="view">
+      <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
+      <div class="vbar">
+        <div class="seg" id="cmode" role="group" aria-label="Boja putanje">
+          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button>
+        </div>
+        <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
+      </div>
+      <div class="vfoot">
+        <div class="legend" id="legend"></div>
+        <label class="scrub">Do visine <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do visine"><output id="progOut">sve</output></label>
+      </div>
+      <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="lower">
+      <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
+      <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
+    </div>
+    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
+  </section>
+  <aside class="panel" id="panel" aria-label="Podešavanja">
+    <div id="ctls"></div>
+    <details open id="tplSec"><summary>Šablon i export</summary>
+      <p class="help">U Bambu Studiju iseci abažur sa uključenim Spiral vase i pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona zadrži start, dno i kraj, a zameni zid.</p>
+      <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
+      <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
+      <div id="tplInfo"></div>
+      <div class="stack">
+        <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
+        <button class="btn primary" id="exp2">Preuzmi .gcode.3mf</button>
+        <button class="btn" id="expWall">Samo zid (.gcode, za proveru)</button>
+      </div>
+      <p class="note" id="dlNote"></p>
+      <h2 style="margin-top:16px">Preseti</h2>
+      <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
+      <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
+      <input type="file" id="presetFile" accept=".json" hidden>
+    </details>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak izvezi</button></div></div></div>
+<span id="probe" style="position:absolute;visibility:hidden"></span>
+<script>/*CORE*/</script>
+<script>/*UI*/</script>
+</body>
+</html>

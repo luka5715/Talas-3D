@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talas — non-planar vaze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: radionički instrument — precizno, mirno, brojevi pre reči.
+   IDEA: prozor za pregled iz slajsera spojen sa tehničkim listom dela.
+   PICTURE: živa 3D putanja dizne, plus razmotan presek zida sa talasima.
+   COLOUR and TYPE: bela, mastilo #121212, škriljac #2e6f8e za putanju, crvena #e3120b samo za greške i glavnu akciju; Source Serif 4 naslov, Inter sve ostalo.
+   LAYOUT: pregled levo i gore, kontrole u desnoj koloni; ispod 900px redom naslov, pregled, provere, kontrole. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e6edf0);--mut:light-dark(#56626b,#97a8b1);
+--panel:light-dark(#e3ecf0,#15232a);--line:light-dark(#d3dee3,#23343c);--view:light-dark(#eef4f6,#0b1418);
+--red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#71b5d3);--ok:light-dark(#1c7a49,#52c58c);--warn:light-dark(#a85a00,#f2a640);
+--path0:light-dark(#173f52,#3f8db0);--path1:light-dark(#6aa9c5,#e2f3fb);--grid:light-dark(#c9d7dd,#1d2c33);--tplc:light-dark(#8c979d,#5d6d75);--fill:light-dark(#fbfdfe,#122730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.2vw,16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-right:auto}
+h1{font:600 30px/1.05 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--mut);font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--slate)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--slate)}
+select.btn{padding-right:28px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--slate) 55%,transparent);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start}
+.stage{padding:14px max(1.6vw,14px) 40px;display:grid;gap:14px}
+.view{position:relative;height:min(64vh,660px);min-height:320px;background:var(--view);border-radius:12px;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.view canvas:active{cursor:grabbing}
+.vbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.vbar>*{pointer-events:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--slate);color:#fff}
+.vfoot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);pointer-events:none}
+.vfoot>*{pointer-events:auto}
+.legend{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
+.legend i{display:block;width:120px;height:8px;border-radius:4px}
+.scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
+.scrub input{width:min(220px,40vw)}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{padding:10px 12px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
+.kpi b{display:block;font:600 22px/1.15 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 8px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lvl{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;justify-self:start;align-self:start;white-space:nowrap}
+.lvl.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.lvl.info{color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent)}
+.lvl.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.lvl.err{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+.checks b{font-weight:600}.checks p{margin:0;color:var(--mut);font-size:14px}
+.fig{position:relative;height:210px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mut);margin:6px 0 0}
+.panel{border-left:1px solid var(--line);padding:6px 16px 48px;position:sticky;top:0;max-height:100vh;overflow:auto}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:600;font-size:16px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+summary::after{content:"+";color:var(--mut);font-weight:400;font-size:20px}details[open]>summary::after{content:"–"}
+summary::-webkit-details-marker{display:none}
+.ctl{padding:4px 0 10px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin-bottom:2px}
+.tag{font-size:12px;color:var(--slate);background:color-mix(in srgb,var(--slate) 12%,transparent);padding:0 6px;border-radius:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 52px;gap:8px;align-items:center}
+.row input[type=number]{width:100%;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.row input[type=number]::-webkit-inner-spin-button,.row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.row .u{font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--slate);min-height:28px}
+.ctl select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px}
+.ctl .seg{display:flex}.ctl .seg button{flex:1;min-height:40px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--slate)}
+.help{font-size:13px;color:var(--mut);margin:0 0 10px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:14px;margin:6px 0 10px;cursor:pointer}
+.drop.on,.drop:hover{border-color:var(--slate);color:var(--ink)}
+.drop.flash{animation:fl 1s ease 2}@keyframes fl{50%{border-color:var(--red)}}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:13px;margin:0 0 10px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.msgs{font-size:13px;margin:0 0 10px;padding-left:18px}.msgs li.err{color:var(--red)}.msgs li.warn{color:var(--warn)}
+.stack{display:grid;gap:8px;margin:10px 0}
+.inline{display:flex;gap:8px}.inline input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,560px);box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:9}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:8;padding:16px}
+.modal>div{background:var(--bg);border-radius:12px;padding:20px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal ul{padding-left:18px;color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.fine{font-size:13px;color:var(--mut);margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.fine a{color:var(--slate)}
+[hidden]{display:none!important}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);position:static;max-height:none}
+ .view{height:54vh}.lower{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:520px){h1{font-size:26px}.brand p{display:none}.kpi b{font-size:19px}.scrub{margin-left:0}.legend i{width:70px}.vbar .seg button{padding:0 9px}}
+@media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Talas</h1><p>non-planar vaze i abažuri za Bambu Lab P2S</p></div>
+  <div class="acts">
+    <select class="btn" id="preset" aria-label="Preset"></select>
+    <button class="btn quiet" id="undo" title="Poništi (Ctrl+Z)">Poništi</button>
+    <button class="btn quiet" id="redo" title="Vrati (Ctrl+Shift+Z)">Vrati</button>
+    <button class="btn primary" id="exp">Preuzmi .gcode.3mf</button>
+  </div>
+</header>
+<main class="app">
+  <section class="stage" aria-label="Pregled">
+    <div class="view" id="view">
+      <canvas id="gl" aria-label="3D pregled putanje dizne"></canvas>
+      <div class="vbar">
+        <div class="seg" id="cmode" role="group" aria-label="Boja putanje">
+          <button data-m="height" aria-pressed="true">Visina</button><button data-m="slope" aria-pressed="false">Nagib</button><button data-m="speed" aria-pressed="false">Brzina</button><button data-m="thick" aria-pressed="false">Debljina</button>
+        </div>
+        <button class="btn" id="resetView" style="min-height:36px;padding:0 12px;margin-left:auto">Pogled</button>
+      </div>
+      <div class="vfoot">
+        <div class="legend" id="legend"></div>
+        <label class="scrub">Do visine <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do visine"><output id="progOut">sve</output></label>
+      </div>
+      <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="lower">
+      <div><h2>Provere</h2><ul class="checks" id="checks"></ul></div>
+      <div><h2>Zid izbliza</h2><div class="fig" id="unroll"><svg id="unrollSvg" role="img" aria-label="Razmotan zid: susedni slojevi po obimu"></svg></div><p class="cap" id="unrollCap"></p></div>
+    </div>
+    <p class="fine">Talas je eksperimentalan alat i dolazi bez ikakve garancije (MIT licenca). Export je za sada proveravan samo na test-fajlovima, ne na stvarnoj štampi. Pre štampe pregledaj G-code u Bambu Studiju i prvi put budi pored štampača; alat koristiš na sopstvenu odgovornost. <a href="https://github.com/luka5715/Talas-3D">Izvorni kod na GitHubu</a></p>
+  </section>
+  <aside class="panel" id="panel" aria-label="Podešavanja">
+    <div id="ctls"></div>
+    <details open id="tplSec"><summary>Šablon i export</summary>
+      <p class="help">U Bambu Studiju iseci abažur sa uključenim Spiral vase i pravim filamentom, pa <b>File → Export → Export plate sliced file</b>. Alat iz šablona zadrži start, dno i kraj, a zameni zid.</p>
+      <div class="drop" id="drop" tabindex="0" role="button">Prevuci .gcode.3mf ovde ili klikni da izabereš</div>
+      <input type="file" id="tplFile" accept=".3mf,.gcode" hidden>
+      <div id="tplInfo"></div>
+      <div class="stack">
+        <button class="btn" id="align" hidden>Uskladi sa dnom iz šablona</button>
+        <button class="btn primary" id="exp2">Preuzmi .gcode.3mf</button>
+        <button class="btn" id="expWall">Samo zid (.gcode, za proveru)</button>
+      </div>
+      <p class="note" id="dlNote"></p>
+      <h2 style="margin-top:16px">Preseti</h2>
+      <div class="inline"><input id="pname" placeholder="Ime preseta" aria-label="Ime preseta"><button class="btn" id="psave">Sačuvaj</button></div>
+      <div class="stack"><button class="btn" id="pexp">Izvezi preset (.json)</button><button class="btn" id="pimp">Uvezi preset</button></div>
+      <input type="file" id="presetFile" accept=".json" hidden>
+    </details>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mNo">Odustani</button><button class="btn primary" id="mYes">Ipak izvezi</button></div></div></div>
+<span id="probe" style="position:absolute;visibility:hidden"></span>
+<script>
+/* Talas core — non-planar vase putanja, provere, G-code i Bambu .gcode.3mf. Bez zavisnosti. */
+(function (root) {
+'use strict';
+
+const DEG = Math.PI / 180;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+const DEFAULTS = Object.freeze({
+  // oblik
+  H: 160, dBot: 140, dTop: 140, bulge: 12,
+  section: 'circle', sides: 6, round: 0.3, lobes: 8, lobeDepth: 0.06, secTwist: 0,
+  // šara
+  pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, twist: 0.5, bandH: 24, rampIn: 8, rampOut: 0,
+  // štampa
+  base: 'bottom', z0: 1.6, layer: 0.28, lineW: 0.5, firstH: 0.2, vxy: 80, firstV: 30, cx: 128, cy: 128, seg: 0.8,
+  // štampač i glava (P2S; vzMax je pretpostavka dok se ne učita šablon)
+  bedW: 256, bedD: 256, bedMargin: 5, maxH: 250, vzMax: 12, flowMax: 12, nozzle: 0.4, filD: 1.75, density: 1.24,
+  clearance: 2.5, clearMeasured: false, margin: 0.4, headR: 20, slopeMax: 20,
+});
+
+const withDefaults = (p) => Object.assign({}, DEFAULTS, p || {});
+
+/* ---------------- oblik ---------------- */
+
+// poluprečnik centralne linije zida na visini z (bez preseka)
+function radiusAt(p, z) {
+  const u = clamp(z / p.H, 0, 1);
+  return p.dBot / 2 + (p.dTop / 2 - p.dBot / 2) * u + p.bulge * Math.sin(Math.PI * u) - p.lineW / 2;
+}
+
+function sectionFactor(p, th, z) {
+  const rot = p.secTwist * DEG * z;
+  if (p.section === 'polygon') {
+    const n = Math.max(3, Math.round(p.sides)), seg = (2 * Math.PI) / n;
+    let a = (th - rot) % seg;
+    if (a < 0) a += seg;
+    const poly = Math.cos(Math.PI / n) / Math.cos(a - Math.PI / n);
+    return (1 - p.round) * poly + p.round;
+  }
+  if (p.section === 'flower') return 1 + p.lobeDepth * Math.cos(Math.round(p.lobes) * (th - rot));
+  return 1;
+}
+
+function waveFn(kind, u) {
+  const s = Math.sin(u);
+  if (kind === 'sine') return s;
+  const tri = (2 / Math.PI) * Math.asin(clamp(s, -1, 1));
+  return kind === 'triangle' ? tri : clamp(1.5 * tri, -1, 1);
+}
+
+// pomeraj po Z za tačku na uglu th i osnovnoj visini zb
+function zOffset(p, th, zb, z0, zTop) {
+  if (p.pattern === 'none' || !(p.amp > 0)) return 0;
+  let env = p.rampIn > 0 ? clamp((zb - z0) / p.rampIn, 0, 1) : 1;
+  if (p.rampOut > 0) env = Math.min(env, clamp((zTop - zb) / p.rampOut, 0, 1));
+  const N = Math.max(1, Math.round(p.nWaves)), dz = zb - z0;
+  let phase = N * th, amp = p.amp * env;
+  if (p.pattern === 'twist') phase = N * (th - p.twist * DEG * dz);
+  else if (p.pattern === 'herringbone') {
+    const b = Math.max(1, p.bandH), m = ((dz % (2 * b)) + 2 * b) % (2 * b);
+    phase = N * (th - p.twist * DEG * (b - Math.abs(m - b)));
+  } else if (p.pattern === 'bands') amp *= 0.5 - 0.5 * Math.cos((2 * Math.PI * dz) / Math.max(1, p.bandH));
+  return amp * waveFn(p.wave, phase);
+}
+
+/* ---------------- putanja ---------------- */
+
+function generate(pIn) {
+  const p = withDefaults(pIn);
+  const ring = p.base === 'ring';
+  const h = clamp(p.layer, 0.04, 1);
+  const z0 = ring ? p.firstH : p.z0;
+  const zTop = Math.max(z0 + h, p.H);
+  let perMax = 0, rMax = 0;
+  for (let k = 0; k <= 32; k++) {
+    const zz = z0 + ((zTop - z0) * k) / 32, R = radiusAt(p, zz);
+    let per = 0, px = 0, py = 0;
+    for (let j = 0; j <= 720; j++) {
+      const th = (2 * Math.PI * j) / 720, r = R * sectionFactor(p, th, zz);
+      const xx = r * Math.cos(th), yy = r * Math.sin(th);
+      if (j) per += Math.hypot(xx - px, yy - py);
+      px = xx; py = yy;
+      if (r > rMax) rMax = r;
+    }
+    if (per > perMax) perMax = per;
+  }
+  const n = clamp(Math.ceil(perMax / p.seg), 64, 4000);
+  const loops = (zTop - z0) / h;
+  const sp = Math.floor(loops * n) + 1;
+  const pre = ring ? n : 0;
+  const N = pre + sp;
+  const x = new Float64Array(N), y = new Float64Array(N), z = new Float64Array(N), t = new Float64Array(N);
+  for (let j = 0; j < pre; j++) {
+    const th = (2 * Math.PI * j) / n, r = radiusAt(p, p.firstH) * sectionFactor(p, th, p.firstH);
+    x[j] = p.cx + r * Math.cos(th); y[j] = p.cy + r * Math.sin(th); z[j] = p.firstH; t[j] = p.firstH;
+  }
+  for (let k = 0; k < sp; k++) {
+    const i = pre + k, th = (2 * Math.PI * k) / n, zb = z0 + (h * k) / n;
+    const r = radiusAt(p, zb) * sectionFactor(p, th, zb);
+    x[i] = p.cx + r * Math.cos(th); y[i] = p.cy + r * Math.sin(th);
+    z[i] = zb + zOffset(p, th, zb, z0, zTop);
+    t[i] = i >= n ? z[i] - z[i - n] : z[i] - z0;
+  }
+  return { p, x, y, z, t, n, pre, z0, zTop, loops, rOut: rMax + p.lineW / 2 };
+}
+
+/* ---------------- analiza ---------------- */
+
+function analyze(g) {
+  const { p, x, y, z, t, n, pre } = g;
+  const M = x.length - 1;
+  const aFil = Math.PI * (p.filD / 2) ** 2;
+  const E = new Float32Array(M), V = new Float32Array(M), F = new Float32Array(M), S = new Float32Array(M), LXY = new Float32Array(M);
+  let time = 0, time0 = 0, len = 0, vol = 0, maxSlope = 0, vzNeed = 0, flowNeed = 0, nCapZ = 0, nCapF = 0;
+  let tMin = Infinity, tMax = -Infinity, zMax = -Infinity;
+  const steadyFrom = pre + n;
+  for (let i = 0; i < M; i++) {
+    const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i];
+    const lxy = Math.max(1e-6, Math.hypot(dx, dy)), adz = Math.abs(dz), l3 = Math.hypot(lxy, dz);
+    const ts = Math.max(0, 0.5 * (t[i] + t[i + 1]));
+    const v0 = i < pre ? p.firstV : p.vxy;
+    let v = v0;
+    const sl = Math.atan2(adz, lxy) / DEG;
+    S[i] = sl;
+    if (sl > maxSlope) maxSlope = sl;
+    const vzReq = (v0 * adz) / lxy;
+    if (vzReq > vzNeed) vzNeed = vzReq;
+    if (vzReq > p.vzMax) { v = (p.vzMax * lxy) / adz; nCapZ++; }
+    const fReq = p.lineW * ts * v0;
+    if (fReq > flowNeed) flowNeed = fReq;
+    if (p.lineW * ts * v > p.flowMax) { v = p.flowMax / (p.lineW * ts); nCapF++; }
+    v = Math.max(2, v);
+    V[i] = v; LXY[i] = lxy;
+    F[i] = ((v * l3) / lxy) * 60;
+    E[i] = (p.lineW * ts * lxy) / aFil;
+    time += lxy / v; time0 += lxy / v0; len += lxy; vol += p.lineW * ts * lxy;
+    if (i >= steadyFrom) { if (t[i] < tMin) tMin = t[i]; if (t[i] > tMax) tMax = t[i]; }
+  }
+  for (let i = 0; i <= M; i++) if (z[i] > zMax) zMax = z[i];
+  if (!isFinite(tMin)) tMin = tMax = p.layer;
+  let overhang = 0;
+  for (let k = 0; k < 200; k++) {
+    const za = g.z0 + ((g.zTop - g.z0) * k) / 200, zb = g.z0 + ((g.zTop - g.z0) * (k + 1)) / 200;
+    const ang = Math.atan2(Math.abs(radiusAt(p, zb) - radiusAt(p, za)), zb - za) / DEG;
+    if (ang > overhang) overhang = ang;
+  }
+  return {
+    E, V, F, S, LXY, M, time, time0, len, vol, filLen: vol / aFil, mass: (vol / 1000) * p.density,
+    maxSlope, vzNeed, flowNeed, nCapZ, nCapF, tMin, tMax, zMax, overhang,
+  };
+}
+
+// Koliko je već odštampan materijal viši od vrha dizne u krugu headR oko nje.
+function headCheck(g, samples) {
+  const { p, x, y, z, n, pre } = g;
+  const N = x.length;
+  const K = Math.min(24, Math.ceil((2 * Math.max(p.amp, 0)) / p.layer) + 2);
+  const R2 = p.headR * p.headR;
+  const start = pre + n;
+  const step = Math.max(1, Math.floor((N - start) / (samples || 3000)));
+  const allowed = p.clearance - p.margin;
+  let worst = 0, worstI = -1;
+  const flagged = [];
+  for (let i = start; i < N; i += step) {
+    const jmin = Math.max(0, i - (K + 1) * n), xi = x[i], yi = y[i], zi = z[i];
+    let r = 0;
+    for (let j = jmin; j < i; j++) {
+      const dz = z[j] - zi;
+      if (dz <= r) continue;
+      const dx = x[j] - xi, dy = y[j] - yi;
+      if (dx * dx + dy * dy <= R2) r = dz;
+    }
+    if (r > worst) { worst = r; worstI = i; }
+    if (r > allowed) flagged.push(i);
+  }
+  return { worst, worstI, flagged, allowed, step };
+}
+
+const fmt = (v, d) => (isFinite(v) ? Number(v).toFixed(d) : '–');
+
+function checks(g, a, hc, tplState) {
+  const p = g.p, out = [];
+  const add = (id, level, title, detail) => out.push({ id, level, title, detail });
+  const r = g.rOut;
+  const fits = p.cx - r >= p.bedMargin && p.cx + r <= p.bedW - p.bedMargin && p.cy - r >= p.bedMargin && p.cy + r <= p.bedD - p.bedMargin;
+  add('bed', fits ? 'ok' : 'err', 'Ploča', `najširi deo Ø${fmt(2 * r, 1)} mm` + (fits ? ', staje' : `, ne staje uz marginu ${p.bedMargin} mm`));
+  add('height', a.zMax <= p.maxH ? 'ok' : 'err', 'Visina', `${fmt(a.zMax, 1)} od ${fmt(p.maxH, 0)} mm`);
+  const hl = hc.worst > hc.allowed ? 'err' : p.clearMeasured ? 'ok' : 'warn';
+  add('head', hl, 'Sudar glave', `materijal do ${fmt(hc.worst, 2)} mm iznad vrha dizne u krugu ${fmt(p.headR, 0)} mm, dozvoljeno ${fmt(hc.allowed, 2)} mm` +
+    (p.clearMeasured ? '' : '. Izbočenje dizne nije izmereno.'));
+  add('slope', a.maxSlope <= p.slopeMax ? 'ok' : 'warn', 'Nagib putanje', `najviše ${fmt(a.maxSlope, 1)}°, granica ${fmt(p.slopeMax, 0)}°`);
+  add('vz', a.nCapZ ? 'info' : 'ok', 'Z brzina', a.nCapZ
+    ? `${fmt(p.vxy, 0)} mm/s traži do ${fmt(a.vzNeed, 1)} mm/s po Z, pa se ${fmt((100 * a.nCapZ) / a.M, 0)}% putanje usporava na ${fmt(p.vzMax, 1)}`
+    : `najviše ${fmt(a.vzNeed, 1)} mm/s, limit ${fmt(p.vzMax, 1)}`);
+  add('flow', a.nCapF ? 'info' : 'ok', 'Protok', a.nCapF
+    ? `do ${fmt(a.flowNeed, 1)} mm³/s, iznad limita ${fmt(p.flowMax, 1)}, pa se ${fmt((100 * a.nCapF) / a.M, 0)}% putanje usporava`
+    : `najviše ${fmt(a.flowNeed, 1)} mm³/s, limit ${fmt(p.flowMax, 1)}`);
+  const tLo = Math.max(0.06, 0.45 * p.layer), tHi = 0.8 * p.nozzle;
+  add('thick', a.tMin < tLo || a.tMax > tHi ? 'warn' : 'ok', 'Debljina sloja', `${fmt(a.tMin, 3)}–${fmt(a.tMax, 3)} mm, preporuka ${fmt(tLo, 2)}–${fmt(tHi, 2)}`);
+  add('ovh', a.overhang <= 45 ? 'ok' : a.overhang <= 60 ? 'warn' : 'err', 'Nagib zida', `najviše ${fmt(a.overhang, 0)}° od vertikale`);
+  if (!tplState) add('tpl', 'info', 'Šablon', 'Učitaj isečen .gcode.3mf iz Bambu Studija da bi export bio spreman za štampu.');
+  else {
+    const t = tplState;
+    if (t.errors.length) add('tpl', 'err', 'Šablon', t.errors.join(' '));
+    else add('tpl', t.warnings.length ? 'warn' : 'ok', 'Šablon', t.warnings.length ? t.warnings.join(' ') : 'start, dno i kraj prepoznati');
+    if (t.footprint != null) add('foot', t.footprint <= p.lineW * 0.6 ? 'ok' : 'err', 'Zid na dnu',
+      `odstupanje od ivice dna ${fmt(t.footprint, 2)} mm` + (t.footprint <= p.lineW * 0.6 ? '' : '. Klikni „Uskladi sa dnom" ili promeni prečnik i presek.'));
+  }
+  return out;
+}
+
+/* ---------------- G-code zida ---------------- */
+
+function paramsLine(p) {
+  const keys = ['H', 'dBot', 'dTop', 'bulge', 'section', 'sides', 'round', 'lobes', 'lobeDepth', 'secTwist', 'pattern', 'wave', 'nWaves', 'amp',
+    'twist', 'bandH', 'rampIn', 'rampOut', 'base', 'z0', 'layer', 'lineW', 'vxy', 'cx', 'cy'];
+  const o = {};
+  for (const k of keys) o[k] = p[k];
+  return '; talas_params = ' + JSON.stringify(o);
+}
+
+function wallLines(g, a, o) {
+  o = o || {};
+  const { p, x, y, z, n, pre } = g;
+  const f3 = (v) => v.toFixed(3), f5 = (v) => v.toFixed(5);
+  const L = ['; ===== TALAS: non-planar zid, pocetak =====', paramsLine(p), 'G90', 'M83'];
+  if (o.accel > 0) L.push(`M204 S${Math.round(o.accel)}`);
+  if (!(o.retracted > 0.2)) L.push('G1 E-0.8 F1800');
+  const unretract = o.retracted > 0.2 ? Math.min(o.retracted, 2) : 0.8;
+  const lift = Math.max(o.startZ || 0, z[0]) + 0.6;
+  L.push(`G1 Z${f3(lift)} F600`, `G1 X${f3(x[0])} Y${f3(y[0])} F12000`, `G1 Z${f3(z[0])} F600`, `G1 E${f5(unretract)} F1800`);
+  let elapsed = 0, lastF = -1, layers = 0;
+  for (let i = 0; i < a.M; i++) {
+    if (i % n === 0) {
+      const li = i / n;
+      let zl = -Infinity;
+      const e = Math.min(x.length, i + n + 1);
+      for (let j = i; j < e; j++) if (z[j] > zl) zl = z[j];
+      L.push('; CHANGE_LAYER', `; Z_HEIGHT: ${zl.toFixed(2)}`, `; LAYER_HEIGHT: ${(li < pre / n ? p.firstH : p.layer).toFixed(2)}`);
+      if (o.m73L) L.push(`M73 L${(o.layerBase || 0) + li + 1}`);
+      if (o.m991) L.push(`M991 S0 P${(o.layerBase || 0) + li}`);
+      if (o.timeTotal > 0) {
+        const done = (o.timeBefore || 0) + elapsed;
+        L.push(`M73 P${clamp(Math.floor((100 * done) / o.timeTotal), 0, 99)} R${Math.max(0, Math.round((o.timeTotal - done) / 60))}`);
+      }
+      L.push('; FEATURE: Outer wall', `; LINE_WIDTH: ${(li < pre / n ? Math.max(p.lineW, 0.5) : p.lineW).toFixed(2)}`);
+      lastF = -1;
+      layers++;
+    }
+    const Fi = Math.round(a.F[i] / 10) * 10;
+    let s = `G1 X${f3(x[i + 1])} Y${f3(y[i + 1])} Z${f3(z[i + 1])} E${f5(a.E[i])}`;
+    if (Fi !== lastF) { s += ` F${Fi}`; lastF = Fi; }
+    L.push(s);
+    elapsed += a.LXY[i] / a.V[i];
+  }
+  const zEnd = Math.min(a.zMax + 1, o.zCap || Infinity);
+  L.push('; ===== TALAS: non-planar zid, kraj =====', 'G1 E-0.8 F1800', `G1 Z${f3(zEnd)} F600`);
+  return { lines: L, layers, zEnd };
+}
+
+function wallOnlyGcode(g, a) {
+  const w = wallLines(g, a, {});
+  return ['; TALAS — SAMO ZID, BEZ START/END G-KODA.', '; NE STAMPATI OVAKO: sluzi za proveru putanje. Za stampu koristi export u .gcode.3mf sa sablonom.']
+    .concat(w.lines).join('\n') + '\n';
+}
+
+/* ---------------- šablon (Bambu G-code) ---------------- */
+
+function parseWords(code) {
+  const o = {}, re = /([A-Z])\s*(-?\d*\.?\d+)/g;
+  let m;
+  while ((m = re.exec(code))) if (!(m[1] in o)) o[m[1]] = parseFloat(m[2]);
+  return o;
+}
+
+const numOf = (cfg, k) => {
+  const v = cfg[k];
+  if (v == null) return null;
+  const f = parseFloat(String(v).split(',')[0]);
+  return isFinite(f) ? f : null;
+};
+
+function machineFromConfig(cfg) {
+  const o = {};
+  const set = (k, v) => { if (v != null && isFinite(v) && v > 0) o[k] = v; };
+  set('layer', numOf(cfg, 'layer_height'));
+  set('firstH', numOf(cfg, 'initial_layer_print_height'));
+  set('nozzle', numOf(cfg, 'nozzle_diameter'));
+  set('filD', numOf(cfg, 'filament_diameter'));
+  set('density', numOf(cfg, 'filament_density'));
+  set('flowMax', numOf(cfg, 'filament_max_volumetric_speed'));
+  set('vzMax', numOf(cfg, 'machine_max_speed_z'));
+  set('maxH', numOf(cfg, 'printable_height'));
+  const lw = numOf(cfg, 'outer_wall_line_width') || numOf(cfg, 'line_width');
+  if (lw && lw > 0.1 && lw < 2) o.lineW = lw;
+  if (cfg.printable_area) {
+    const pts = String(cfg.printable_area).split(',').map((s) => s.split('x').map(Number)).filter((q) => q.length === 2 && q.every(isFinite));
+    if (pts.length >= 3) {
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      o.bedW = Math.max(...xs) - Math.min(...xs); o.bedD = Math.max(...ys) - Math.min(...ys);
+      o.bedCx = (Math.max(...xs) + Math.min(...xs)) / 2; o.bedCy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    }
+  }
+  o.accel = numOf(cfg, 'outer_wall_acceleration') || numOf(cfg, 'default_acceleration') || null;
+  o.spiral = numOf(cfg, 'spiral_mode');
+  o.relE = numOf(cfg, 'use_relative_e_distances');
+  return o;
+}
+
+// Jedan prolaz kroz G-code: konfiguracija, slojevi, pozicije, ekstruzija, M73.
+function scanGcode(text) {
+  const lines = text.split(/\r?\n/);
+  const NL = lines.length;
+  const cfg = {}, hdr = {};
+  const xAt = new Float32Array(NL), yAt = new Float32Array(NL), zAt = new Float32Array(NL), eAt = new Float32Array(NL);
+  const extr = new Uint8Array(NL);
+  const layers = [], m73 = [];
+  let inCfg = false, inHdr = false, abs = true, relE = null, X = 0, Y = 0, Z = 0;
+  let firstLayer = -1, spiral = -1, lastExtr = -1, maxExtrZ = -Infinity, hasM73L = false, hasM991 = false, g380 = 0;
+  for (let i = 0; i < NL; i++) {
+    const s = lines[i];
+    if (s.charCodeAt(0) === 59) {
+      if (s.startsWith('; CONFIG_BLOCK_START')) inCfg = true;
+      else if (s.startsWith('; CONFIG_BLOCK_END')) inCfg = false;
+      else if (s.startsWith('; HEADER_BLOCK_START')) inHdr = true;
+      else if (s.startsWith('; HEADER_BLOCK_END')) inHdr = false;
+      else if (/^;\s*(CHANGE_LAYER|LAYER_CHANGE)\b/.test(s)) { layers.push(i); if (firstLayer < 0) firstLayer = i; }
+      else if (inCfg) { const m = /^;\s*([^=]+?)\s*=\s*(.*)$/.exec(s); if (m) cfg[m[1]] = m[2]; }
+      else if (inHdr) { const m = /^;\s*([^:]+?)\s*:\s*(.*)$/.exec(s); if (m) hdr[m[1]] = m[2]; }
+      xAt[i] = X; yAt[i] = Y; zAt[i] = Z;
+      continue;
+    }
+    const sc = s.indexOf(';');
+    const code = (sc >= 0 ? s.slice(0, sc) : s).trim().toUpperCase();
+    if (code) {
+      if (/^G90(\s|$)/.test(code)) abs = true;
+      else if (/^G91(\s|$)/.test(code)) abs = false;
+      else if (/^M83(\s|$)/.test(code)) relE = true;
+      else if (/^M82(\s|$)/.test(code)) relE = false;
+      else if (/^M73(\s|$)/.test(code)) {
+        const w = parseWords(code.slice(3));
+        if ('R' in w && 'P' in w) m73.push({ i, P: w.P, R: w.R });
+        if ('L' in w) hasM73L = true;
+      } else if (/^M991(\s|$)/.test(code)) hasM991 = true;
+      else if (/^G380(\s|$)/.test(code)) g380++;
+      else if (/^G[0-3](\s|$)/.test(code)) {
+        const w = parseWords(code.slice(2));
+        const nx = 'X' in w ? (abs ? w.X : X + w.X) : X;
+        const ny = 'Y' in w ? (abs ? w.Y : Y + w.Y) : Y;
+        const nz = 'Z' in w ? (abs ? w.Z : Z + w.Z) : Z;
+        const de = 'E' in w ? w.E : 0;
+        const arc = code[1] === '2' || code[1] === '3';
+        const xy = nx !== X || ny !== Y || arc;
+        if (de > 0 && xy) {
+          extr[i] = 1; lastExtr = i;
+          if (nz > maxExtrZ) maxExtrZ = nz;
+          if (spiral < 0 && firstLayer >= 0 && 'Z' in w && Math.abs(nz - Z) > 1e-4) spiral = i;
+        }
+        eAt[i] = de; X = nx; Y = ny; Z = nz;
+      }
+    }
+    xAt[i] = X; yAt[i] = Y; zAt[i] = Z;
+  }
+  return { lines, cfg, hdr, xAt, yAt, zAt, eAt, extr, layers, m73, relE, firstLayer, spiral, lastExtr, maxExtrZ, hasM73L, hasM991, g380 };
+}
+
+// Tačke spoljnog zida jednog sloja (sa interpolacijom lukova), za poravnanje zida sa dnom.
+function layerOutline(sc, from, to) {
+  const pts = [];
+  let feature = '', anyOuter = false;
+  const raw = [];
+  for (let i = from; i < to; i++) {
+    const s = sc.lines[i];
+    const fm = /^;\s*FEATURE:\s*(.*)$/.exec(s);
+    if (fm) { feature = fm[1].trim().toLowerCase(); continue; }
+    if (!sc.extr[i]) continue;
+    const outer = feature.indexOf('outer wall') >= 0 || feature.indexOf('external perimeter') >= 0;
+    if (outer) anyOuter = true;
+    raw.push({ i, outer });
+  }
+  for (const r of raw) {
+    if (anyOuter && !r.outer) continue;
+    const i = r.i, x0 = sc.xAt[i - 1], y0 = sc.yAt[i - 1], x1 = sc.xAt[i], y1 = sc.yAt[i];
+    const code = sc.lines[i].split(';')[0].trim().toUpperCase();
+    if (code[1] === '2' || code[1] === '3') {
+      const w = parseWords(code.slice(2));
+      const cx = x0 + (w.I || 0), cy = y0 + (w.J || 0), rr = Math.hypot(x0 - cx, y0 - cy);
+      let a0 = Math.atan2(y0 - cy, x0 - cx), a1 = Math.atan2(y1 - cy, x1 - cx);
+      const cw = code[1] === '2';
+      let sweep = a1 - a0;
+      if (cw && sweep >= 0) sweep -= 2 * Math.PI;
+      if (!cw && sweep <= 0) sweep += 2 * Math.PI;
+      const steps = Math.max(2, Math.ceil((Math.abs(sweep) * rr) / 0.5));
+      for (let k = 0; k <= steps; k++) { const a = a0 + (sweep * k) / steps; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+    } else {
+      const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5));
+      for (let k = 0; k <= steps; k++) pts.push([x0 + ((x1 - x0) * k) / steps, y0 + ((y1 - y0) * k) / steps]);
+    }
+  }
+  return pts;
+}
+
+function fitCircle(pts) {
+  if (pts.length < 8) return null;
+  let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+  for (const [px, py] of pts) { if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
+  const c0x = (bx0 + bx1) / 2, c0y = (by0 + by1) / 2;
+  let rmax = 0;
+  for (const [px, py] of pts) rmax = Math.max(rmax, Math.hypot(px - c0x, py - c0y));
+  const outer = pts.filter(([px, py]) => Math.hypot(px - c0x, py - c0y) >= 0.85 * rmax);
+  // Kåsa: x²+y² + Dx + Ey + F = 0
+  let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, sz = 0, sxz = 0, syz = 0;
+  const m = outer.length;
+  for (const [px0, py0] of outer) {
+    const px = px0 - c0x, py = py0 - c0y, zz = px * px + py * py;
+    sxx += px * px; sxy += px * py; syy += py * py; sx += px; sy += py; sz += zz; sxz += px * zz; syz += py * zz;
+  }
+  const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, m]], b = [-sxz, -syz, -sz];
+  const sol = solve3(A, b);
+  if (!sol) return null;
+  const cx = -sol[0] / 2 + c0x, cy = -sol[1] / 2 + c0y;
+  const r = Math.sqrt(Math.max(0, (sol[0] * sol[0] + sol[1] * sol[1]) / 4 - sol[2]));
+  let rms = 0;
+  for (const [px, py] of outer) rms += (Math.hypot(px - cx, py - cy) - r) ** 2;
+  return { cx, cy, r, rms: Math.sqrt(rms / m), outer };
+}
+
+function solve3(A, b) {
+  const M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < 3; c++) {
+    let piv = c;
+    for (let r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < 1e-12) return null;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
+}
+
+// Analiza šablona za izabrani način dna: gde se seče, šta ostaje, kako se pomera kraj.
+function planTemplate(sc, mode) {
+  const errors = [], warnings = [], notes = [];
+  const mc = machineFromConfig(sc.cfg);
+  if (sc.relE === false || mc.relE === 0) errors.push('Šablon koristi apsolutni E (M82), to još nije podržano.');
+  if (sc.firstLayer < 0) errors.push('Nema oznaka slojeva (; CHANGE_LAYER). Da li je fajl iz Bambu Studija?');
+  if (sc.lastExtr < 0) errors.push('U šablonu nema ekstruzije.');
+  if (sc.g380) notes.push(`G380 komandi: ${sc.g380} (ne diram ih).`);
+  let cutStart = -1, z0 = 0, kind = mode;
+  if (!errors.length) {
+    if (mode === 'ring') {
+      cutStart = sc.firstLayer;
+      z0 = 0;
+    } else if (sc.spiral >= 0) {
+      cutStart = sc.firstLayer;
+      for (const li of sc.layers) if (li <= sc.spiral) cutStart = li;
+      for (let i = 0; i < cutStart; i++) if (sc.extr[i] && sc.zAt[i] > z0) z0 = sc.zAt[i];
+      if (z0 <= 0) errors.push('Spirala počinje odmah: šablon nema dno. Izaberi „Bez dna".');
+    } else {
+      cutStart = sc.lastExtr + 1;
+      z0 = sc.maxExtrZ;
+      kind = 'stack';
+      warnings.push('Šablon nije u spiral vase modu: zid počinje iznad celog predmeta.');
+    }
+  }
+  const cutEnd = sc.lastExtr + 1;
+  if (cutStart > cutEnd) errors.push('Neočekivan raspored šablona (početak posle kraja).');
+  // stanje filamenta i položaj na mestu sečenja
+  let retracted = 0, zAtCut = 0, keptE = 0, layersKept = 0;
+  if (cutStart > 0) {
+    zAtCut = sc.zAt[cutStart - 1];
+    for (let i = cutStart - 1; i >= 0 && !sc.extr[i]; i--) retracted -= sc.eAt[i];
+    retracted = Math.max(0, retracted);
+    for (let i = 0; i < cutStart; i++) if (sc.eAt[i] > 0) keptE += sc.eAt[i];
+    for (const li of sc.layers) if (li < cutStart) layersKept++;
+  }
+  // obris dna (poslednji sloj pre sečenja)
+  let outline = null;
+  if (!errors.length && kind !== 'ring' && cutStart > 0) {
+    let from = 0;
+    for (const li of sc.layers) if (li < cutStart) from = li;
+    const pts = layerOutline(sc, from, cutStart);
+    const fit = fitCircle(pts);
+    if (fit) outline = { pts: fit.outer, cx: fit.cx, cy: fit.cy, r: fit.r, rms: fit.rms, circular: fit.rms < 0.25 };
+    else warnings.push('Ne mogu da nađem ivicu dna.');
+  }
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  if (outline) { outline.cx = r3(outline.cx); outline.cy = r3(outline.cy); outline.r = r3(outline.r); }
+  return { errors, warnings, notes, mc, cutStart, cutEnd, z0: r3(z0), kind, retracted: r3(retracted), zAtCut: r3(zAtCut), keptE, layersKept, outline };
+}
+
+// Radijalno poređenje prvog kruga zida sa ivicom dna iz šablona.
+function footprint(g, plan) {
+  if (!plan || !plan.outline || g.p.base === 'ring') return null;
+  const { pts, cx, cy } = plan.outline;
+  const bins = new Float64Array(360).fill(-1);
+  const binOf = (px, py) => Math.floor(((((Math.atan2(py - cy, px - cx) / DEG) % 360) + 360) % 360)) % 360;
+  for (const [px, py] of pts) { const b = binOf(px, py), r = Math.hypot(px - cx, py - cy); if (r > bins[b]) bins[b] = r; }
+  for (let pass = 0; pass < 2; pass++)
+    for (let b = 0; b < 360; b++) if (bins[b] < 0) { const l = bins[(b + 359) % 360], r = bins[(b + 1) % 360]; if (l >= 0 || r >= 0) bins[b] = Math.max(l, r); }
+  let worst = 0;
+  const step = Math.max(1, Math.floor(g.n / 720));
+  for (let k = 0; k < g.n; k += step) {
+    const i = g.pre + k, b = binOf(g.x[i], g.y[i]);
+    if (bins[b] < 0) continue;
+    worst = Math.max(worst, Math.abs(Math.hypot(g.x[i] - cx, g.y[i] - cy) - bins[b]));
+  }
+  return worst;
+}
+
+// Prečnik dole koji daje traženi poluprečnik centralne linije na visini z0.
+function matchBottom(p, fitR, z0) {
+  const u = clamp(z0 / p.H, 0, 1);
+  const d = (2 * (fitR - (p.dTop / 2) * u - p.bulge * Math.sin(Math.PI * u) + p.lineW / 2)) / (1 - u);
+  return Math.round(d * 100) / 100;
+}
+
+// Spajanje: start + dno iz šablona, naš zid, kraj šablona sa pomerenim Z.
+function assemble(sc, plan, g, a) {
+  const lines = sc.lines, p = g.p;
+  const zCap = plan.mc.maxH || p.maxH;
+  const tm = sc.m73;
+  const Rfirst = tm.length ? tm[0].R : null;
+  let Rcut = null, Rend = null;
+  for (const m of tm) { if (m.i < plan.cutStart) Rcut = m.R; if (m.i >= plan.cutEnd && Rend == null) Rend = m.R; }
+  if (Rend == null) Rend = 0;
+  const wallMin = a.time / 60;
+  const timed = Rfirst != null && Rcut != null;
+  const elapsedCut = timed ? Math.max(0, Rfirst - Rcut) : 0;
+  const total = timed ? elapsedCut + wallMin + Rend : null;
+  const m73 = (el) => `M73 P${clamp(Math.floor((100 * el) / total), 0, 100)} R${Math.max(0, Math.round(total - el))}`;
+  const wall = wallLines(g, a, {
+    layerBase: plan.layersKept, m73L: sc.hasM73L, m991: sc.hasM991, timeBefore: elapsedCut * 60,
+    timeTotal: total ? total * 60 : 0, accel: plan.mc.accel, retracted: plan.retracted, startZ: plan.zAtCut, zCap,
+  });
+  const out = [];
+  for (let i = 0; i < plan.cutStart; i++) {
+    let s = lines[i];
+    if (timed && /^M73\s+P\d+\s+R\d+/.test(s)) s = m73(Rfirst - parseWords(s.split(';')[0].slice(3)).R);
+    else if (s.startsWith('; max_z_height:')) s = `; max_z_height: ${a.zMax.toFixed(2)}`;
+    else if (s.startsWith('; total layer number:')) s = `; total layer number: ${plan.layersKept + wall.layers}`;
+    out.push(s);
+  }
+  for (const s of wall.lines) out.push(s);
+  const delta = a.zMax - sc.maxExtrZ;
+  const floor = Math.min(wall.zEnd, zCap);
+  let absPos = true, shifted = 0, floored = 0, skipped = 0, head = true;
+  const examples = [];
+  for (let i = plan.cutEnd; i < lines.length; i++) {
+    let s = lines[i];
+    // zatvaranje objekta iz poslednjeg sloja šablona nema svoj M624 (izbačen je sa spiralom)
+    if (head && (/^;\s*stop printing object/i.test(s) || /^M625(\s|;|$)/.test(s.trim()))) { skipped++; continue; }
+    if (head && s.trim() && !s.startsWith(';')) head = false;
+    const sc2 = s.indexOf(';');
+    let code = sc2 >= 0 ? s.slice(0, sc2) : s;
+    const comment = sc2 >= 0 ? s.slice(sc2) : '';
+    const cu = code.trim().toUpperCase();
+    if (/^G90(\s|$)/.test(cu)) absPos = true;
+    else if (/^G91(\s|$)/.test(cu)) absPos = false;
+    else if (absPos && /^G[01](\s|$)/.test(cu) && /Z\s*-?\d*\.?\d+/i.test(code)) {
+      code = code.replace(/([Zz])\s*(-?\d*\.?\d+)/, (m0, zc, v) => {
+        const z0v = parseFloat(v);
+        let z1 = Math.min(z0v + delta, zCap);
+        if (z1 < floor) { z1 = floor; floored++; }
+        shifted++;
+        if (examples.length < 4) examples.push([z0v, z1]);
+        return zc + z1.toFixed(3);
+      });
+      s = code + comment;
+    } else if (timed && /^M73\s+P\d+\s+R\d+/.test(cu)) {
+      s = m73(elapsedCut + wallMin + (Rend - parseWords(cu.slice(3)).R));
+    }
+    out.push(s);
+  }
+  return {
+    text: out.join('\n') + '\n',
+    info: { delta, shifted, floored, skipped, examples, totalMin: total, wallMin, elapsedCut, Rend, layers: plan.layersKept + wall.layers, zEnd: wall.zEnd },
+  };
+}
+
+/* ---------------- ZIP / MD5 / CRC32 ---------------- */
+
+const CRC_T = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+const MD5_S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+const MD5_K = (() => { const k = new Int32Array(64); for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0; return k; })();
+function md5(u8) {
+  const len = u8.length, total = (((len + 8) >>> 6) + 1) * 64;
+  const buf = new Uint8Array(total);
+  buf.set(u8); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(total - 8, (len * 8) >>> 0, true);
+  dv.setUint32(total - 4, Math.floor((len * 8) / 4294967296), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+  const M = new Int32Array(16);
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) M[i] = dv.getInt32(off + i * 4, true);
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, gI;
+      if (i < 16) { F = (B & C) | (~B & D); gI = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); gI = (5 * i + 1) & 15; }
+      else if (i < 48) { F = B ^ C ^ D; gI = (3 * i + 5) & 15; }
+      else { F = C ^ (B | ~D); gI = (7 * i) & 15; }
+      F = (F + A + MD5_K[i] + M[gI]) | 0;
+      A = D; D = C; C = B;
+      B = (B + ((F << MD5_S[i]) | (F >>> (32 - MD5_S[i])))) | 0;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  const out = new Uint8Array(16), o = new DataView(out.buffer);
+  o.setInt32(0, a0, true); o.setInt32(4, b0, true); o.setInt32(8, c0, true); o.setInt32(12, d0, true);
+  return Array.from(out, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const codec = {
+  async inflateRaw(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); },
+  async deflateRaw(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); },
+};
+const setCodec = (c) => Object.assign(codec, c);
+const utf8d = (u8) => new TextDecoder('utf-8').decode(u8);
+
+function readZip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Ovo nije ZIP/3MF fajl.');
+  let cnt = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+  if (cnt === 0xffff || cdOff === 0xffffffff) {
+    const loc = eocd - 20;
+    if (loc >= 0 && dv.getUint32(loc, true) === 0x07064b50) {
+      const z = Number(dv.getBigUint64(loc + 8, true));
+      if (dv.getUint32(z, true) === 0x06064b50) { cnt = Number(dv.getBigUint64(z + 32, true)); cdOff = Number(dv.getBigUint64(z + 48, true)); }
+    }
+  }
+  const entries = [];
+  let o = cdOff;
+  for (let k = 0; k < cnt; k++) {
+    if (dv.getUint32(o, true) !== 0x02014b50) throw new Error('Oštećen ZIP (centralni direktorijum).');
+    const flags = dv.getUint16(o + 8, true), method = dv.getUint16(o + 10, true), time = dv.getUint16(o + 12, true), date = dv.getUint16(o + 14, true);
+    const crc = dv.getUint32(o + 16, true);
+    let csize = dv.getUint32(o + 20, true), usize = dv.getUint32(o + 24, true);
+    const nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true);
+    const ext = dv.getUint32(o + 38, true);
+    let loff = dv.getUint32(o + 42, true);
+    const name = utf8d(u8.subarray(o + 46, o + 46 + nl));
+    let xp = o + 46 + nl;
+    const xe = xp + xl;
+    while (xp + 4 <= xe) {
+      const id = dv.getUint16(xp, true), sz = dv.getUint16(xp + 2, true);
+      if (id === 1) {
+        let q = xp + 4;
+        if (usize === 0xffffffff) { usize = Number(dv.getBigUint64(q, true)); q += 8; }
+        if (csize === 0xffffffff) { csize = Number(dv.getBigUint64(q, true)); q += 8; }
+        if (loff === 0xffffffff) { loff = Number(dv.getBigUint64(q, true)); q += 8; }
+      }
+      xp += 4 + sz;
+    }
+    if (dv.getUint32(loff, true) !== 0x04034b50) throw new Error('Oštećen ZIP (lokalno zaglavlje).');
+    const ds = loff + 30 + dv.getUint16(loff + 26, true) + dv.getUint16(loff + 28, true);
+    entries.push({ name, flags, method, time, date, crc, csize, usize, ext, raw: u8.subarray(ds, ds + csize) });
+    o += 46 + nl + xl + cl;
+  }
+  return entries;
+}
+
+function writeZip(entries) {
+  const enc = new TextEncoder();
+  const names = entries.map((e) => enc.encode(e.name));
+  let size = 22;
+  entries.forEach((e, k) => { size += 76 + 2 * names[k].length + e.raw.length; });
+  const out = new Uint8Array(size), dv = new DataView(out.buffer);
+  let o = 0;
+  const offs = [];
+  entries.forEach((e, k) => {
+    offs.push(o);
+    dv.setUint32(o, 0x04034b50, true); dv.setUint16(o + 4, 20, true); dv.setUint16(o + 6, e.flags & 0x0800, true); dv.setUint16(o + 8, e.method, true);
+    dv.setUint16(o + 10, e.time, true); dv.setUint16(o + 12, e.date, true); dv.setUint32(o + 14, e.crc >>> 0, true);
+    dv.setUint32(o + 18, e.raw.length, true); dv.setUint32(o + 22, e.usize, true); dv.setUint16(o + 26, names[k].length, true); dv.setUint16(o + 28, 0, true);
+    out.set(names[k], o + 30); o += 30 + names[k].length;
+    out.set(e.raw, o); o += e.raw.length;
+  });
+  const cd = o;
+  entries.forEach((e, k) => {
+    dv.setUint32(o, 0x02014b50, true); dv.setUint16(o + 4, 20, true); dv.setUint16(o + 6, 20, true); dv.setUint16(o + 8, e.flags & 0x0800, true);
+    dv.setUint16(o + 10, e.method, true); dv.setUint16(o + 12, e.time, true); dv.setUint16(o + 14, e.date, true); dv.setUint32(o + 16, e.crc >>> 0, true);
+    dv.setUint32(o + 20, e.raw.length, true); dv.setUint32(o + 24, e.usize, true); dv.setUint16(o + 28, names[k].length, true);
+    dv.setUint16(o + 30, 0, true); dv.setUint16(o + 32, 0, true); dv.setUint16(o + 34, 0, true); dv.setUint16(o + 36, 0, true);
+    dv.setUint32(o + 38, e.ext || 0, true); dv.setUint32(o + 42, offs[k], true);
+    out.set(names[k], o + 46); o += 46 + names[k].length;
+  });
+  dv.setUint32(o, 0x06054b50, true); dv.setUint16(o + 4, 0, true); dv.setUint16(o + 6, 0, true);
+  dv.setUint16(o + 8, entries.length, true); dv.setUint16(o + 10, entries.length, true);
+  dv.setUint32(o + 12, o - cd, true); dv.setUint32(o + 16, cd, true); dv.setUint16(o + 20, 0, true);
+  return out.subarray(0, o + 22);
+}
+
+function dosTime(d) {
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+}
+
+// ZIP sa jednim nekompresovanim fajlom (za preuzimanje gde .3mf/.gcode nisu dozvoljeni)
+function zipOne(name, bytes) {
+  const t = dosTime(new Date());
+  return writeZip([{ name, flags: 0x0800, method: 0, time: t.time, date: t.date, crc: crc32(bytes), usize: bytes.length, raw: bytes }]);
+}
+
+async function entryData(e) {
+  if (e.method === 0) return e.raw;
+  if (e.method === 8) return codec.inflateRaw(e.raw);
+  throw new Error(`Nepodržana kompresija (${e.method}) za ${e.name}`);
+}
+
+async function openTemplate(bytes, fileName) {
+  if (/\.gcode$/i.test(fileName || '')) return { kind: 'gcode', fileName, text: utf8d(bytes) };
+  const entries = readZip(bytes);
+  const ge = entries.find((e) => /^Metadata\/plate_\d+\.gcode$/.test(e.name));
+  if (!ge) throw new Error('U fajlu nema G-koda. U Bambu Studiju: Slice, pa File → Export → Export plate sliced file.');
+  const text = utf8d(await entryData(ge));
+  const me = entries.find((e) => e.name === ge.name + '.md5');
+  let md5Upper = true;
+  if (me) { const s = utf8d(await entryData(me)).trim(); md5Upper = s === s.toUpperCase(); }
+  const si = entries.find((e) => e.name === 'Metadata/slice_info.config');
+  return { kind: '3mf', fileName, entries, gcodeName: ge.name, text, md5Upper, hasMd5: !!me, sliceInfo: si ? utf8d(await entryData(si)) : null };
+}
+
+function updateSliceInfo(xml, v) {
+  if (!xml) return xml;
+  const rep = (re, val) => { xml = xml.replace(re, (m0, a, b) => a + val + b); };
+  rep(/(<metadata key="prediction" value=")[^"]*(")/, String(Math.round(v.predictionSec)));
+  rep(/(<metadata key="weight" value=")[^"]*(")/, v.weightG.toFixed(2));
+  rep(/(<filament [^>]*?used_m=")[^"]*(")/, v.usedM.toFixed(2));
+  rep(/(<filament [^>]*?used_g=")[^"]*(")/, v.usedG.toFixed(2));
+  return xml;
+}
+
+async function build3mf(tf, gcodeText, ex) {
+  ex = ex || {};
+  const enc = new TextEncoder();
+  const gbytes = enc.encode(gcodeText);
+  const sum = md5(gbytes);
+  const repl = new Map([[tf.gcodeName, gbytes]]);
+  if (tf.hasMd5) repl.set(tf.gcodeName + '.md5', enc.encode(tf.md5Upper ? sum.toUpperCase() : sum));
+  if (ex.sliceInfo) repl.set('Metadata/slice_info.config', enc.encode(ex.sliceInfo));
+  if (ex.thumb) { const tn = tf.gcodeName.replace(/\.gcode$/, '.png'); if (tf.entries.some((e) => e.name === tn)) repl.set(tn, ex.thumb); }
+  const now = dosTime(new Date());
+  const out = [];
+  for (const e of tf.entries) {
+    if (!repl.has(e.name)) { out.push(e); continue; }
+    const data = repl.get(e.name);
+    const comp = await codec.deflateRaw(data);
+    out.push({ name: e.name, flags: e.flags & 0x0800, method: 8, time: now.time, date: now.date, crc: crc32(data), usize: data.length, ext: e.ext, raw: comp });
+  }
+  return { bytes: writeZip(out), md5: sum };
+}
+
+const API = {
+  DEFAULTS, withDefaults, radiusAt, sectionFactor, waveFn, zOffset, generate, analyze, headCheck, checks,
+  wallLines, wallOnlyGcode, parseWords, machineFromConfig, scanGcode, planTemplate, footprint, matchBottom, assemble,
+  crc32, md5, readZip, writeZip, zipOne, openTemplate, updateSliceInfo, build3mf, setCodec, entryData, fmt,
+};
+root.NP = API;
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+{
+const NP = window.NP;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bez pamćenja */ } },
+};
+const LS_P = 'talas.params.v1', LS_U = 'talas.presets.v1';
+const fmt = NP.fmt;
+
+const PRESETS = [
+  { name: 'Abažur – talasi', p: { H: 160, dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.8, rampIn: 8, rampOut: 0, base: 'bottom' } },
+  { name: 'Vaza – twist', p: { H: 180, dBot: 90, dTop: 110, bulge: 18, section: 'circle', pattern: 'twist', wave: 'sine', nWaves: 12, amp: 0.9, twist: 0.6, rampIn: 8, rampOut: 6, base: 'bottom' } },
+  { name: 'Riblja kost', p: { H: 140, dBot: 120, dTop: 120, bulge: 6, section: 'circle', pattern: 'herringbone', wave: 'triangle', nWaves: 16, amp: 0.7, twist: 0.8, bandH: 20, rampIn: 8, rampOut: 0, base: 'bottom' } },
+  { name: 'Cvet sa trakama', p: { H: 150, dBot: 110, dTop: 130, bulge: 10, section: 'flower', lobes: 9, lobeDepth: 0.07, secTwist: 0.25, pattern: 'bands', wave: 'sine', nWaves: 27, amp: 0.7, bandH: 30, rampIn: 8, rampOut: 0, base: 'bottom' } },
+  { name: 'Test prsten 30 mm', p: { H: 30, dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 12, amp: 0.5, rampIn: 4, rampOut: 0, base: 'ring' } },
+];
+
+let P = Object.assign({}, NP.DEFAULTS, PRESETS[0].p, store.get(LS_P) || {});
+let G = null, A = null, HC = null, CH = [];
+let TPL = null;
+const fromTpl = new Set();
+const hist = [], fut = [];
+let colorMode = 'height';
+
+/* ---------- šema kontrola ---------- */
+const waveOn = (p) => p.pattern !== 'none';
+const SCHEMA = [
+  { sec: 'Oblik', open: true, items: [
+    { k: 'H', l: 'Visina', min: 10, max: 250, step: 1, u: 'mm' },
+    { k: 'dBot', l: 'Prečnik dole', min: 20, max: 246, step: 0.5, u: 'mm' },
+    { k: 'dTop', l: 'Prečnik gore', min: 10, max: 246, step: 0.5, u: 'mm' },
+    { k: 'bulge', l: 'Ispupčenje', min: -40, max: 40, step: 0.5, u: 'mm' },
+    { k: 'section', l: 'Presek', type: 'seg', opts: [['circle', 'Krug'], ['polygon', 'Poligon'], ['flower', 'Cvet']] },
+    { k: 'sides', l: 'Broj strana', min: 3, max: 12, step: 1, u: '', show: (p) => p.section === 'polygon' },
+    { k: 'round', l: 'Zaobljenje', min: 0, max: 1, step: 0.05, u: '', show: (p) => p.section === 'polygon' },
+    { k: 'lobes', l: 'Latice', min: 3, max: 24, step: 1, u: '', show: (p) => p.section === 'flower' },
+    { k: 'lobeDepth', l: 'Dubina latica', min: 0, max: 0.25, step: 0.005, u: '', show: (p) => p.section === 'flower' },
+    { k: 'secTwist', l: 'Uvrtanje preseka', min: -1.5, max: 1.5, step: 0.05, u: '°/mm', show: (p) => p.section !== 'circle' },
+  ] },
+  { sec: 'Šara', open: true, items: [
+    { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['bands', 'Trake'], ['none', 'Bez šare']] },
+    { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
+    { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 60, step: 1, u: '', show: waveOn },
+    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: waveOn },
+    { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => p.pattern === 'twist' || p.pattern === 'herringbone' },
+    { k: 'bandH', l: 'Visina trake', min: 4, max: 80, step: 1, u: 'mm', show: (p) => p.pattern === 'herringbone' || p.pattern === 'bands' },
+    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: waveOn },
+    { k: 'rampOut', l: 'Ravan obod', min: 0, max: 30, step: 0.5, u: 'mm', show: waveOn },
+  ] },
+  { sec: 'Štampa', items: [
+    { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['ring', 'Bez dna']] },
+    { k: 'z0', l: 'Vrh dna', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
+    { k: 'layer', l: 'Visina sloja', min: 0.08, max: 0.36, step: 0.01, u: 'mm' },
+    { k: 'lineW', l: 'Širina linije', min: 0.3, max: 0.9, step: 0.01, u: 'mm' },
+    { k: 'vxy', l: 'Brzina', min: 10, max: 300, step: 5, u: 'mm/s' },
+    { k: 'firstV', l: 'Brzina prvog sloja', min: 10, max: 100, step: 5, u: 'mm/s', show: (p) => p.base === 'ring' },
+    { k: 'cx', l: 'Centar X', min: 0, max: 256, step: 0.5, u: 'mm' },
+    { k: 'cy', l: 'Centar Y', min: 0, max: 256, step: 0.5, u: 'mm' },
+  ] },
+  { sec: 'Štampač i glava', help: 'Izmeri šublerom, na hladnoj glavi, koliko vrh dizne viri ispod najniže tačke glave (navlaka, ventilator, kućište). Dok to ne upišeš, provera sudara je samo okvirna.', items: [
+    { k: 'clearance', l: 'Dizna viri ispod glave', min: 0.5, max: 8, step: 0.1, u: 'mm' },
+    { k: 'clearMeasured', l: 'Izmereno na mom štampaču', type: 'check' },
+    { k: 'margin', l: 'Rezerva', min: 0, max: 2, step: 0.1, u: 'mm' },
+    { k: 'headR', l: 'Poluprečnik glave', min: 5, max: 40, step: 1, u: 'mm' },
+    { k: 'slopeMax', l: 'Najveći nagib', min: 5, max: 45, step: 1, u: '°' },
+    { k: 'vzMax', l: 'Z brzina, najviše', min: 2, max: 60, step: 0.5, u: 'mm/s' },
+    { k: 'flowMax', l: 'Protok, najviše', min: 3, max: 40, step: 0.5, u: 'mm³/s' },
+    { k: 'maxH', l: 'Najveća visina', min: 50, max: 320, step: 1, u: 'mm' },
+    { k: 'density', l: 'Gustina filamenta', min: 0.9, max: 1.6, step: 0.01, u: 'g/cm³' },
+  ] },
+];
+
+function ctlHTML(it) {
+  const id = 'c-' + it.k;
+  const tag = `<span class="tag" data-tag="${it.k}" hidden>iz šablona</span>`;
+  if (it.type === 'seg') return `<div class="ctl" data-k="${it.k}"><span class="lab">${esc(it.l)}${tag}</span><div class="seg" role="group" aria-label="${esc(it.l)}">` +
+    it.opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="false">${esc(l)}</button>`).join('') + '</div></div>';
+  if (it.type === 'select') return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}${tag}</label><select id="${id}">` +
+    it.opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('') + '</select></div>';
+  if (it.type === 'check') return `<div class="ctl" data-k="${it.k}"><label class="chk" for="${id}"><input type="checkbox" id="${id}"> ${esc(it.l)}</label></div>`;
+  return `<div class="ctl" data-k="${it.k}"><label for="${id}">${esc(it.l)}${tag}</label><div class="row">` +
+    `<input type="range" id="r-${it.k}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${esc(it.l)}">` +
+    `<input type="number" id="${id}" min="${it.min}" max="${it.max}" step="${it.step}" inputmode="decimal"><span class="u">${esc(it.u || '')}</span></div></div>`;
+}
+$('#ctls').innerHTML = SCHEMA.map((s) => `<details${s.open ? ' open' : ''}><summary>${esc(s.sec)}</summary>` +
+  (s.help ? `<p class="help">${esc(s.help)}</p>` : '') + s.items.map(ctlHTML).join('') + '</details>').join('');
+const ITEMS = SCHEMA.flatMap((s) => s.items);
+
+function syncControls() {
+  for (const it of ITEMS) {
+    const box = document.querySelector(`.ctl[data-k="${it.k}"]`);
+    if (!box) continue;
+    box.hidden = it.show ? !it.show(P) : false;
+    const v = P[it.k];
+    if (it.type === 'seg') box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    else if (it.type === 'select') box.querySelector('select').value = v;
+    else if (it.type === 'check') box.querySelector('input').checked = !!v;
+    else {
+      const r = box.querySelector('input[type=range]'), n = box.querySelector('input[type=number]');
+      if (document.activeElement !== n) n.value = +Number(v).toFixed(4);
+      r.value = v;
+    }
+    const tag = box.querySelector(`[data-tag="${it.k}"]`);
+    if (tag) tag.hidden = !fromTpl.has(it.k);
+  }
+  $('#undo').disabled = !hist.length;
+  $('#redo').disabled = !fut.length;
+}
+
+let snapPending = null;
+function snapshot() { if (!snapPending) snapPending = JSON.stringify(P); }
+function commit() {
+  if (snapPending && snapPending !== JSON.stringify(P)) { hist.push(snapPending); if (hist.length > 120) hist.shift(); fut.length = 0; }
+  snapPending = null;
+  syncControls();
+}
+function setParam(k, v, opts) {
+  const it = ITEMS.find((i) => i.k === k);
+  if (it && it.min != null) { v = Number(v); if (!isFinite(v)) return; v = Math.min(it.max, Math.max(it.min, v)); }
+  P[k] = v;
+  fromTpl.delete(k);
+  if (k === 'base' && TPL) { planTemplate(); if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  syncControls();
+  schedule(opts && opts.now ? 0 : 90);
+}
+
+$('#ctls').addEventListener('input', (e) => {
+  const box = e.target.closest('.ctl');
+  if (!box) return;
+  snapshot();
+  const k = box.dataset.k;
+  if (e.target.type === 'range' || e.target.type === 'number') {
+    if (e.target.type === 'number' && e.target.value === '') return;
+    setParam(k, e.target.value);
+  } else if (e.target.tagName === 'SELECT') { setParam(k, e.target.value); commit(); }
+  else if (e.target.type === 'checkbox') { setParam(k, e.target.checked); commit(); }
+});
+$('#ctls').addEventListener('change', () => commit());
+$('#ctls').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg button');
+  if (!b) return;
+  snapshot();
+  setParam(b.closest('.ctl').dataset.k, b.dataset.v);
+  commit();
+});
+
+/* ---------- račun ---------- */
+let timer = 0;
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(recompute, ms); }
+function recompute() {
+  try {
+    G = NP.generate(P); A = NP.analyze(G); HC = NP.headCheck(G, 2500);
+  } catch (err) { toast('Greška u proračunu: ' + err.message); return; }
+  const tplState = TPL ? { errors: TPL.plan.errors, warnings: TPL.plan.warnings, footprint: NP.footprint(G, TPL.plan) } : null;
+  CH = NP.checks(G, A, HC, tplState);
+  renderKpis(); renderChecks(); drawUnroll();
+  if (view) { view.setPath(); view.draw(); }
+  store.set(LS_P, P);
+}
+
+const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+function renderKpis() {
+  const slow = A.time0 > 0 ? Math.round((100 * (A.time - A.time0)) / A.time0) : 0;
+  const k = [
+    [hm(A.time), slow > 0 ? `vreme zida, +${slow}% zbog limita` : 'vreme zida'],
+    [`${fmt(A.mass, 0)} g`, `${fmt(A.filLen / 1000, 1)} m filamenta`],
+    [fmt(G.loops, 0), 'krugova spirale'],
+    [`${fmt(A.maxSlope, 1)}°`, 'najveći nagib'],
+    [`${fmt(P.pattern === 'none' ? 0 : 2 * P.amp, 2)} mm`, 'vrh–dolina'],
+    [`${fmt(A.zMax, 1)} mm`, 'visina'],
+  ];
+  $('#kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+const LVL = { ok: 'U redu', info: 'Info', warn: 'Pažnja', err: 'Greška' };
+function renderChecks() {
+  $('#checks').innerHTML = CH.map((c) => `<li><span class="lvl ${c.level}">${LVL[c.level]}</span><div><b>${esc(c.title)}</b><p>${esc(c.detail)}</p></div></li>`).join('');
+}
+
+/* razmotan zid */
+const unrollSvg = $('#unrollSvg');
+function drawUnroll() {
+  if (!G) return;
+  const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
+  if (!W || !H) return;
+  const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
+  const span = P.pattern === 'none' ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / N));
+  const zMid = G.z0 + (G.zTop - G.z0) * 0.5;
+  const L0 = Math.max(0, Math.floor((zMid - G.z0) / P.layer) - 4);
+  const rows = 8, base = G.pre + L0 * n;
+  if (base + rows * n + span >= G.x.length) return;
+  const s = [0];
+  for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
+  let z0 = Infinity, z1 = -Infinity;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) { const v = G.z[base + r * n + k]; if (v < z0) z0 = v; if (v > z1) z1 = v; }
+  const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = s[span - 1] || 1, zr = Math.max(z1 - z0, 0.5);
+  const X = (v) => pad.l + ((W - pad.l - pad.r) * v) / sMax, Y = (v) => H - pad.b - ((H - pad.t - pad.b) * (v - z0)) / zr;
+  const narrow = W < 420;
+  let out = '';
+  const ticksZ = 3;
+  for (let i = 0; i <= ticksZ; i++) {
+    const v = z0 + (zr * i) / ticksZ, y = Y(v);
+    out += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${(v - z0).toFixed(1)}</text>`;
+  }
+  const stepS = sMax > 60 ? 20 : sMax > 24 ? 10 : 5;
+  if (!narrow) for (let v = 0; v <= sMax; v += stepS) out += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${v}</text>`;
+  for (let r = 0; r < rows; r++) {
+    let d = '';
+    for (let k = 0; k < span; k++) d += (k ? 'L' : 'M') + X(s[k]).toFixed(1) + ' ' + Y(G.z[base + r * n + k]).toFixed(1);
+    out += `<path d="${d}" fill="none" stroke="var(--slate)" stroke-opacity="${0.45 + (0.55 * r) / rows}" stroke-width="1.6"/>`;
+  }
+  unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  unrollSvg.innerHTML = out;
+  const lam = sMax / Math.min(3, span / (n / N));
+  $('#unrollCap').textContent = P.pattern === 'none'
+    ? `Ravna spirala, ${rows} susednih krugova na sredini visine. Z u mm, dužina po obimu u mm.`
+    : `${rows} susednih krugova na sredini visine. Talasna dužina ≈ ${fmt(lam, 1)} mm, vrh–dolina ${fmt(2 * P.amp, 2)} mm. Z u mm, dužina po obimu u mm.`;
+}
+const roU = new ResizeObserver(() => drawUnroll());
+roU.observe($('#unroll'));
+
+/* ---------- WebGL pregled ---------- */
+function colorOf(v) {
+  const pr = $('#probe');
+  pr.style.color = `var(${v})`;
+  const m = /(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)/.exec(getComputedStyle(pr).color);
+  return m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [0.3, 0.4, 0.5];
+}
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+function makeView() {
+  const cv = $('#gl');
+  const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) { $('#nogl').hidden = false; return null; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform float n,f;varying vec3 vc;varying float vd;void main(){vec4 q=m*vec4(p,1.0);gl_Position=q;vc=c;vd=clamp((q.w-n)/(f-n),0.0,1.0);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vc;varying float vd;uniform vec3 bg;void main(){gl_FragColor=vec4(mix(vc,bg,vd*0.6),1.0);}'));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const loc = { p: gl.getAttribLocation(prog, 'p'), c: gl.getAttribLocation(prog, 'c'), m: gl.getUniformLocation(prog, 'm'), n: gl.getUniformLocation(prog, 'n'), f: gl.getUniformLocation(prog, 'f'), bg: gl.getUniformLocation(prog, 'bg') };
+  const B = { pp: gl.createBuffer(), pc: gl.createBuffer(), gp: gl.createBuffer(), gc: gl.createBuffer(), tp: gl.createBuffer(), tc: gl.createBuffer(), mp: gl.createBuffer() };
+  let nPts = 0, nGrid = 0, nTpl = 0, nMesh = 0, meshStep = 1, pal = null, frame = 0;
+  const cam = { yaw: -2.2, pitch: 0.42, dist: 420, tx: 128, ty: 128, tz: 80 };
+  const FOV = 35 * Math.PI / 180;
+
+  function palette() {
+    pal = { bg: colorOf('--view'), p0: colorOf('--path0'), p1: colorOf('--path1'), ok: colorOf('--ok'), warn: colorOf('--warn'), err: colorOf('--red'), grid: colorOf('--grid'), tpl: colorOf('--tplc'), slate: colorOf('--slate'), fill: colorOf('--fill') };
+  }
+  function bind(buf, data) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); }
+  function setGrid() {
+    const W = P.bedW, D = P.bedD, pts = [], step = 16;
+    for (let x = 0; x <= W + 1e-6; x += step) pts.push(x, 0, 0, x, D, 0);
+    for (let y = 0; y <= D + 1e-6; y += step) pts.push(0, y, 0, W, y, 0);
+    nGrid = pts.length / 3;
+    bind(B.gp, new Float32Array(pts));
+    const c = new Float32Array(pts.length);
+    for (let i = 0; i < nGrid; i++) c.set(pal.grid, i * 3);
+    bind(B.gc, c);
+  }
+  function setTemplate() {
+    nTpl = 0;
+    if (!TPL || !TPL.segs || P.base === 'ring') { return; }
+    bind(B.tp, TPL.segs);
+    nTpl = TPL.segs.length / 3;
+    const c = new Float32Array(TPL.segs.length);
+    for (let i = 0; i < nTpl; i++) c.set(pal.tpl, i * 3);
+    bind(B.tc, c);
+  }
+  function colors() {
+    const N = G.x.length, c = new Float32Array(N * 3);
+    const zmin = G.z0, zr = Math.max(1e-6, A.zMax - G.z0);
+    for (let i = 0; i < N; i++) {
+      const s = Math.min(i, A.M - 1);
+      let col;
+      if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
+      else if (colorMode === 'speed') { const u = Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)); col = mix3(pal.warn, pal.slate, u); }
+      else if (colorMode === 'thick') { const u = (G.t[i] - P.layer) / (0.25 * P.layer); col = u < 0 ? mix3(pal.p1, pal.slate, Math.min(1, -u)) : mix3(pal.p1, pal.warn, Math.min(1, u)); }
+      else col = mix3(pal.p0, pal.p1, (G.z[i] - zmin) / zr);
+      c[i * 3] = col[0]; c[i * 3 + 1] = col[1]; c[i * 3 + 2] = col[2];
+    }
+    const span = Math.ceil(HC.step / 2) + 2;
+    for (const f of HC.flagged) for (let j = Math.max(0, f - span); j < Math.min(N, f + span); j++) c.set(pal.err, j * 3);
+    bind(B.pc, c);
+    legend();
+  }
+  function legend() {
+    const css = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
+    const L = {
+      height: [`linear-gradient(90deg,${css(pal.p0)},${css(pal.p1)})`, 'dole', 'gore'],
+      slope: [`linear-gradient(90deg,${css(pal.ok)},${css(pal.warn)} 75%,${css(pal.err)})`, '0°', `${P.slopeMax}°`],
+      speed: [`linear-gradient(90deg,${css(pal.warn)},${css(pal.slate)})`, 'usporeno', 'puna brzina'],
+      thick: [`linear-gradient(90deg,${css(pal.slate)},${css(pal.p1)},${css(pal.warn)})`, 'tanje', 'deblje'],
+    }[colorMode];
+    $('#legend').innerHTML = `<span>${L[1]}</span><i style="background:${L[0]}"></i><span>${L[2]}</span>` + (HC.flagged.length ? '<span style="color:var(--red)">crveno: rizik sudara</span>' : '');
+  }
+  function setPath() {
+    const N = G.x.length, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = G.x[i]; pos[i * 3 + 1] = G.y[i]; pos[i * 3 + 2] = G.z[i]; }
+    bind(B.pp, pos);
+    nPts = N;
+    // neprovidna površina zida (skriva zadnju stranu), trake od po meshStep krugova
+    const n = G.n, loops = Math.floor((N - 1) / n);
+    meshStep = Math.max(1, Math.round(1.1 / P.layer));
+    const bands = Math.max(0, Math.floor((loops - 1) / meshStep));
+    const mesh = new Float32Array(bands * n * 18);
+    let o = 0;
+    for (let b = 0; b < bands; b++) {
+      for (let j = 0; j < n; j++) {
+        const i0 = b * meshStep * n + j, i2 = i0 + meshStep * n;
+        if (i2 + 1 >= N) break;
+        for (const i of [i0, i0 + 1, i2, i0 + 1, i2 + 1, i2]) { mesh[o++] = G.x[i]; mesh[o++] = G.y[i]; mesh[o++] = G.z[i]; }
+      }
+    }
+    bind(B.mp, mesh.subarray(0, o));
+    nMesh = o / 3;
+    colors();
+    setGrid();
+    setTemplate();
+  }
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function eyePos() { const cp = Math.cos(cam.pitch); return [cam.tx + cam.dist * cp * Math.cos(cam.yaw), cam.ty + cam.dist * cp * Math.sin(cam.yaw), cam.tz + cam.dist * Math.sin(cam.pitch)]; }
+  function matrix() {
+    const e = eyePos(), t = [cam.tx, cam.ty, cam.tz];
+    const f = norm(sub(t, e)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
+    const V = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
+    const asp = cv.width / Math.max(1, cv.height), near = cam.dist * 0.05, far = cam.dist * 4, k = 1 / Math.tan(FOV / 2);
+    const Pm = [k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+    const M = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let i = 0; i < 4; i++) v += Pm[i * 4 + r] * V[c * 4 + i]; M[c * 4 + r] = v; }
+    return M;
+  }
+  function attrs(pb, cb) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.enableVertexAttribArray(loc.c); gl.vertexAttribPointer(loc.c, 3, gl.FLOAT, false, 0, 0);
+  }
+  function draw() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; drawNow(); });
+  }
+  function drawNow() {
+    if (!G || !pal) return;
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.uniformMatrix4fv(loc.m, false, matrix());
+    gl.uniform1f(loc.n, cam.dist * 0.6); gl.uniform1f(loc.f, cam.dist * 1.6);
+    gl.uniform3fv(loc.bg, pal.bg);
+    gl.depthFunc(gl.LEQUAL);
+    attrs(B.gp, B.gc); gl.drawArrays(gl.LINES, 0, nGrid);
+    if (nTpl) { attrs(B.tp, B.tc); gl.drawArrays(gl.LINES, 0, nTpl); }
+    const prog = +$('#prog').value / 1000, count = Math.max(2, Math.round(nPts * prog));
+    if (nMesh) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.mp); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(loc.c); gl.vertexAttrib3fv(loc.c, pal.fill);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
+      const bandsShown = Math.floor(count / (G.n * meshStep));
+      gl.drawArrays(gl.TRIANGLES, 0, Math.min(nMesh, Math.max(0, bandsShown - 1) * G.n * 6));
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+    attrs(B.pp, B.pc);
+    const pxPerMm = cv.height / 2 / (Math.tan(FOV / 2) * cam.dist);
+    const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, P.layer * pxPerMm)));
+    if (k === 1) gl.drawArrays(gl.LINE_STRIP, 0, count);
+    else {
+      const n = G.n;
+      for (let s = 0; s < count; s += n * k) gl.drawArrays(gl.LINE_STRIP, s, Math.min(n + 1, count - s));
+      const last = Math.max(0, count - n - 1);
+      gl.drawArrays(gl.LINE_STRIP, last, count - last);
+    }
+  }
+  function fit() {
+    cam.tx = P.cx; cam.ty = P.cy; cam.tz = (A ? A.zMax : P.H) * 0.45;
+    const R = Math.max(G ? G.rOut : P.dBot / 2, (A ? A.zMax : P.H) * 0.62);
+    cam.dist = (R * 1.35) / Math.tan(FOV / 2);
+  }
+  function reset() { cam.yaw = -2.2; cam.pitch = 0.42; fit(); draw(); }
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
+    draw();
+  }
+  new ResizeObserver(resize).observe(cv);
+  const ptr = new Map();
+  let pinch = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); });
+  cv.addEventListener('pointermove', (e) => {
+    const q = ptr.get(e.pointerId);
+    if (!q) return;
+    const dx = e.clientX - q.x, dy = e.clientY - q.y;
+    q.x = e.clientX; q.y = e.clientY;
+    if (ptr.size === 1) {
+      if (q.b === 2 || q.sh) {
+        const e2 = eyePos(), f = norm(sub([cam.tx, cam.ty, cam.tz], e2)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
+        const k = (2 * cam.dist * Math.tan(FOV / 2)) / cv.clientHeight;
+        cam.tx += (-dx * s[0] + dy * u[0]) * k; cam.ty += (-dx * s[1] + dy * u[1]) * k; cam.tz += (-dx * s[2] + dy * u[2]) * k;
+      } else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.3, Math.min(1.5, cam.pitch + dy * 0.008)); }
+    } else if (ptr.size === 2) {
+      const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) cam.dist = Math.max(30, Math.min(3000, (cam.dist * pinch) / d));
+      pinch = d;
+    }
+    draw();
+  });
+  const up = (e) => { ptr.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = Math.max(30, Math.min(3000, cam.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('dblclick', reset);
+  const rePal = () => { palette(); if (G) { colors(); setGrid(); setTemplate(); } draw(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rePal);
+  new MutationObserver(rePal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  palette();
+  async function snapshotPNG(size) {
+    drawNow();
+    const c2 = document.createElement('canvas');
+    c2.width = c2.height = size;
+    const x = c2.getContext('2d'), s = Math.min(cv.width, cv.height);
+    x.drawImage(cv, (cv.width - s) / 2, (cv.height - s) / 2, s, s, 0, 0, size, size);
+    const blob = await new Promise((res) => c2.toBlob(res, 'image/png'));
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  }
+  return { setPath, colors, draw, reset, fit, snapshotPNG, setTemplate };
+}
+const view = makeView();
+
+$('#cmode').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  colorMode = b.dataset.m;
+  $('#cmode').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (view && G) { view.colors(); view.draw(); }
+});
+$('#prog').addEventListener('input', (e) => {
+  const v = +e.target.value;
+  $('#progOut').textContent = v >= 1000 ? 'sve' : `${fmt(G.z0 + ((A.zMax - G.z0) * v) / 1000, 0)} mm`;
+  if (view) view.draw();
+});
+$('#resetView').addEventListener('click', () => view && view.reset());
+
+/* ---------- šablon ---------- */
+function planTemplate() {
+  TPL.plan = NP.planTemplate(TPL.sc, P.base === 'ring' ? 'ring' : 'bottom');
+  const sc = TPL.sc, plan = TPL.plan, segs = [];
+  if (plan.cutStart > 0 && P.base !== 'ring') {
+    for (let i = Math.max(1, sc.firstLayer); i < plan.cutStart; i++) if (sc.extr[i]) segs.push(sc.xAt[i - 1], sc.yAt[i - 1], sc.zAt[i], sc.xAt[i], sc.yAt[i], sc.zAt[i]);
+  }
+  TPL.segs = new Float32Array(segs);
+  renderTplInfo();
+}
+function alignToBottom(user) {
+  const o = TPL.plan.outline;
+  if (!o) return;
+  if (user) snapshot();
+  P.cx = o.cx; P.cy = o.cy; P.z0 = TPL.plan.z0;
+  if (user && o.circular) P.section = 'circle';
+  P.dBot = NP.matchBottom(P, o.r, TPL.plan.z0);
+  ['cx', 'cy', 'z0', 'dBot'].forEach((k) => fromTpl.add(k));
+  if (user) { commit(); recompute(); if (view) { view.fit(); view.draw(); } }
+}
+function applyMachine() {
+  const mc = TPL.plan.mc;
+  for (const k of ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD']) if (mc[k] != null) { P[k] = mc[k]; fromTpl.add(k); }
+  if (P.base === 'ring' && mc.bedCx != null) { P.cx = mc.bedCx; P.cy = mc.bedCy; }
+}
+async function loadTemplate(file) {
+  try {
+    toast('Učitavam šablon…');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const tf = await NP.openTemplate(bytes, file.name);
+    const sc = NP.scanGcode(tf.text);
+    snapshot();
+    TPL = { tf, sc, name: file.name };
+    planTemplate();
+    applyMachine();
+    if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false);
+    commit();
+    recompute();
+    if (view) { view.fit(); view.draw(); }
+    toast(TPL.plan.errors.length ? 'Šablon učitan, ali ima grešaka. Pogledaj panel.' : 'Šablon učitan.');
+  } catch (err) { toast(err.message || String(err)); }
+}
+function renderTplInfo() {
+  const box = $('#tplInfo');
+  $('#align').hidden = !(TPL && TPL.plan.outline && P.base === 'bottom');
+  if (!TPL) { box.innerHTML = ''; return; }
+  const c = TPL.sc.cfg, pl = TPL.plan, mc = pl.mc;
+  const strip = (v) => (v == null ? '–' : String(v).replace(/^"|"$/g, ''));
+  const rows = [
+    ['Fajl', TPL.name],
+    ['Štampač', strip(c.printer_model || c.printer_settings_id)],
+    ['Filament', strip(c.filament_settings_id || c.filament_type)],
+    ['Mlaznica', mc.nozzle ? mc.nozzle + ' mm' : '–'],
+    ['Spiral vase', mc.spiral === 1 ? 'da' : mc.spiral === 0 ? 'ne' : '–'],
+    ['Z brzina, limit', mc.vzMax ? mc.vzMax + ' mm/s' : 'nije u fajlu'],
+    ['Protok, limit', mc.flowMax ? mc.flowMax + ' mm³/s' : '–'],
+  ];
+  if (P.base === 'bottom') rows.push(['Dno', `${pl.layersKept} slojeva, vrh na ${fmt(pl.z0, 2)} mm`]);
+  if (pl.outline) rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}`]);
+  if (TPL.last) rows.push(['Kraj, Z pomeren', `${TPL.last.shifted} komandi, npr. ${TPL.last.examples.map((e) => `${fmt(e[0], 1)}→${fmt(e[1], 1)}`).join(', ')}`]);
+  const msgs = [...pl.errors.map((m) => ['err', m]), ...pl.warnings.map((m) => ['warn', m]), ...pl.notes.map((m) => ['', m])];
+  box.innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
+    (msgs.length ? `<ul class="msgs">${msgs.map(([l, m]) => `<li class="${l}">${esc(m)}</li>`).join('')}</ul>` : '');
+}
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#tplFile').click());
+drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#tplFile').click(); } });
+$('#tplFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadTemplate(f); e.target.value = ''; });
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadTemplate(f); });
+$('#align').addEventListener('click', () => alignToBottom(true));
+
+/* ---------- preuzimanje ---------- */
+const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
+async function saveFile(name, data) {
+  if (inClaude()) {
+    let dl = null;
+    try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+    if (!dl) { toast('Preuzimanje ovde nije dostupno. Otvori talas.html na računaru.'); return false; }
+    let fname = name, bytes = data;
+    if (!/\.(json|txt|zip|csv|md|png)$/i.test(name)) { bytes = NP.zipOne(name, data); fname = name.replace(/\.(gcode\.3mf|gcode|3mf)$/i, '') + '.zip'; }
+    try { await dl.save({ filename: fname, data: new Blob([bytes]) }); toast(fname.endsWith('.zip') && fname !== name ? `Sačuvano kao ${fname}. Raspakuj ga i dobićeš ${name}.` : `Sačuvano: ${fname}`); return true; }
+    catch (err) {
+      const code = err && err.code;
+      toast(code === 'declined' ? 'Preuzimanje otkazano.' : code === 'rate_limited' ? 'Sačekaj trenutak pa probaj ponovo.' : code === 'host_unavailable' ? 'Ova aplikacija ne može da čuva fajlove. Otvori alat u pregledaču ili na računaru.' : 'Preuzimanje nije uspelo.');
+      return false;
+    }
+  }
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  toast(`Preuzeto: ${name}`);
+  return true;
+}
+const PRE = 'Pre prve štampe otvori fajl u Bambu Studiju i pogledaj pregled: dno, prelaz na zid i podizanje glave na kraju. Prvi put budi pored štampača.';
+const setNote = () => { $('#dlNote').textContent = (inClaude() ? 'U Claude prikazu fajl stiže kao .zip; raspakuj ga i dobićeš .gcode.3mf. ' : '') + PRE; };
+setNote();
+setTimeout(setNote, 1500);
+
+const baseName = () => (TPL ? TPL.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$/i, '') : 'talas') + '-talas';
+function confirmDlg(title, items) {
+  return new Promise((res) => {
+    $('#mTitle').textContent = title;
+    $('#mBody').innerHTML = `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    const m = $('#modal');
+    m.hidden = false;
+    $('#mYes').focus();
+    const done = (v) => { m.hidden = true; $('#mYes').onclick = $('#mNo').onclick = null; res(v); };
+    $('#mYes').onclick = () => done(true);
+    $('#mNo').onclick = () => done(false);
+  });
+}
+let busy = false;
+async function export3mf() {
+  if (busy) return;
+  if (!TPL) {
+    const d = $('#tplSec'); d.open = true;
+    drop.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
+    toast('Prvo učitaj šablon: isečen .gcode.3mf iz Bambu Studija.');
+    return;
+  }
+  if (TPL.plan.errors.length) { toast('Šablon ima grešku: ' + TPL.plan.errors[0]); return; }
+  const bad = CH.filter((c) => c.level === 'err' || c.level === 'warn');
+  if (bad.length && !(await confirmDlg('Provere nisu sve u redu', bad.map((c) => `${c.title}: ${c.detail}`)))) return;
+  busy = true; $('#exp').disabled = $('#exp2').disabled = true;
+  try {
+    toast('Pravim G-code…');
+    await new Promise((r) => setTimeout(r, 30));
+    const asm = NP.assemble(TPL.sc, TPL.plan, G, A);
+    TPL.last = asm.info;
+    renderTplInfo();
+    if (TPL.tf.kind === 'gcode') { await saveFile(baseName() + '.gcode', new TextEncoder().encode(asm.text)); return; }
+    const aFil = Math.PI * (P.filD / 2) ** 2, usedMm = TPL.plan.keptE + A.filLen, usedG = ((usedMm * aFil) / 1000) * P.density;
+    const sliceInfo = NP.updateSliceInfo(TPL.tf.sliceInfo, { predictionSec: (asm.info.totalMin || A.time / 60) * 60, weightG: usedG, usedM: usedMm / 1000, usedG });
+    const thumb = view ? await view.snapshotPNG(512) : null;
+    const res = await NP.build3mf(TPL.tf, asm.text, { sliceInfo, thumb });
+    await saveFile(baseName() + '.gcode.3mf', res.bytes);
+  } catch (err) { toast('Export nije uspeo: ' + (err.message || err)); }
+  finally { busy = false; $('#exp').disabled = $('#exp2').disabled = false; }
+}
+$('#exp').addEventListener('click', export3mf);
+$('#exp2').addEventListener('click', export3mf);
+$('#expWall').addEventListener('click', () => saveFile(baseName() + '-zid.gcode', new TextEncoder().encode(NP.wallOnlyGcode(G, A))));
+
+/* ---------- preseti, undo ---------- */
+function userPresets() { return store.get(LS_U) || []; }
+function fillPresets(sel) {
+  const u = userPresets();
+  $('#preset').innerHTML = '<option value="">Preseti…</option><optgroup label="Ugrađeni">' + PRESETS.map((p, i) => `<option value="b${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' +
+    (u.length ? '<optgroup label="Moji">' + u.map((p, i) => `<option value="u${i}">${esc(p.name)}</option>`).join('') + '</optgroup>' : '');
+  $('#preset').value = sel || '';
+}
+const MACHINE = ['vzMax', 'flowMax', 'maxH', 'density', 'filD', 'nozzle', 'firstH', 'bedW', 'bedD', 'clearance', 'clearMeasured', 'margin', 'headR', 'slopeMax'];
+function applyPreset(p) {
+  snapshot();
+  const keep = {};
+  for (const k of MACHINE) keep[k] = P[k];
+  if (TPL && P.base === 'bottom') for (const k of ['cx', 'cy', 'z0']) keep[k] = P[k];
+  P = Object.assign({}, NP.DEFAULTS, p, keep);
+  if (TPL) { planTemplate(); if (P.base === 'bottom' && TPL.plan.outline) alignToBottom(false); }
+  commit(); recompute();
+  if (view) { view.fit(); view.draw(); }
+}
+$('#preset').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (!v) return;
+  const p = v[0] === 'b' ? PRESETS[+v.slice(1)].p : (userPresets()[+v.slice(1)] || {}).p;
+  if (p) applyPreset(p);
+  e.target.value = '';
+});
+$('#psave').addEventListener('click', () => {
+  const name = $('#pname').value.trim() || `Preset ${userPresets().length + 1}`;
+  const u = userPresets().filter((x) => x.name !== name);
+  u.push({ name, p: Object.assign({}, P) });
+  store.set(LS_U, u);
+  fillPresets();
+  $('#pname').value = '';
+  toast(`Preset „${name}" sačuvan u ovom pregledaču.`);
+});
+$('#pexp').addEventListener('click', () => saveFile(baseName() + '.json', new TextEncoder().encode(JSON.stringify({ app: 'talas', v: 1, params: P }, null, 1))));
+$('#pimp').addEventListener('click', () => $('#presetFile').click());
+$('#presetFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const p = j && j.params ? j.params : j;
+    const clean = {};
+    for (const k of Object.keys(NP.DEFAULTS)) if (k in p && typeof p[k] === typeof NP.DEFAULTS[k]) clean[k] = p[k];
+    applyPreset(clean);
+    toast('Preset uvezen.');
+  } catch (err) { toast('To nije ispravan preset (.json).'); }
+});
+function undo() { if (!hist.length) return; fut.push(JSON.stringify(P)); P = JSON.parse(hist.pop()); afterHist(); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(P)); P = JSON.parse(fut.pop()); afterHist(); }
+function afterHist() { if (TPL) planTemplate(); syncControls(); recompute(); }
+$('#undo').addEventListener('click', undo);
+$('#redo').addEventListener('click', redo);
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
+  if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+});
+
+let tt = 0;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4200);
+}
+
+/* ---------- start ---------- */
+fillPresets();
+syncControls();
+recompute();
+if (view) { view.fit(); view.draw(); }
+}
+
+</script>
+</body>
+</html>
