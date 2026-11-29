@@ -337,7 +337,7 @@ function renderTplInfo() {
     ['Protok i gustina', `${fmt(f.flowMax, 1)} mm³/s · ${fmt(f.density, 2)} g/cm³`],
     ['Temperature', `dizna ${fmt(f.temp0, 0)}/${fmt(f.temp, 0)} °C · ploča ${fmt(f.bed0, 0)}/${fmt(f.bed, 0)} °C`],
     ['Ventilator u profilu', `ugašen ${fmt(f.fanOff, 0)} sl., ${fmt(f.fanMin, 0)}–${fmt(f.fanMax, 0)} %, sloj bar ${fmt(f.slowTime, 0)} s`],
-    ['Mlaznica, sloj', `${fmt(mc.nozzle, 1)} mm · ${c.layer_height || '–'} mm`], ['Spiral vase', S.spiralLayer >= 0 ? 'da' : `ne, ${S.layers} ${slojeva(S.layers)} do ${fmt(S.maxExtrZ, 2)} mm`],
+    ['Mlaznica, sloj', `${fmt(mc.nozzle, 1)} mm · ${c.layer_height || '–'} mm`], ['Spiral vase', (S.spiralLayer >= 0 ? 'da' : `ne, ${S.layers} ${slojeva(S.layers)} do ${fmt(S.maxExtrZ, 2)} mm`) + (S.spiralBy === 'config' ? ' (iz profila)' : ' (iz putanje)')],
     ['Z: brzina, ubrzanje', `${fmt(mc.vzMax, 0)} mm/s · ${fmt(mc.accelZ, 0)} mm/s²`]];
   if (pl && pl.outline && P.base === 'bottom') rows.push(['Ivica dna', `Ø${fmt(2 * pl.outline.r, 2)} mm u ${fmt(pl.outline.cx, 1)} / ${fmt(pl.outline.cy, 1)}` + (pl.outline.circular ? '' : `, nije krug (±${fmt(pl.outline.rms, 1)} mm)`)]);
   if (TPL.last) rows.push(['Kraj, Z pomeren', `${TPL.last.shifted} komandi` + (TPL.last.examples.length ? `, npr. ${TPL.last.examples.slice(0, 2).map((e) => `${fmt(e[0], 1)}→${fmt(e[1], 1)}`).join(', ')}` : '')]);
@@ -440,10 +440,11 @@ function renderReview() {
     ['Potrošnja', `${fmt(r.usedG || r.sum.mass, 0)} g, ${fmt(s.eTotal / 1000, 1)} m`], ['Šablon', r.plan ? r.plan.keptMsg : '–'],
     ['Ventilator', fanText(info.fanLog)], ['Najviši Z / Z na kraju', `${fmt(s.maxZ, 1)} / ${fmt(s.finalZ, 1)} mm`],
     ['Z pomeren u kraju', `${info.shifted || 0} komandi (G0–G3)` + (info.wipeSkipped ? `, brisanje šablona izbačeno` : '')], ['Slojeva', String(info.layers || '–')]];
+  rows.push(['Provereni prazni hodovi', `${(s.checked || 0).toLocaleString('sr-RS')}, od prvog sloja do kraja; start i servis se samo prikazuju`]);
   if (s.stride0 > 1) rows.push(['Prikaz šablona', `svaki ${s.stride0}. pokret; provera je puna`]);
   $('#rvStats').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const items = [];
-  if (!s.headHits && !s.high) items.push(['ok', 'Prazni hodovi (dolazak, prelaz sa dna na zid, parkiranje) ne prolaze kroz odštampano; provereno celom glavom: dizna, blok i ventilator.']);
+  if (!s.headHits && !s.high) items.push(['ok', `Prazni hodovi od prvog sloja do kraja (${r.plan && r.plan.layersKept ? 'zadržani deo šablona, ' : ''}dolazak, prelaz sa dna na zid, parkiranje) ne prolaze kroz odštampano; provereno celom glavom: dizna, blok i ventilator.`]);
   for (const t of r.reasons) items.push(['err', t]);
   for (const c of warns) items.push(['warn', `${c.title}: ${c.detail}`]);
   $('#rvList').innerHTML = items.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('');

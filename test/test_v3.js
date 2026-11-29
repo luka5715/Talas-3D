@@ -130,6 +130,31 @@ function absZAfter(text, marker) {
   const far = wall.slice(0, -3).concat(['G1 X200 Y40 F12000', 'G1 X236 Y40']);
   ok(NP.simulateGcode(far.join('\n'), { maxH: 256, head }).stats.headHits === 0, 'spuštanje i prolaz 42 mm od zida su bezbedni');
 
+  // 5b. isti prolaz u zadržanom delu šablona (posle prvog sloja) se proverava; start pre prvog sloja se samo prikazuje
+  const wallOnly = wall.slice(4, wall.indexOf('; ===== TALAS: non-planar zid, kraj ====='));
+  const pass = wall.slice(wall.indexOf('; ===== TALAS: non-planar zid, kraj =====') + 1);
+  const kept = ['G90', 'M83', '; CHANGE_LAYER', '; Z_HEIGHT: 0.2', 'G1 X158 Y128 Z0.2 F3000'].concat(wallOnly, pass, ['; ===== TALAS: non-planar zid, pocetak =====', '; ===== TALAS: non-planar zid, kraj =====']);
+  const sKept = NP.simulateGcode(kept.join('\n'), { maxH: 256, head });
+  const sStart = NP.simulateGcode(['G90', 'M83', 'G1 X158 Y128 Z0.2 F3000'].concat(wallOnly, pass).join('\n'), { maxH: 256, head });
+  ok(sKept.stats.hitsTpl > 0 && sKept.stats.hitsOwn === 0 && sStart.stats.headHits === 0 && sStart.stats.checked === 0,
+    `zadržani deo šablona: ${sKept.stats.hitsTpl} sudara (proverava se); start pre prvog sloja: ${sStart.stats.checked} provera (samo prikaz)`);
+
+  // 5c. spiral vase: profil odlučuje; kratka rampa šava (scarf) nije spirala
+  const mk = (cfgLine, ramp, spiralFrom) => {
+    const L = (cfgLine ? ['; CONFIG_BLOCK_START', cfgLine, '; CONFIG_BLOCK_END'] : []).concat(['G90', 'M83']);
+    for (let k = 0; k < 8; k++) {
+      const z = 0.2 + 0.24 * k;
+      L.push('; CHANGE_LAYER', `; Z_HEIGHT: ${z.toFixed(2)}`, `G1 Z${z.toFixed(2)}`, 'G1 X198 Y128 F12000', '; FEATURE: Outer wall');
+      if (ramp && k === 1) L.push(`G1 X197.9 Y131 Z${(z - 0.12).toFixed(2)} E.05`, `G1 X197.6 Y134 Z${z.toFixed(2)} E.05`);
+      for (let j = 1; j <= 120; j++) { const th = (2 * Math.PI * j) / 120; L.push(`G1 X${(128 + 70 * Math.cos(th)).toFixed(3)} Y${(128 + 70 * Math.sin(th)).toFixed(3)}${spiralFrom != null && k >= spiralFrom ? ` Z${(z + (0.24 * j) / 120).toFixed(3)}` : ''} E.1`); }
+    }
+    return NP.scanGcode(L.join('\n'));
+  };
+  const s0 = mk('; spiral_mode = 0', true), sN = mk(null, true), s1 = mk('; spiral_mode = 1', false, 3), sP = mk(null, false, 3), s0v = mk('; spiral_mode = 0', false, 3);
+  ok(s0.spiralLayer === -1 && s0.spiralBy === 'config' && NP.planTemplate(s0, { mode: 'bottom' }).needsChoice, 'spiral_mode = 0 + rampa šava: nije spirala, traži se izbor dna');
+  ok(sN.spiralLayer === -1 && sN.spiralBy === 'path', 'bez spiral_mode: kratka rampa nije spirala');
+  ok(s1.spiralLayer === 3 && sP.spiralLayer === 3 && s0v.spiralLayer === -1, `prava spirala: iz profila ${s1.spiralLayer}, iz putanje ${sP.spiralLayer}; profil 0 ima prednost (${s0v.spiralLayer})`);
+
   // 6. serija: samo proverene stavke
   const items = [{ name: 'Ana', o: {} }, { name: 'Previsok', o: { H: 300 } }, { name: 'Strmi talasi', o: { amp: 3, nWaves: 30, clearance: 1.2, ductH: 2, clearMeasured: true } }];
   const rep = [];
@@ -150,6 +175,12 @@ function absZAfter(text, marker) {
   ok(best > 1.64 + 8 && best < 160 - 25, `najizraženiji deo: od ${best} mm (posle ulaza talasa, ceo isečak u abažuru)`);
   const rsm = await NP.exportJob(T, Object.assign({}, Pd, { sample: true, sampleZ: best, sampleH: 25 }), {}, { keepSim: true });
   ok(rsm.ok && rsm.plan.kind === 'ring' && rsm.sim.stats.headHits === 0, `uzorak: export sa start/kraj šablona, bez lažnog sudara na kraju (${rsm.reasons.join('; ') || 'ok'})`);
+  // 3MF oblik uzorka ima istu visinu i isti početni prsten kao putanja
+  const Ps = Object.assign({}, Pd, { sample: true, sampleZ: 80, sampleH: 25 }), gsm = NP.generate(Ps), asm2 = NP.analyze(gsm), ms = NP.shapeMesh(Ps, {});
+  let mz = 0, rb0 = Infinity, rb1 = 0;
+  for (let i = 0; i < ms.verts.length; i += 3) { mz = Math.max(mz, ms.verts[i + 2]); if (ms.verts[i + 2] === 0) { const r = Math.hypot(ms.verts[i], ms.verts[i + 1]); rb0 = Math.min(rb0, r); rb1 = Math.max(rb1, r); } }
+  const rPath = Math.hypot(gsm.x[3] - 128, gsm.y[3] - 128);
+  ok(near(mz, 0.2 + 25, 1e-6) && Math.abs(asm2.zMax - mz) <= 0.8 + 0.05 && near(rb1, rPath + 0.25, 0.05), `3MF uzorka: visina ${mz.toFixed(2)} (putanja ${asm2.zMax.toFixed(2)} sa talasom), spoljni prsten ${rb1.toFixed(2)} = putanja ${rPath.toFixed(2)} + pola linije`);
   void gd;
 
   // 8. dupli zid samo u donjoj zoni (bez talasa: čista geometrija prelaza; sa talasima: debljina posle rampe)
@@ -240,8 +271,10 @@ function absZAfter(text, marker) {
     ok(rF.ok, 'V12: export prošao proveru i simulaciju');
     t0 = Date.now();
     const sF = NP.simulateGcode(tfF.gbytes, { maxH: 256, head: PF, maxShow: 800000 });
-    console.log(`V12 cela simulacija: ${Date.now() - t0} ms, ${sF.n} segmenata za prikaz (svaki ${sF.stats.stride0}.), ${sF.stats.extr + sF.stats.travel} pokreta proveren`);
+    console.log(`V12 cela simulacija: ${Date.now() - t0} ms, ${sF.n} segmenata za prikaz (svaki ${sF.stats.stride0}.), ${sF.stats.extr + sF.stats.travel} pokreta, ${sF.stats.checked} praznih hodova proveren celom glavom`);
     ok(sF.n <= 900000 && sF.stats.stride0 > 1, 'prikaz proređen, provera puna');
+    ok(sF.stats.checked > 10000 && sF.stats.headHits === 0, `V12: svih 875 slojeva provereno celom glavom, ${sF.stats.headHits} lažnih sudara`);
+    ok(scF.spiralBy === 'config', 'V12: spiral vase iz profila (spiral_mode = 0)');
     ok(scF.layers.length && NP.keptSegments(scF, pF7.cutOff, 200000).length > 0, 'segmenti zadržanog dna za prikaz');
   } else console.log('(pun V12 fajl nije zadat, preskačem test brzine)');
 

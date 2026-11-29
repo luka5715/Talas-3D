@@ -161,13 +161,15 @@ gl_FragColor=vec4(col,1.0);}`);
   function setGcode(s) {
     sim = s;
     const n = s.n, c = new Float32Array(n * 6), zr = Math.max(1, s.stats.maxZ);
-    const faint = mix3(pal.bg, pal.warn, 0.35);
+    // 0 start i servis (samo prikaz), 3 zadržani deo šablona, 1 Talas, 2 kraj
+    const faint = mix3(pal.bg, pal.warn, 0.35), service = mix3(pal.bg, pal.tpl, 0.5);
+    const trCol = (sec) => (sec === 0 ? service : sec === 3 ? faint : pal.warn);
     for (let i = 0; i < n; i++) {
       const k = s.kind[i], sec = s.sec[i];
       let col;
       if (s.flag[i]) col = pal.err;
-      else if (k === 1) col = sec === 1 ? mix3(pal.p0, pal.p1, s.pos[i * 6 + 5] / zr) : pal.tpl;
-      else col = sec === 0 ? faint : pal.warn;
+      else if (k === 1) col = sec === 1 ? mix3(pal.p0, pal.p1, s.pos[i * 6 + 5] / zr) : sec === 0 ? service : pal.tpl;
+      else col = trCol(sec);
       c.set(col, i * 6); c.set(col, i * 6 + 3);
     }
     bind(B.qp, s.pos); bind(B.qc, c);
@@ -175,7 +177,7 @@ gl_FragColor=vec4(col,1.0);}`);
     const op = [], oc = [], oi = [];
     for (let i = 0; i < n; i++) if (s.flag[i] || (s.kind[i] === 2 && Math.hypot(s.pos[i * 6 + 3] - s.pos[i * 6], s.pos[i * 6 + 4] - s.pos[i * 6 + 1], s.pos[i * 6 + 5] - s.pos[i * 6 + 2]) > 3)) {
       for (let q = 0; q < 6; q++) op.push(s.pos[i * 6 + q]);
-      const col = s.flag[i] ? pal.err : s.sec[i] === 0 ? faint : pal.warn;
+      const col = s.flag[i] ? pal.err : trCol(s.sec[i]);
       oc.push(...col, ...col); oi.push(i);
     }
     bind(B.op, new Float32Array(op)); bind(B.oc, new Float32Array(oc));
@@ -212,7 +214,7 @@ gl_FragColor=vec4(col,1.0);}`);
     if (viewMode === 'render') { el.innerHTML = '<span>render sa svetlom iznutra</span>'; return; }
     if (viewMode === 'gcode') {
       const sw = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;
-      el.innerHTML = sw(pal.p0, 'Talas: zid i dno') + sw(pal.tpl, 'šablon') + sw(pal.warn, 'prazan hod') + sw(pal.err, 'rizik');
+      el.innerHTML = sw(pal.p0, 'Talas: zid i dno') + sw(pal.tpl, 'šablon') + sw(mix3(pal.bg, pal.tpl, 0.5), 'start i servis') + sw(pal.warn, 'prazan hod') + sw(pal.err, 'rizik');
       return;
     }
     const sw2 = (c, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:8px;background:${css3(c)}"></i>${t}</span>`;

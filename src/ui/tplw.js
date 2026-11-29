@@ -33,7 +33,7 @@ function TALAS_TPLW(self, NP) {
           if (sc.cfg[k] != null) cfg[k] = String(sc.cfg[k]).replace(/^"|"$/g, '');
         prog(id, 0.95, 'Plan dna');
         const plans = makePlans(m.opts);
-        const summary = { name: m.name, kind: tf.kind, size: tf.gbytes.length, lines: sc.lines, layers: sc.layers.length, firstLayer: sc.firstLayer, spiralLayer: sc.spiralLayer, maxExtrZ: sc.maxExtrZ, cfg, fi, mc };
+        const summary = { name: m.name, kind: tf.kind, size: tf.gbytes.length, lines: sc.lines, layers: sc.layers.length, firstLayer: sc.firstLayer, spiralLayer: sc.spiralLayer, spiralBy: sc.spiralBy, maxExtrZ: sc.maxExtrZ, cfg, fi, mc };
         send({ type: 'open', id, summary, plans }, [plans.segs.buffer]);
         return;
       }

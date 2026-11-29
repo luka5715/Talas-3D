@@ -924,7 +924,7 @@ function scanBytes(u8, onProgress) {
       if (c0 === 59) {
         if (startsB(u8, i, le, PT.change) || startsB(u8, i, le, PT.change2)) {
           cur = layers.length;
-          layers.push({ off: s, line, z: NaN, h: NaN, x: X, y: Y, zPos: Z, retracted: Math.max(0, -since), eBefore: eCum, maxExtrZ: isFinite(maxExtrZ) ? maxExtrZ : 0 });
+          layers.push({ off: s, line, z: NaN, h: NaN, x: X, y: Y, zPos: Z, retracted: Math.max(0, -since), eBefore: eCum, maxExtrZ: isFinite(maxExtrZ) ? maxExtrZ : 0, extLen: 0, zLen: 0 });
           if (firstLayer < 0) firstLayer = cur;
         } else if (cur >= 0 && isNaN(layers[cur].z) && startsB(u8, i, le, PT.zh)) layers[cur].z = numB(u8, i + PT.zh.length, le);
         else if (cur >= 0 && isNaN(layers[cur].h) && startsB(u8, i, le, PT.lh)) layers[cur].h = numB(u8, i + PT.lh.length, le);
@@ -951,7 +951,7 @@ function scanBytes(u8, onProgress) {
           if (de > 0 && (nx !== X || ny !== Y || arc)) {
             eCum += de; since = 0; lastExtrEnd = Math.min(N, e + 1); lastExtrLine = line;
             if (nz > maxExtrZ) maxExtrZ = nz;
-            if (spiralLayer < 0 && firstLayer >= 0 && !isNaN(MZ) && Math.abs(nz - Z) > 1e-4) spiralLayer = cur;
+            if (cur >= 0) { const d = Math.hypot(nx - X, ny - Y), Lc = layers[cur]; Lc.extLen += d; if (Math.abs(nz - Z) > 1e-4) Lc.zLen += d; }
             zAtLast = nz; eAtLast = eCum;
           } else if (de !== 0) since += de;
           X = nx; Y = ny; Z = nz;
@@ -970,7 +970,14 @@ function scanBytes(u8, onProgress) {
     s = e + 1;
     if (onProgress && s >= nextProg) { onProgress(Math.min(1, s / N)); nextProg = s + N / 40; }
   }
-  return { u8, cfg, hdr, layers, m73, relE, firstLayer, spiralLayer, lastExtrEnd, lastExtrLine, maxExtrZ, hasM73L, hasM991, g380, hdrMaxZ, hdrLayers, lines: line, zAtLast, eAtLast };
+  // Spiral vase: ako profil kaže (spiral_mode), to važi; iz putanje samo kad podatka nema, i tada sloj mora većinom da raste po Z
+  // (kratka rampa šava, npr. scarf seam, nije spirala).
+  const sm = cfg.spiral_mode != null ? parseFloat(cfg.spiral_mode) : NaN, spiralBy = isNaN(sm) ? 'path' : 'config';
+  if (sm !== 0) {
+    const thr = sm === 1 ? 0.5 : 0.8;
+    for (let k = Math.max(0, firstLayer); k < layers.length; k++) { const L = layers[k]; if (L.extLen > 5 && L.zLen / L.extLen >= thr) { spiralLayer = k; break; } }
+  }
+  return { u8, cfg, hdr, layers, m73, relE, firstLayer, spiralLayer, spiralBy, lastExtrEnd, lastExtrLine, maxExtrZ, hasM73L, hasM991, g380, hdrMaxZ, hdrLayers, lines: line, zAtLast, eAtLast };
 }
 // kompatibilnost: skener nad tekstom (testovi, mali šabloni)
 function scanGcode(text) { return scanBytes(new TextEncoder().encode(text)); }
@@ -1275,7 +1282,9 @@ function assemble(sc, plan, g, a) {
 
 /* ---------------- simulacija celog G-koda ---------------- */
 
-// Segmenti za pregled + provera: prazni hodovi naše putanje proveravaju se celom glavom (konus, blok, ventilator) prema mapi visine.
+// Segmenti za pregled + provera praznih hodova celom glavom (konus, blok, ventilator) prema mapi visine.
+// Delovi: 0 start i servis (pre prvog sloja: linija za čišćenje, brisanje), 3 zadržani slojevi šablona, 1 Talas, 2 kraj.
+// Proverava se sve od prvog sloja modela; start se samo prikazuje, jer tu dizna namerno prelazi preko linije za čišćenje.
 function simulateGcode(input, o) {
   o = o || {};
   const u8 = typeof input === 'string' ? new TextEncoder().encode(input) : input, NB = u8.length;
@@ -1290,7 +1299,7 @@ function simulateGcode(input, o) {
     const nf = new Uint8Array(cap); nf.set(flag); flag = nf;
     const nl = new Int32Array(cap); nl.set(lineNo); lineNo = nl;
   };
-  const G0 = -20, GW = 340, hmap = new Float32Array(GW * GW);
+  const G0 = -20, GW = 340, hmap = new Float32Array(GW * GW), CB = 8, CG = Math.ceil(GW / CB), coarse = new Float32Array(CG * CG);
   let hTop = 0;
   const cellOf = (x, y) => { const i = Math.floor(x - G0), j = Math.floor(y - G0); return i < 0 || j < 0 || i >= GW || j >= GW ? -1 : j * GW + i; };
   let kern = null;
@@ -1303,7 +1312,8 @@ function simulateGcode(input, o) {
       kern.push(dy * GW + dx, d < 1 ? 0.05 : Math.max(0.05, headAllowed(head, d)), dx, dy);
     }
   }
-  const st = { extr: 0, travel: 0, flagged: 0, high: 0, headHits: 0, examples: [], maxZ: 0, finalZ: 0, lines: 0, eTotal: 0 };
+  const KR = head ? Math.ceil(head.headR) : 0;
+  const st = { extr: 0, travel: 0, flagged: 0, high: 0, headHits: 0, hitsTpl: 0, hitsOwn: 0, checked: 0, examples: [], maxZ: 0, finalZ: 0, lines: 0, eTotal: 0 };
   let abs = true, X = 0, Y = 0, Z = 0, section = 0, ctr0 = 0, li = 0;
   const travelHit = (x0, y0, z0, x1, y1, z1) => {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
@@ -1315,6 +1325,11 @@ function simulateGcode(input, o) {
       if (c < 0) continue;
       if (!kern) { if (hmap[c] > zt + 0.05) return hmap[c]; continue; }
       const ci = c % GW, cj = (c - ci) / GW;
+      // brzo odbacivanje: najviši materijal u blokovima 8 mm oko glave nije iznad vrha dizne
+      const bi0 = Math.max(0, (ci - KR) >> 3), bi1 = Math.min(CG - 1, (ci + KR) >> 3), bj0 = Math.max(0, (cj - KR) >> 3), bj1 = Math.min(CG - 1, (cj + KR) >> 3);
+      let cm = 0;
+      for (let bj = bj0; bj <= bj1; bj++) for (let bi = bi0; bi <= bi1; bi++) { const v = coarse[bj * CG + bi]; if (v > cm) cm = v; }
+      if (cm <= zt + 0.05) continue;
       for (let k = 0; k < kern.length; k += 4) {
         const ii = ci + kern[k + 2], jj = cj + kern[k + 3];
         if (ii < 0 || jj < 0 || ii >= GW || jj >= GW) continue;
@@ -1326,16 +1341,23 @@ function simulateGcode(input, o) {
   };
   const mark = (x0, y0, x1, y1, z1) => {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5));
-    for (let q = 0; q <= steps; q++) { const c = cellOf(x0 + ((x1 - x0) * q) / steps, y0 + ((y1 - y0) * q) / steps); if (c >= 0 && z1 > hmap[c]) hmap[c] = z1; }
+    for (let q = 0; q <= steps; q++) {
+      const c = cellOf(x0 + ((x1 - x0) * q) / steps, y0 + ((y1 - y0) * q) / steps);
+      if (c >= 0 && z1 > hmap[c]) { hmap[c] = z1; const ci = c % GW, b = (((c - ci) / GW) >> 3) * CG + (ci >> 3); if (z1 > coarse[b]) coarse[b] = z1; }
+    }
     if (z1 > hTop) hTop = z1;
   };
   const seg = (x0, y0, z0, x1, y1, z1, k) => {
     let f = 0, under = 0;
-    if (k === 2 && section >= 1) { under = travelHit(x0, y0, z0, x1, y1, z1); if (under > 0) { f = 1; st.headHits++; } }
+    if (k === 2 && section !== 0) {
+      st.checked++;
+      under = travelHit(x0, y0, z0, x1, y1, z1);
+      if (under > 0) { f = 1; st.headHits++; if (section === 3) st.hitsTpl++; else st.hitsOwn++; }
+    }
     if (Math.max(z0, z1) > maxH + 1e-6) { f = 1; st.high++; }
-    if (f) { st.flagged++; if (st.examples.length < 6) st.examples.push({ line: li, z: Math.min(z0, z1), zPrinted: under }); }
+    if (f) { st.flagged++; if (st.examples.length < 6) st.examples.push({ line: li, z: Math.min(z0, z1), zPrinted: under, sec: section }); }
     if (k === 1) mark(x0, y0, x1, y1, z1);
-    if (section === 0 && !f && stride0 > 1 && ctr0++ % stride0 !== 0) return;
+    if ((section === 0 || section === 3) && !f && stride0 > 1 && ctr0++ % stride0 !== 0) return;
     if (n >= cap) grow();
     const b = n * 6;
     pos[b] = x0; pos[b + 1] = y0; pos[b + 2] = z0; pos[b + 3] = x1; pos[b + 4] = y1; pos[b + 5] = z1;
@@ -1355,6 +1377,7 @@ function simulateGcode(input, o) {
       if (u8[i] === 59) {
         if (startsB(u8, i, le, PT.talasA)) section = 1;
         else if (startsB(u8, i, le, PT.talasB)) section = 2;
+        else if (section === 0 && (startsB(u8, i, le, PT.change) || startsB(u8, i, le, PT.change2))) section = 3;
       } else {
         const cmd = cmdB(u8, i, le);
         if (cmd === 1090) abs = true;
@@ -1489,12 +1512,16 @@ function stlRadialGrid(tris) {
 /* ---------------- 3MF sa geometrijom (za proveru proporcija u Bambu Studiju) ---------------- */
 
 function shapeMesh(pIn, assets) {
-  const p = withDefaults(pIn), z0D = designZ0(p), zTop = Math.max(z0D + 1, p.H), S = makeShape(p, assets, z0D, zTop);
-  const w = p.lineW, nt = 240, own = p.base === 'own', dz = 0.5;
+  const p = withDefaults(pIn), z0D = designZ0(p), zTopD = Math.max(z0D + 1, p.H), S0 = makeShape(p, assets, z0D, zTopD);
+  // isti opseg kao generate(): uzorak stoji na ploči, a poluprečnik i zidovi se uzimaju sa visine sampleZ naviše
+  const sample = !!p.sample, zShift = sample ? clamp(p.sampleZ, z0D, Math.max(z0D, zTopD - 1)) - p.firstH : 0;
+  const zTop = sample ? p.firstH + Math.max(2, p.sampleH) : zTopD, dzOf = (zl) => (sample ? Math.max(zl, p.firstH) + zShift : zl);
+  const S = { rc: (th, zl) => S0.rc(th, dzOf(zl)) };
+  const w = p.lineW, nt = 240, own = !sample && p.base === 'own', dz = 0.5;
   const V = [], Tr = [];
   const ringAt = (fr, zz) => { const s = V.length / 3; for (let j = 0; j < nt; j++) { const th = (TAU * j) / nt, r = Math.max(0.5, fr(th)); V.push(r * Math.cos(th), r * Math.sin(th), zz); } return s; };
   const quad = (a, b, flip) => { for (let j = 0; j < nt; j++) { const j1 = (j + 1) % nt, A = a + j, A1 = a + j1, B0 = b + j, B1 = b + j1; if (!flip) Tr.push(A, A1, B1, A, B1, B0); else Tr.push(A, B1, A1, A, B0, B1); } };
-  const dwIn = (zz) => (p.doubleWall && (!(p.dwZone > 0) || zz < z0D + p.dwZone) ? 0.92 * w : 0);
+  const dwIn = (zz) => (p.doubleWall && (!(p.dwZone > 0) || dzOf(zz) < z0D + p.dwZone) ? 0.92 * w : 0);
   const outerR = (zz) => (th) => S.rc(th, zz) + w / 2, innerR = (zz) => (th) => S.rc(th, zz) - w / 2 - dwIn(zz);
   const zs = [];
   for (let zz = 0; zz < zTop; zz += dz) zs.push(zz);
@@ -1730,7 +1757,9 @@ async function exportJob(T, params, assets, o) {
   prog(0.35, 'Simuliram ceo G-code');
   const sim = simulateGcode(asm.bytes, { maxH: plan.mc.maxH || p.maxH, head: p, maxShow: o.maxShow || 800000, onProgress: (f) => prog(0.35 + 0.45 * f, 'Simuliram ceo G-code') });
   const st = sim.stats;
-  if (st.headHits) reasons.push(`Simulacija: ${st.headHits} praznih hodova prolazi kroz odštampano` + (st.examples[0] ? ` (linija ${st.examples[0].line}, Z ${fmt(st.examples[0].z, 2)} mm)` : ''));
+  const ex = (sec) => { const e = st.examples.find((q) => (sec === 3 ? q.sec === 3 : q.sec !== 3) && q.zPrinted > 0); return e ? ` (linija ${e.line}, Z ${fmt(e.z, 2)} mm, materijal do ${fmt(e.zPrinted, 2)} mm)` : ''; };
+  if (st.hitsOwn) reasons.push(`Simulacija: ${st.hitsOwn} praznih hodova prolazi kroz odštampano${ex(1)}`);
+  if (st.hitsTpl) reasons.push(`Simulacija: ${st.hitsTpl} praznih hodova u zadržanom delu šablona prolazi kroz odštampano${ex(3)}`);
   if (st.high) reasons.push(`Simulacija: ${st.high} pokreta iznad visine štampača`);
   if (st.finalZ < zMax - 1e-3) reasons.push(`Simulacija: glava se na kraju spušta na ${fmt(st.finalZ, 2)} mm, ispod vrha ${fmt(zMax, 2)} mm`);
   const out = { ok: !reasons.length, reasons, checks: ch, zMax, sum, info: asm.info, sim: o.keepSim ? sim : { stats: st }, plan: { kind: plan.kind, keptMsg: plan.keptMsg, layersKept: plan.layersKept } };
