@@ -115,7 +115,9 @@ function absZAfter(text, marker) {
   for (const m of tb.matchAll(/^M73 P(\d+) R(\d+)/gm)) { if (+m[1] < lp || +m[2] > lr) mono = false; lp = +m[1]; lr = +m[2]; }
   ok(mono, 'M73 monotono');
   const bodyB = tb.slice(tb.indexOf('TALAS: non-planar zid, pocetak'));
-  ok(/^M106 S102/m.test(bodyB.slice(0, 4000)), 'zid na dnu iz šablona: ventilator 40 % od prvog sloja zida (sloj 8)');
+  // red sa parametrima raste sa svakom novom opcijom, pa se prvih 4000 znakova broji posle njega
+  const afterParams = bodyB.slice(bodyB.indexOf('\n', bodyB.indexOf('talas_params')));
+  ok(/^M106 S102/m.test(afterParams.slice(0, 4000)), 'zid na dnu iz šablona: ventilator 40 % od prvog sloja zida (sloj 8)');
   // stari kod je pomerao samo G0/G1: G3 Z bi ostao na 3.24, ispod zida
   const oldStyle = tb.replace(/^G3 Z[\d.]+ (I1\.217)/m, 'G3 Z3.24 $1');
   ok(NP.simulateGcode(oldStyle, { maxH: 256, head: Pb }).stats.headHits > 0, 'simulacija hvata G3 spust u zid (stara greška)');

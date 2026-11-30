@@ -91,15 +91,21 @@ gl_FragColor=vec4(c,1.0);}`);
   function setBottom() {
     nBot = 0;
     if (!G || !G.bottom) return;
-    const Bt = G.bottom, pts = [], cols = [];
+    const Bt = G.bottom;
+    let cnt = 0;
+    for (let i = 1; i < Bt.x.length; i++) if (Bt.kind[i]) cnt++;
+    // pun predmet ima stotine slojeva: nizovi se pune direktno
+    const pts = new Float32Array(6 * cnt), cols = new Float32Array(6 * cnt), cF = mix3(pal.p0, pal.p1, 0.55);
+    let o = 0;
     for (let i = 1; i < Bt.x.length; i++) {
       if (!Bt.kind[i]) continue;
-      pts.push(Bt.x[i - 1], Bt.y[i - 1], Bt.z[i], Bt.x[i], Bt.y[i], Bt.z[i]);
-      const c = Bt.kind[i] === 3 ? mix3(pal.p0, pal.p1, 0.55) : pal.p0;
-      cols.push(...c, ...c);
+      pts[o] = Bt.x[i - 1]; pts[o + 1] = Bt.y[i - 1]; pts[o + 2] = Bt.np && Bt.kind[i - 1] ? Bt.z[i - 1] : Bt.z[i]; pts[o + 3] = Bt.x[i]; pts[o + 4] = Bt.y[i]; pts[o + 5] = Bt.z[i];
+      const c = Bt.kind[i] === 3 ? cF : pal.p0;
+      cols[o] = c[0]; cols[o + 1] = c[1]; cols[o + 2] = c[2]; cols[o + 3] = c[0]; cols[o + 4] = c[1]; cols[o + 5] = c[2];
+      o += 6;
     }
     nBot = pts.length / 3;
-    bind(B.bp, new Float32Array(pts)); bind(B.bc, new Float32Array(cols));
+    bind(B.bp, pts); bind(B.bc, cols);
   }
   // pruge: 0 = uža linija, 1 = šira
   const wU = (i) => (G.w && Math.abs(P.stripeW - P.lineW) > 1e-6 ? Math.min(1, Math.max(0, (G.w[i] - P.lineW) / (P.stripeW - P.lineW))) : 0);
@@ -227,8 +233,9 @@ gl_FragColor=vec4(c,1.0);}`);
       const L0 = Math.floor(lay[i]);
       if (L0 < 1 || L0 % meshStep) continue;
       const a = low[i];
-      if (a < 0 || low[i + 1] !== a + 1) continue;
-      for (const q of [a, a + 1, i, a + 1, i + 1, i]) { mesh[o++] = G.x[q]; mesh[o++] = G.y[q]; mesh[o++] = G.z[q]; }
+      const b = low[i + 1];
+      if (a < 0 || (b !== a + 1 && b !== a - 1) || b < 0) continue;
+      for (const q of [a, b, i, b, i + 1, i]) { mesh[o++] = G.x[q]; mesh[o++] = G.y[q]; mesh[o++] = G.z[q]; }
       at[nq++] = i;
     }
     // otvorena mreža se vidi kroz okca: bez zaklona
@@ -305,7 +312,12 @@ gl_FragColor=vec4(c,1.0);}`);
     }
     const idx = new Uint32Array(N * 6);
     let o = 0;
-    for (let i = 0; i + 1 < N; i++) { const q = pv[i]; if (q >= 0 && pv[i + 1] === q + 1) { idx[o++] = q; idx[o++] = q + 1; idx[o++] = i; idx[o++] = q + 1; idx[o++] = i + 1; idx[o++] = i; } }
+    for (let i = 0; i + 1 < N; i++) {
+      const q = pv[i];
+      if (q >= 0 && pv[i + 1] === q + 1) { idx[o++] = q; idx[o++] = q + 1; idx[o++] = i; idx[o++] = q + 1; idx[o++] = i + 1; idx[o++] = i; }
+      // otvoren zid: slojevi idu napred-nazad, pa je tačka ispod sledeće jedna unazad
+      else if (q >= 1 && pv[i + 1] === q - 1) { idx[o++] = q; idx[o++] = i; idx[o++] = q - 1; idx[o++] = q - 1; idx[o++] = i; idx[o++] = i + 1; }
+    }
     bind(B.sp, pos); bind(B.sn, nrm); bind(B.sl, lay); bind(B.ss, slp); bind(SI, idx.subarray(0, o), gl.ELEMENT_ARRAY_BUFFER);
     nSurf = o; surfFor = G;
     return true;

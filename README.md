@@ -64,6 +64,26 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - U G-kodu je kap uspravan pokret `G1 X Y Z E F` (isti X i Y); simulacija i provera glave ga vide kao istiskivanje
 - Preseti: **Probni prsten – kapi u stubovima** i **Abažur – kapi, dijamanti**
 
+**Non-planar (v4.2, sve isključeno dok ne uključiš)**
+
+Sve ovo je u sekciji **Non-planar** u radnom prostoru Šara. Stari dizajni daju isti G-kod kao pre. Ništa odavde nije probano na štampaču: kreni od malog prstena.
+
+- **Novi načini** (dugmad na vrhu sekcije): Kovrdže, Pruge sa ravnom osnovom, Trake u ravni, Ljuske – dijamanti, Mreža sa kandžama, Zatvoren vrh, Otvoren zid
+- **Kovrdže**: slojevi su ravni, a linija pravi petlje u ravni sloja (širina, korak, pomeraj po sloju, ka spolja ili unutra)
+- **Pruge sa ravnom osnovom**: pruga od N slojeva počinje ravno, u poslednjim slojevima talas raste samo naviše, a sledeća pruga leži na vrhovima i premošćava doline; provera kaže koliko slojeva rasta treba da sloj na vrhu talasa ne bude predebeo
+- **Radijalna mreža**: pomeraj reda u % (mreža, koso tkanje ili rebra), raspored ljuski (dijagonale, cik-cak, dijamanti), ravni krugovi između redova, dolina uvučena u zid, uvrtanje ćelija (pravo ili cik-cak), nasumičan pomeraj, lutanje šare, ispupčenje reda i **tkanje po maski** (bela = mreža, crna = rebra)
+- **Oblici talasa**: testera, kvadrat i asimetričan talas (uz sinus, trougao i trapez)
+- **Mreža sa kandžama**: red ima ravno stopalo na čvoru, luk, plato na vrhu i silazak, sa svojim protokom na luku i silasku
+- **Spore zone** na vrhu i u dolini običnog talasa; **ubrzanje skoka** kod kapi (M204)
+- **Maska**: drugi sloj sa mešanjem (množenje, sabiranje, oduzimanje, svetlije, tamnije, prosek) i maska koja menja **debljinu linije i brzinu** (materijal u sekundi ostaje isti)
+- **Ugao šava** i **start od linije za čišćenje** (šav ka prednjoj ivici ploče)
+- **Zatvoren vrh**: spirala se posle zida nastavlja ka sredini (nagib, razmak linija, otvor u sredini, rame, šavovi, svoja brzina, protok i ventilator); talas ili kos rub se nastavljaju u krov
+- **Rame na prepustu**: gde zid leži gotovo ravno, krug se pomera ka spolja uz mali uspon, a linija dobija materijal za traku širine koraka
+- **Talasasto dno**: talas kreće već od dna; slojevi dna pri ivici su deblji na vrhu talasa i tanji u dolini (G-kod dna tada nosi Z)
+- **Dupli zid sa različitim zidovima**: spoljni sa šarom u ravni, ili talas samo na jednom zidu
+- **Otvoren zid**: prorez po visini, slojevi idu napred-nazad bez praznih hodova, kapi na ivicama proreza
+- **Pun predmet**: slojevi sa perimetrima i ispunom od dna do vrha, pune kore, a gornja površina može biti talasasta
+
 **Reljef**
 - **Tekst na zidu** (npr. ime za porudžbinu), izdignut ili utisnut, sa zamućenim ivicama da slojevi ne preskaču
 - **Tekstura iz slike**: svetlo na slici ide napolje, tamno unutra
@@ -181,6 +201,7 @@ node test/test_mesh.js
 python3 test/make_hooked.py test/out/hooked.stl            # STL sa podsečenim zarezima za pravi obris
 python3 test/make_hooked.py test/out/hooked_twist.stl 60   # isti presek, uvrnut 60° po visini
 node test/test_v4.js test/p2s_fixture.gcode.3mf test/out/hooked.stl test/out/hooked_twist.stl
+node test/test_v42.js test/p2s_fixture.gcode.3mf          # sekcija Non-planar
 ```
 
 Katalog filamenata se pravi iz profila Bambu Studija (repozitorijum bambulab/BambuStudio, fascikla `resources/profiles/BBL/filament`) i iz `tools/azurefilm.json` (preporuke sa azurefilm.com, uz datum provere):

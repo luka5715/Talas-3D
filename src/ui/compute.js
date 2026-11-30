@@ -9,7 +9,7 @@ self.onmessage = (e) => {
     if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, r.contour ? [r.grid.buffer, r.contour.data.buffer] : [r.grid.buffer]); return; }
     if (m.type === 'gen') {
       const g = NP.generate(m.p, assets), a = NP.analyze(g), hc = NP.headCheck(g, 2500);
-      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, lay: g.lay, prev: g.prev, w: g.revWall, b: g.bottom, r: g.rel, me: g.me, d: g.drop, mw: g.mw, sw: g.w, rs: g.revStart, sg: g.seg }, []);
+      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, lay: g.lay, prev: g.prev, w: g.revWall, b: g.bottom, r: g.rel, me: g.me, d: g.drop, mw: g.mw, sw: g.w, rs: g.revStart, sg: g.seg, vq: g.vq, fq: g.fq }, []);
       bufs(a, tr);
       self.postMessage({ type: 'gen', id: m.id, g, a, hc }, tr);
       return;
@@ -203,12 +203,19 @@ function renderKpis() {
   const m = G.mesh;
   $('#pathStats').innerHTML = m && m.kind === 'blobs'
     ? `Kapi: <b>${esc(String(m.nb))}</b> stubova na ${esc(fmt(m.spacing, 1))} mm · <b>${esc(String(A.nBlobs))}</b> kapi po ${esc(fmt(m.vol, 1))} mm³ · kapi traju <b>${esc(hm(A.blobT))}</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : G.solid
+    ? `Pun predmet: <b>${esc(String(G.solid.layers))}</b> slojeva · ${esc(String(G.solid.perims))} perim. · ispuna <b>${esc(fmt(G.solid.dens, 0))}%</b> · ${esc(String(G.solid.top))} kore` + (G.solid.A0 > 0.02 ? ` · vrh talasast ±${esc(fmt(G.solid.A0, 2))} mm` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : m && m.kind === 'curls'
+    ? `Kovrdže: <b>${esc(fmt(G.loops, 0))}</b> slojeva · <b>${esc(String(m.cells))}</b> po krugu · širina <b>${esc(fmt(2 * m.A, 1))} mm</b> na ${esc(fmt(m.cellW, 2))} mm · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : m && m.kind === 'ribs'
+    ? `Pruge: <b>${esc(String(m.stripes))}</b> od ${esc(String(m.layers))} sl. · talas <b>${esc(fmt(2 * m.A, 1))} mm</b> kroz ${esc(String(m.grow))} sl. · otvor ${esc(fmt(m.cellW, 1))} × ${esc(fmt(2 * m.A, 1))} mm · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
     : m && m.kind === 'radial'
     ? `Radijalna mreža: <b>${esc(fmt(G.loops, 0))}</b> slojeva · ±<b>${esc(fmt(m.A, 2))} mm</b> napolje i unutra · most do <b>${esc(fmt(m.bridge, 1))} mm</b>` + (m.layers > 1 ? ` · ljuske od ${m.layers} sl.` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
     : m
     ? `Mreža: <b>${esc(fmt(G.loops, 0))}</b> krugova spirale · okce <b>${esc(fmt(m.cellW, 1))} × ${esc(fmt(m.holeH, 1))} mm</b> · nagib niti do <b>${esc(fmt(A.maxSlope, 0))}°</b>` +
       (A.nDrops ? ` · <b>${esc(String(A.nDrops))}</b> kapi` : '') + (m.layers > 1 ? ` · red od ${m.layers} sl.` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
-    : `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`;
+    : `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>` +
+      (G.roof ? ` · krov ${esc(String(G.roof.revs))} krugova` : '') + (G.open ? ` · prorez ${esc(fmt(G.open.mm, 0))} mm` : '');
 }
 // raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
 function renderCool() {
@@ -262,18 +269,24 @@ function drawUnrollBlobs(W, H) {
 }
 // radijalna mreža: pomeraj od zida za nekoliko susednih slojeva (seku se u čvorovima)
 function drawUnrollRadial(W, H) {
-  const n = G.n, m = G.mesh, nr = Math.floor((G.x.length - G.pre) / n), L0 = Math.max(0, (nr >> 1) - 2), rows = Math.min(4, Math.max(2, 2 * m.layers)), span = Math.min(n, Math.ceil((3 * n) / (m.cells + 0.5)));
+  const n = G.n, m = G.mesh, nr = Math.floor((G.x.length - G.pre) / n), L0 = Math.max(0, (nr >> 1) - 2), rows = m.kind === 'curls' ? 2 : Math.min(4, Math.max(2, 2 * (m.layers + (m.plain || 0)))), span = Math.min(n, Math.ceil(((m.kind === 'curls' ? 6 : 3) * n) / (m.cells + 0.5)));
   const base = G.pre + L0 * n;
   if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
   const off = (i) => Math.hypot(G.x[i] - P.cx, G.y[i] - P.cy);
   let r0 = Infinity, r1 = -Infinity;
-  const s = [0];
+  const s = [0], curls = m.kind === 'curls';
+  if (curls) {
+    // kovrdže: pogled odozgo, položaj po obimu (ugao × poluprečnik) i pomeraj od zida
+    const a0 = Math.atan2(G.y[base] - P.cy, G.x[base] - P.cx), R = Math.max(1, off(base));
+    for (let k = 1; k < span; k++) { let da = Math.atan2(G.y[base + k] - P.cy, G.x[base + k] - P.cx) - a0; while (da < -0.5) da += 2 * Math.PI; s.push(da * R); }
+  } else
   for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
   // pomeraj = poluprečnik minus srednji poluprečnik istog ugla u ovim slojevima
   const mean = new Float64Array(span);
   for (let k = 0; k < span; k++) { let a = 0; for (let r = 0; r < rows; r++) a += off(base + r * n + k); mean[k] = a / rows; }
+  if (curls) { let mn = Infinity; for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) mn = Math.min(mn, off(base + r * n + k)); mean.fill(P.curlIn ? mn + 2 * m.A : mn); }
   for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) { const v = off(base + r * n + k) - mean[k]; if (v < r0) r0 = v; if (v > r1) r1 = v; }
-  const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = s[span - 1] || 1, rr = Math.max(r1 - r0, 0.5);
+  const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = Math.max(...s) || 1, rr = Math.max(r1 - r0, 0.5);
   const X = (v) => pad.l + ((W - pad.l - pad.r) * v) / sMax, Y = (v) => H - pad.b - ((H - pad.t - pad.b) * (v - r0)) / rr;
   let out = '';
   for (let i = 0; i <= 2; i++) { const v = r0 + (rr * i) / 2, y = Y(v); out += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v.toFixed(1)}</text>`; }
@@ -284,14 +297,15 @@ function drawUnrollRadial(W, H) {
   }
   unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   unrollSvg.innerHTML = out;
-  $('#unrollCap').textContent = `${rows} susedna sloja odozgo, razmotano: pomeraj napolje (gore) i unutra; gde se linije seku, slojevi se dodiruju. Most između čvorova ≈ ${fmt(m.bridge, 1)} mm.`;
+  $('#unrollCap').textContent = curls ? `Dva susedna sloja odozgo, razmotano: petlje širine ${fmt(2 * m.A, 1)} mm na svakih ${fmt(m.cellW, 2)} mm. Gde linija pređe preko sebe, materijal se sabira.`
+    : `${rows} susedna sloja odozgo, razmotano: pomeraj napolje (gore) i unutra; gde se linije seku, slojevi se dodiruju. Most između čvorova ≈ ${fmt(m.bridge, 1)} mm.`;
 }
 function drawUnroll() {
   if (!G) return;
   const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
   if (!W || !H) return;
   if (G.mesh && G.mesh.kind === 'blobs') return drawUnrollBlobs(W, H);
-  if (G.mesh && G.mesh.kind === 'radial') return drawUnrollRadial(W, H);
+  if (G.mesh && (G.mesh.kind === 'radial' || G.mesh.kind === 'curls')) return drawUnrollRadial(W, H);
   const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
   const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / (G.mesh ? N + 0.5 : N)));
   const zMid = G.z0 + (G.zTop - G.z0) * 0.5;
@@ -301,7 +315,7 @@ function drawUnroll() {
     // mreža: redovi nisu na razmaku sloja; uzmi sredinu dela gde je mreža potpuno otvorena
     const full = [], nr = Math.floor((G.x.length - G.pre) / n);
     for (let r = 0; r < nr; r++) if (G.me[G.pre + r * n] >= 0.98 * G.mesh.eMax) full.push(r);
-    L0 = Math.max(0, (full.length ? full[full.length >> 1] : nr >> 1) - 3);
+    L0 = Math.max(0, (full.length ? full[full.length >> 1] : nr >> 1) - (G.mesh.kind === 'ribs' ? 4 : 3));
   } else L0 = Math.max(0, Math.floor(((zMid - G.z0) / P.layer) * G.rpl) - 4);
   const rows = G.mesh ? 6 : 8, base = G.pre + L0 * n;
   if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
@@ -325,7 +339,9 @@ function drawUnroll() {
   }
   unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   unrollSvg.innerHTML = out;
-  $('#unrollCap').textContent = G.mesh
+  $('#unrollCap').textContent = G.mesh && G.mesh.kind === 'ribs'
+    ? `${rows} susednih krugova oko prelaza iz pruge u prugu: talas raste naviše, a ravna linija sledeće pruge leži na vrhovima i premošćava doline (${fmt(G.mesh.cellW, 1)} mm). Z i dužina po obimu u mm.`
+    : G.mesh
     ? `${rows} susednih redova mreže na sredini visine: svaki red sedne na vrhove prethodnog u čvoru. Okce ≈ ${fmt(sMax / 3, 1)} mm. Z i dužina po obimu u mm.`
     : ['none', 'noise'].includes(P.pattern)
     ? `${rows} susednih krugova na sredini visine. Z i dužina po obimu u mm.`

@@ -656,6 +656,17 @@ $('#batchRun').addEventListener('click', () => {
   });
   runBatch(items, $('#batchStatus'), 'serija');
 });
+// Non-planar: dugme za gotov način menja šaru i njene opcije (može da se vrati sa „Poništi")
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-npmode]');
+  if (!b) return;
+  const m = NP_MODES[+b.dataset.npmode];
+  if (!m) return;
+  snapshot();
+  Object.assign(P, m.p(P));
+  onParamChanged('*'); commit(); schedule(0);
+  toast(`Način: ${m.name}. Podešavanja su u sekciji „Non-planar" i „Šara".`);
+});
 document.addEventListener('click', (e) => {
   if (e.target.id !== 'ringRun' || busy) return;
   if (!TPL) { flashTemplate(); return; }
