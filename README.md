@@ -23,7 +23,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 
 **Oblik**
 - Jednostavan profil (prečnik dole i gore, ispupčenje) ili **kriva** sa tačkama koje povlačiš mišem ili prstom
-- Presek: krug, poligon, cvet (sa uvrtanjem) ili **STL**: učitaš postojeći model, a alat uzme **najdalju tačku po uglu** ili **pravi obris** svakog preseka: zid tada ide i kroz duboke i podsečene nabore, talas se raspoređuje po dužini obrisa, a dno prati isti obris
+- Presek: krug, poligon, cvet (sa uvrtanjem) ili **STL**: učitaš postojeći model, a alat uzme **najdalju tačku po uglu** ili **pravi obris** svakog preseka: zid tada ide i kroz duboke i podsečene nabore, talas se raspoređuje po dužini obrisa, a dno i prvi sloj (prsten, uzorak) prate isti obris. Početak obrisa na svakom nivou prati nivo ispod, pa rade i uvrnuti modeli. Tekst, tekstura, rebra i uvučen rub se uz pravi obris ne primenjuju, i provere to kažu.
 - **Presek po visini**: dole, u sredini i na vrhu različit oblik (krug, oval, poligon, latice, sa zaokretom), koji se glatko pretapa; pogled odozgo sa pravim merama
 - **Rebra**: velika (npr. 6 širokih nabora) i fina (npr. 60 linija) zajedno, meka, sa oštrim žlebom ili trouglasta, sa uvrtanjem. Rebra menjaju sam oblik zida (presek, dno, 3MF), a talas po Z ostaje odvojen.
 - **Dubina po visini**: kriva koju crtaš za velika rebra, fina rebra i, posebno, amplitudu talasa po Z (npr. nabori najizraženiji malo iznad sredine, fine linije blede ka vrhu)
@@ -35,7 +35,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Talas sinus, trougao ili trapez; ulaz talasa se sam produži ako je prekratak, pa dolina nikad ne zaroni u dno
 - **Kalibracija amplitude**: prsten sa trakama sve veće amplitude. Posle štampe izabereš poslednju čistu traku i alat upiše stvarnu granicu za tvoju glavu.
 - **Drugi talas**: deo amplitude ide na talas sa drugim brojem po krugu (npr. 18 i 7), ukupna visina ostaje ista
-- **Maska talasa**: šum, ćelije, pruge, prelaz po visini, svetla tačka ili slika; belo je pun talas, crno zadat najslabiji deo
+- **Maska talasa**: šum, ćelije, pruge, prelaz po visini, svetla tačka ili slika; belo je pun talas, crno zadat najslabiji deo. Ne deluje na kalibraciju amplitude.
 - **Pruge debljine**: naizmenično uža i šira linija u trakama slojeva ili u spiralnim trakama, sa prelazom i posebnom brzinom šire linije; spolja, po sredini ili iznutra ravno. U providnom filamentu se pri svetlu vide pruge, a oblik ostaje isti.
 
 **Otvorena mreža i kapi**
@@ -47,19 +47,20 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Provere: okca, dodir prema debljini niti, dužina niti od čvora do vrha, nagib niti; sudar dizne sa nitima proverava „Sudar glave"
 - Izgled prikazuje niti kao cevčice i kapi kao kuglice; galerija i pregled za odluku isto
 - Preseti: **Probni prsten – mreža**, **Probni prsten – kapi** (Ø80 × 30 mm, prvo njih) i **Abažur – otvorena mreža** sa bajonetom
-- **Redovi od više slojeva**: prvi sloj reda ide kroz vazduh i sedne u čvoru, ostali leže na njemu (traka umesto niti). Po krugu ide okaca + 1/(2L) talasa, pa se posle L krugova talas sam okrene, a spirala nema skok.
+- **Redovi od više slojeva**: prvi sloj reda ide kroz vazduh i sedne u čvoru, ostali leže na njemu (traka umesto niti). Po krugu ide okaca + 1/(2L) talasa, pa se posle L krugova talas sam okrene, a spirala nema skok. Prvi sloj cilja visinu iznad linije vrhova prethodnog reda, pa svi redovi imaju istu visinu talasa i kad je ulaz talasa kratak.
 - **Nadvišenje vrha** (nit se ugne dok se hladi; sledeći red se meri od zamišljenog vrha) i **toranj** sa četiri dela: 0, ⅓, ⅔ i puno nadvišenje
-- **Spora zona** oko čvorova i vrhova, **više materijala u čvoru**, poseban ventilator za mrežu
+- **Spora zona** (zadati deo niti: pola oko čvorova, pola oko vrhova), **više materijala u čvoru**, poseban ventilator za mrežu
 
 **Radijalna mreža i ljuske**
 - Slojevi su ravni, a linija ide napolje i unutra (ili samo napolje); susedni slojevi idu na suprotne strane i seku se u čvorovima, a između premošćavaju
 - Sa više slojeva u redu to su **ljuske**, ravne ili zaobljene; prelaz između redova ide zajedno sa pomerajem talasa, bez skoka
-- Provera: da li se slojevi stvarno razdvoje (pomeraj prema širini linije) i koliki je most između čvorova
+- Provera: da li se slojevi stvarno razdvoje (pomeraj prema širini linije) i koliki je most između čvorova; provera ploče računa i pomeraj napolje
 
 **Kapi u stubovima**
 - Pun zid pri dnu, pa stubovi kapi: dizna stoji i polako se diže dok istiskuje kap, zatim brzo skoči do sledećeg stuba. Protok je **stalan** i tokom skoka (zapremina skoka = protok × stvarno vreme poteza iz planera), pa pritisak u dizni ne skače i između kapi ostane tanka nit.
 - Raspored: pravo, nagnuto, cik-cak, talasasto, **dijamanti** i **kapljice** (susedni stubovi se u čvoru preklope, a dizna nikad ne silazi u susednu kap)
-- Vrhovi svih stubova se izravnaju (poslednja kap je manja), a ravne linije na vrhu kreću od poslednjeg stuba
+- Prva kap svakog stuba počinje tik iznad zida i veća je za visinu do svog reda (zid se penje za sloj po krugu, a kapi za uspon kapi), pa svi stubovi imaju isti oslonac
+- Vrhovi svih stubova se izravnaju (poslednja kap je manja), a ravne linije na vrhu kreću od poslednjeg stuba; pun zid pri dnu se sam skrati da stanu bar jedan red kapi i linije
 - U G-kodu je kap uspravan pokret `G1 X Y Z E F` (isti X i Y); simulacija i provera glave ga vide kao istiskivanje
 - Preseti: **Probni prsten – kapi u stubovima** i **Abažur – kapi, dijamanti**
 
@@ -71,8 +72,8 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Dno iz šablona (Bambu Studio), **sopstveno dno** bilo kog preseka sa rupom ili **bajonetom za E27 grlo**, ili bez dna
 - **Zazor rupe** i **probni prstenovi** (−0,2 / 0 / +0,2 / +0,4 mm): mali diskovi sa istom rupom, svaki u svom fajlu
 - **Dupli zid** ceo ili samo u donjoj zoni, uz spoj sa grlom; prelaz na jedan zid bez tankih mesta. Dugme **Uporedi** pokaže vreme i grame za jedan zid, zonu i ceo dupli zid.
-- **Dupli zid sa razmakom**: dva odvojena zida spojena kosim rebrom na šavu, uz **pomeren talas unutrašnjeg zida** (moare pri svetlu); oko šava oba zida imaju srednji pomeraj, pa se rebro lepo slaže
-- **Kružno dno**: krug malo širi od najšireg dela zida, kad presek ima šiljke, latice ili nabore
+- **Dupli zid sa razmakom**: dva odvojena zida spojena kosim rebrom na šavu, uz **pomeren talas unutrašnjeg zida** (moare pri svetlu, samo kad su zidovi razmaknuti); oko šava oba zida imaju srednji pomeraj, pa se rebro lepo slaže
+- **Kružno dno**: krug malo širi od najšireg dela zida, kad presek ima šiljke, latice ili nabore; prelaz na postolje i poređenje verzija mere taj krug
 - **Tanji slojevi na prepustu**: iznad zadatog nagiba sloj se tanji tako da korak napolje po sloju ostane isti (do zadatog minimuma)
 - **Uzorak**: isečak od 10–40 mm sa izabrane visine, iste krivine, dubine talasa i broja zidova, za probu boje i svetla pre štampe od više sati
 
@@ -122,7 +123,7 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 **Projekat i verzije**
 - Projektni fajl **`.talas`**: parametri, izvorni STL i slika, izračunat reljef teksta i teksture (isti na svakom uređaju), postolje, šablon sa profilom filamenta, verzija Talasa i **zapisnik štampe** sa stvarnim vremenom, napomenom i fotografijom
 - Verzije (V01, V02…), **odobrenje za kupce** i provera da li otvoren projekat i dalje daje istu putanju kao odobrena verzija
-- **Poređenje sa drugom verzijom**: tabela razlika (visina, gornji otvor, najširi deo, amplituda, presek, rebra, gornji rub, zid, spoj, vreme, masa) i boje u 3D samo na delovima koji su se promenili
+- **Poređenje sa drugom verzijom**: tabela razlika (visina, gornji otvor, najširi deo, amplituda, šara, presek, rebra, gornji rub i oblik ivice, zid, pruge, maska, kapi, oblik dna, spoj, vreme, masa) i boje u 3D samo na delovima koji su se promenili
 
 **Odluke pre štampe**
 - **Šta mi troši vreme**: dno, zid punom brzinom, hlađenje, ograničenja po Z i protoku; zatim koliko bi donela jedna promena (brzina, sloj, protok, zidovi)
@@ -177,8 +178,9 @@ node test/test_studio.js test/out
 node test/test_silhouette.js test/out
 node test/test_filament.js test/p2s_fixture.gcode.3mf   # drugi argument: BambuStudio/resources/profiles/BBL/filament
 node test/test_mesh.js
-python3 test/make_hooked.py test/out/hooked.stl   # STL sa podsečenim zarezima za pravi obris
-node test/test_v4.js test/p2s_fixture.gcode.3mf test/out/hooked.stl
+python3 test/make_hooked.py test/out/hooked.stl            # STL sa podsečenim zarezima za pravi obris
+python3 test/make_hooked.py test/out/hooked_twist.stl 60   # isti presek, uvrnut 60° po visini
+node test/test_v4.js test/p2s_fixture.gcode.3mf test/out/hooked.stl test/out/hooked_twist.stl
 ```
 
 Katalog filamenata se pravi iz profila Bambu Studija (repozitorijum bambulab/BambuStudio, fascikla `resources/profiles/BBL/filament`) i iz `tools/azurefilm.json` (preporuke sa azurefilm.com, uz datum provere):

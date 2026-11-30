@@ -102,6 +102,10 @@ const radOn = (p) => p.pattern === 'radial', blobOn = (p) => p.pattern === 'blob
 const blobMove = (p) => blobOn(p) && ['zigzag', 'wave', 'diamonds', 'drops'].includes(p.blobPattern);
 // drugi talas i maska rade uz šare koje pomeraju zid po Z
 const zWave = (p) => !openOn(p) && p.pattern !== 'none' && p.pattern !== 'calib';
+const zWave2 = (p) => zWave(p) && p.pattern !== 'noise';
+// oblik gornje ivice važi za pun zid (otvoreni načini imaju svoj rub), a slika se učitava i za masku talasa
+const rimTopOn = (p) => !p.sample && !openOn(p);
+const texImg = (p) => p.tex === 'image' || (zWave(p) && p.maskOn && p.maskType === 'image');
 const maskK = (...t) => (p) => zWave(p) && p.maskOn && t.includes(p.maskType);
 const stripeOn = (p) => p.stripes && !p.doubleWall && !openOn(p);
 const own = (p) => p.base === 'own';
@@ -186,9 +190,9 @@ const SCHEMA = [
     { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' && !blobOn(p) },
   ] },
   { sec: 'Drugi talas i maska', ws: 'sara', help: 'Drugi talas meša još jedan broj talasa po krugu. Maska određuje gde je talas pun, a gde slabiji: šum, ćelije, pruge, prelaz po visini, svetla tačka ili slika iz „Tekstura".', items: [
-    { k: 'wave2On', l: 'Drugi talas', type: 'check', show: zWave },
-    { k: 'wave2N', l: 'Talasa po krugu, drugi', min: 1, max: 60, step: 1, u: '', show: (p) => zWave(p) && p.wave2On },
-    { k: 'wave2Mix', l: 'Udeo drugog talasa', min: 0, max: 100, step: 5, u: '%', show: (p) => zWave(p) && p.wave2On },
+    { k: 'wave2On', l: 'Drugi talas', type: 'check', show: zWave2 },
+    { k: 'wave2N', l: 'Talasa po krugu, drugi', min: 1, max: 60, step: 1, u: '', show: (p) => zWave2(p) && p.wave2On },
+    { k: 'wave2Mix', l: 'Udeo drugog talasa', min: 0, max: 100, step: 5, u: '%', show: (p) => zWave2(p) && p.wave2On },
     { k: 'maskOn', l: 'Maska talasa', type: 'check', show: zWave },
     { k: 'maskType', l: 'Maska', type: 'select', opts: [['noise', 'Šum'], ['cells', 'Ćelije'], ['stripes', 'Pruge'], ['gradient', 'Prelaz po visini'], ['spot', 'Svetla tačka'], ['image', 'Slika (iz Teksture)']], show: (p) => zWave(p) && p.maskOn },
     { k: 'maskScale', l: 'Veličina', min: 4, max: 120, step: 1, u: 'mm', show: maskK('noise', 'cells') },
@@ -215,11 +219,11 @@ const SCHEMA = [
     { k: 'rampOut', l: 'Smirivanje talasa pri vrhu (0 = rub prati talas)', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim === 'wave' && p.pattern !== 'none' },
     { k: 'rimH', l: 'Visina ruba', min: 2, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim !== 'wave' },
     { k: 'rimIn', l: 'Uvučeno za', min: 0.5, max: 15, step: 0.25, u: 'mm', show: (p) => p.rim === 'inset' },
-    { k: 'rimTop', l: 'Oblik gornje ivice', type: 'seg', opts: [['flat', 'Ravna'], ['slant', 'Kos rez'], ['saddle', 'Sedlo'], ['waves', 'Talasi'], ['stl', 'Iz STL-a']], show: (p) => !p.sample },
-    { k: 'rimTopAmp', l: 'Ivica se spušta do', min: 0.5, max: 80, step: 0.5, u: 'mm', show: (p) => !p.sample && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
-    { k: 'rimTopN', l: 'Talasa na ivici', min: 2, max: 24, step: 1, u: '', show: (p) => !p.sample && p.rimTop === 'waves' },
-    { k: 'rimTopAngle', l: 'Ugao najvišeg mesta', min: -180, max: 180, step: 1, u: '°', show: (p) => !p.sample && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
-    { k: 'rimTopZone', adv: 1, l: 'Visina prelaza (0 = sama)', min: 0, max: 200, step: 1, u: 'mm', show: (p) => !p.sample && p.rimTop !== 'flat' },
+    { k: 'rimTop', l: 'Oblik gornje ivice', type: 'seg', opts: [['flat', 'Ravna'], ['slant', 'Kos rez'], ['saddle', 'Sedlo'], ['waves', 'Talasi'], ['stl', 'Iz STL-a']], show: rimTopOn },
+    { k: 'rimTopAmp', l: 'Ivica se spušta do', min: 0.5, max: 80, step: 0.5, u: 'mm', show: (p) => rimTopOn(p) && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
+    { k: 'rimTopN', l: 'Talasa na ivici', min: 2, max: 24, step: 1, u: '', show: (p) => rimTopOn(p) && p.rimTop === 'waves' },
+    { k: 'rimTopAngle', l: 'Ugao najvišeg mesta', min: -180, max: 180, step: 1, u: '°', show: (p) => rimTopOn(p) && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
+    { k: 'rimTopZone', adv: 1, l: 'Visina prelaza (0 = sama)', min: 0, max: 200, step: 1, u: 'mm', show: (p) => rimTopOn(p) && p.rimTop !== 'flat' },
     { type: 'custom', id: 'rimView' },
   ] },
   { sec: 'Tekst i tekstura', ws: 'sara', items: [
@@ -230,7 +234,7 @@ const SCHEMA = [
     { k: 'textAngle', l: 'Ugao natpisa', min: -180, max: 180, step: 1, u: '°', show: (p) => !!p.text },
     { k: 'textDepth', l: 'Reljef slova', min: -1, max: 1.2, step: 0.05, u: 'mm', show: (p) => !!p.text },
     { k: 'tex', l: 'Tekstura', type: 'seg', opts: [['none', 'Bez'], ['image', 'Iz slike']] },
-    { type: 'custom', id: 'texLoad', show: (p) => p.tex === 'image' },
+    { type: 'custom', id: 'texLoad', show: texImg },
     { k: 'texDepth', l: 'Dubina teksture', min: 0, max: 2, step: 0.05, u: 'mm', show: (p) => p.tex === 'image' },
     { k: 'texRepU', l: 'Ponavljanje oko', min: 1, max: 24, step: 1, u: '×', show: (p) => p.tex === 'image' },
     { k: 'texRepV', l: 'Ponavljanje uvis', min: 1, max: 16, step: 1, u: '×', show: (p) => p.tex === 'image' },

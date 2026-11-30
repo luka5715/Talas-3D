@@ -1,5 +1,5 @@
 /* Talas service worker: radi i bez interneta. Prikazuje keširanu verziju, a novu preuzima u pozadini. */
-const CACHE = 'talas-v4.0';
+const CACHE = 'talas-v4.1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 

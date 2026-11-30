@@ -253,8 +253,10 @@ dialog.modal::backdrop{background:rgba(8,18,24,.42)}
  .rail:not(.sheet) button[aria-pressed=true]{background:transparent;color:var(--mut)}
  .stage{overflow:visible;padding:10px 10px 92px}
  .view{height:46vh;min-height:260px}
- .viewbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ .viewbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;gap:4px}
  .viewbar>*{flex:none}
+ .viewbar .seg button{padding:0 8px}.viewbar #decideBtn{padding:0 9px!important}
+ .viewbar .info[data-help="decideBtn"],.viewbar .info[data-help="resetView"]{display:none}
  :root{--sheetH:min(58dvh,560px)}
  body.sheet{overflow:hidden}
  body.sheet .view{height:max(120px,calc(100dvh - var(--topH) - var(--sheetH) - 62px - env(safe-area-inset-bottom) - 70px));min-height:0}
@@ -279,6 +281,8 @@ dialog.modal::backdrop{background:rgba(8,18,24,.42)}
 body[data-ws=all] .app{display:grid;height:auto}body[data-ws=all] .stage,body[data-ws=all] .panel{overflow:visible}
 body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:none}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
+@media (max-width:520px){.vmode button{min-width:0;padding:0 9px}}
+@media (max-width:380px){.viewbar .info[data-help="vmode"]{display:none}}
 @media (max-width:520px){.scrub #progLab{display:none}.scrub input[type=range]{width:30vw}.anim select{min-width:64px;padding:0 2px}}
 </style>
 </head>

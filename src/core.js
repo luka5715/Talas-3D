@@ -309,7 +309,7 @@ function wave2(p, u, N) {
 }
 // Maska talasa: bela = puna amplituda, crna = deo amplitude (maskLow). Šum, ćelije, pruge, prelaz po visini, svetla tačka ili slika iz teksture.
 function maskFn(p, assets, z0, zTop) {
-  if (!p.maskOn) return null;
+  if (!p.maskOn || p.pattern === 'calib' || p.pattern === 'none' || openPattern(p)) return null;
   const lo = clamp(p.maskLow, 0, 100) / 100, sc = Math.max(2, p.maskScale), R0 = Math.max(10, Math.max(p.dBot, p.dTop) / 2), C = TAU * R0, H = Math.max(1, zTop - z0);
   let f = null;
   switch (p.maskType) {
@@ -524,7 +524,8 @@ function generate(pIn, assets) {
   const stripeW = p.stripes && !p.doubleWall && !cpt ? stripeFn(p) : null;
   // tanji slojevi gde zid jako leži
   const thinK = p.ovhThin ? leanThin(p, S, z0, zTop, zs) : null;
-  const n = clamp(Math.ceil(perMax / p.seg), 64, 4000);
+  const Nw = p.pattern === 'none' || p.pattern === 'noise' ? 0 : Math.round(p.nWaves);
+  const n = clamp(Math.max(Math.ceil(perMax / p.seg), Nw > 60 ? 8 * Nw : 0), 64, 4000);
   // Plan obrtaja. Dupli sloj = spoljni obrtaj (uspon s) + unutrašnji (uspon h − s), oba debljine h.
   // Pri izlasku iz zone duplog zida s raste od h/2 do h kroz MTR slojeva: debljina ostaje između h i h·(1 + 1/(2·MTR)),
   // a spoljni zid se na kraju bez skoka nastavlja kao jedna spirala.
@@ -550,7 +551,7 @@ function generate(pIn, assets) {
   const rel = S.relief ? new Float32Array(NN) : null, rr = S.relief ? new Float32Array(NN) : null;
   // prelaz na drugi zid: kod zidova sa razmakom nit preko razmaka ide bar 1,6 razmaka po obimu
   const tr = spaced ? Math.max(4, Math.round(n / 60), Math.ceil((1.6 * gap * n) / Math.max(1, perMax))) : Math.max(4, Math.round(n / 60));
-  const phaseIn = p.doubleWall && p.dwPhase ? (clamp(p.dwPhase, 0, 100) / 100) * (TAU / Math.max(1, Math.round(p.nWaves))) : 0, trP = Math.max(tr, Math.round(n / 12));
+  const phaseIn = spaced && p.dwPhase ? (clamp(p.dwPhase, 0, 100) / 100) * (TAU / Math.max(1, Math.round(p.nWaves))) : 0, trP = Math.max(tr, Math.round(n / 12));
   const wArr = stripeW ? new Float32Array(NN) : null;
   const lastStart = [-1, -1];
   let reliefStep = 0, reliefStepZ = 0, reliefStepI = -1, N = 0, prevWall = revs.length ? revs[0].wall : 0, anyDbl = false;
@@ -570,7 +571,7 @@ function generate(pIn, assets) {
         ws = p.stripeAlign === 'in' ? (wi - p.lineW) / 2 : p.stripeAlign === 'center' ? 0 : -(wi - p.lineW) / 2;
       }
       let rad = 0;
-      if (cpt && !rv.pre) { const q = cpt(j / n, zd + rs, p.lineW); x[i] = p.cx + q[0]; y[i] = p.cy + q[1]; rad = Math.hypot(q[0], q[1]); }
+      if (cpt) { const q = cpt(j / n, zd + rs, p.lineW); x[i] = p.cx + q[0]; y[i] = p.cy + q[1]; rad = Math.hypot(q[0], q[1]); }
       else {
         rad = (rv.pre ? S.base(th, zd) : rs ? S.rc(th, zd + rs) : S.rc(th, zd)) + off + ws;
         x[i] = p.cx + rad * Math.cos(th); y[i] = p.cy + rad * Math.sin(th);
@@ -613,13 +614,24 @@ function generate(pIn, assets) {
   if (bottom && bottom.circleR) rOut = Math.max(rOut, bottom.circleR + p.lineW / 2);
   const out = {
     p, x: cut(x), y: cut(y), z: cut(z), t: cut(t), lay: cut(lay), prev: cut(prev), revWall, n, L, rpl: anyDbl ? 2 : 1, pre, z0, zTop, zs, dwEnd,
-    loops: thinK ? revs.filter((rv) => !rv.pre && !rv.wall).length : (zTop - z0) / h, dw: anyDbl, rOut, overhang, ovhZ, ovhTh, reliefStep, reliefStepZ, reliefStepI, rel: rel ? cut(rel) : null, bottom,
-    textActive: S.textActive, texActive: S.texActive, stlActive: S.stl, stlLoss: S.stl && assets.stl ? assets.stl.lossFrac || 0 : 0, sample,
+    loops: thinK ? revs.filter((rv) => !rv.pre && !rv.wall).length : (zTop - z0) / h, dw: anyDbl, rOut, overhang, ovhZ, ovhTh, reliefStep, reliefStepZ, reliefStepI, rel: rel && !cpt ? cut(rel) : null, bottom,
+    textActive: S.textActive && !cpt, texActive: S.texActive && !cpt, stlActive: S.stl, stlLoss: S.stl && assets.stl ? assets.stl.lossFrac || 0 : 0, sample,
   };
   if (wArr) out.w = cut(wArr);
   if (thinK) out.varRise = true;
   if (rimDH) out.rim = { zone: rimZT, max: rimMax, mode: p.rimTop };
-  if (cpt) { out.contour = true; out.stlLoss = 0; }
+  if (cpt) {
+    out.contour = true; out.stlLoss = 0;
+    // zid ide tačno po obrisu modela, pa se dodaci koji menjaju poluprečnik ne primenjuju
+    const skip = [];
+    if (p.text) skip.push('tekst');
+    if (p.tex === 'image') skip.push('tekstura');
+    if (p.ribDepth || p.fineDepth) skip.push('rebra');
+    if (p.rim === 'inset') skip.push('uvučen rub');
+    if (skip.length) out.contourSkip = skip;
+  }
+  // maska iz slike bez učitane slike nema efekta
+  if (p.maskOn && p.maskType === 'image' && !mk && p.pattern !== 'calib' && p.pattern !== 'none') out.maskMissing = true;
   if (spaced) out.spaced = { gap, tr };
   return out;
 }
@@ -681,9 +693,8 @@ function generateMesh(p, S, assets, o) {
   const k = rows ? clamp(Math.ceil(perMax / K2 / p.seg), 1, Math.max(1, Math.floor(4000 / K2))) : clamp(Math.ceil(perMax / K2 / p.seg), 2, Math.max(2, Math.floor(4000 / K2)));
   const n = K2 * k, kL = k * L;
   // prvi sloj reda R je krug R·L; prelaz u njega i iz njega traje tri talasa (blago, da glava prođe), a dva prelaza na istom uglu se dopunjuju do celog sloja
-  const bW = Math.max(4, 6 * kL);
+  const bW = Math.max(4, Math.min(6 * kL, Math.floor(n / 2)));
   const betaR = (m, R) => clamp(smooth((m - R * L * n) / bW + 0.5) - smooth((m - (R * L + 1) * n) / bW + 0.5), 0, 1);
-  const beta = (m) => { const R0 = Math.floor(m / (L * n)); return Math.max(betaR(m, R0), betaR(m, R0 + 1)); };
   const rin = Math.max(p.rampIn, 2 * M.A, 1), rf = rimFade(p), rout = rf > 0 ? Math.max(rf, 2 * M.A) : 0;
   const envM = (zd, zb) => {
     let e = clamp((zd - z0D - M.solid) / rin, 0, 1);
@@ -702,7 +713,8 @@ function generateMesh(p, S, assets, o) {
   // nadvišen vrh se slegne na zamišljenu visinu: debljina sledećeg reda se meri od nje
   const zDes = overAt ? new Float64Array(NN) : null;
   // oznake: 1 = oko čvora, 2 = oko vrha (spora zona i više materijala u čvoru)
-  const mw = !radial && (slow > 0 || M.nodeFlow !== 1) ? new Uint8Array(NN) : null, zoneW = (slow > 0 ? slow : 0.15) / 2;
+  // (spora zona je zadati deo niti: pola oko čvorova, pola oko vrhova)
+  const mw = !radial && (slow > 0 || M.nodeFlow !== 1) ? new Uint8Array(NN) : null, zoneW = slow > 0 ? slow / 4 : 0.075;
   let N = 0, last = -1;
   if (ring) {
     for (let j = 0; j < n; j++) {
@@ -714,7 +726,19 @@ function generateMesh(p, S, assets, o) {
   const pre = ring ? n : 0, U = new Float64Array(n), ZR = new Float64Array(n);
   for (let j = 0; j < n; j++) U[j] = z0 + (h * (j - n)) / n;
   if (rows) ZR.set(U);
-  let nodes = 0, done = false, eMax = 0;
+  // redovi: po uglu se pamti linija vrhova prethodnog reda (Uc), vrh materijala na početku reda (Tref) i dodir i amplituda reda.
+  // Prvi sloj cilja apsolutnu visinu Uc + dodir + A·(1 + w), pa se odstupanja ne prenose iz reda u red.
+  const Uc = rows ? Float64Array.from(U) : null, Tref = rows ? new Float64Array(n) : null, eRow = rows ? new Float64Array(n) : null;
+  const gRow = rows ? new Float64Array(n) : null, ARow = rows ? new Float64Array(n) : null, rowAt = rows ? new Int32Array(n).fill(-1) : null;
+  // uglovi pred šavom počinju svaki red jedan krug ranije (linija vrhova im je sloj niža); njihov nulti red je kao da je
+  // počeo u krugu pre prvog. Amplituda i dodir reda računaju se na visini reda bez uspona spirale (spir), pa su isti
+  // po celom krugu i linija vrhova ostaje neprekidna i preko šava.
+  const spir = rows ? new Float64Array(n) : null;
+  if (rows) for (let j = 0; j < n; j++) {
+    if (betaR(j - n, 0) > 0) { rowAt[j] = 0; Uc[j] = U[j] - h; Tref[j] = U[j] - h; gRow[j] = h; }
+    spir[j] = Uc[j] - (z0 - h);
+  }
+  let nodes = 0, done = false, eMax = 0, radMax = 0;
   for (let r = 0; r < revMax && !done && N + n < NN; r++) {
     const start = N, row = seam ? r : Math.floor(r / L), q = seam ? 0 : r % L;
     const phR = rows ? (Math.PI * ((r * K2) % (2 * L))) / L : 0;
@@ -731,18 +755,26 @@ function generateMesh(p, S, assets, o) {
         let sh = 1;
         if (p.radShape === 'round' && L > 1) { sh = 1 - ((q + j / n) / L) ** 2; if (shift > 0) sh += (0 - sh) * shift; }
         rad = S.base(th, zz + zs) + M.A * e * sh * (p.radOut ? 1 + w : w);
+        if (rad > radMax) radMax = rad;
       } else if (rows) {
-        // uspon nad slojem ispod: u prvom sloju reda g + 2A(1 + w) (doline sedaju na vrhove reda ispod), inače sloj
+        // prvi sloj reda cilja visinu Uc + dodir + A·(1 + w): doline sedaju na vrhove reda ispod; ostali slojevi leže na njemu.
+        // Oko šava se prvi sloj deli na dva kruga (težine b i 1 − b), a zbir je uvek jedan prvi sloj i L − 1 običnih.
         const zP = ZR[j];
         if (zP + h > zTop + 1e-9) { done = true; break; }
-        e = envM(zP + h + zs, zP + h);
-        const m = r * n + j, g = h + (M.node - h) * e, A = M.A * e;
-        b = beta(m);
-        const zd = zP + b * (g + 2 * A * (1 + w)) + (1 - b) * h, ov = overAt && b > 0 ? overAt(zd + zs) * e * b : 0;
+        const m = r * n + j, R0 = Math.floor(m / (L * n)), bA = betaR(m, R0), bB = betaR(m, R0 + 1), R = bB > bA ? R0 + 1 : R0;
+        b = Math.max(bA, bB);
+        if (b > 0 && R !== rowAt[j]) {
+          if (rowAt[j] >= 0) Uc[j] += gRow[j] + 2 * ARow[j] + (L - 1) * h;
+          rowAt[j] = R; Tref[j] = zP;
+          const zRow = Uc[j] - spir[j] + h, eR = envM(zRow + zs, zRow);
+          eRow[j] = eR; gRow[j] = h + (M.node - h) * eR; ARow[j] = M.A * eR;
+        }
+        e = eRow[j];
+        const zd = zP + (b > 0 ? b * (Uc[j] + gRow[j] + ARow[j] * (1 + w) - Tref[j]) : 0) + (1 - b) * h, ov = overAt && b > 0 ? overAt(zd + zs) * e * b : 0;
         ZR[j] = zd; zz = zd + (ov ? ov * ((1 + w) / 2) ** 3 : 0);
         rad = S.base(th, zd + zs);
-      } else if (q === 0) {
-        // prvi sloj reda: dolina sedne na vrh prethodnog reda (čvor), između ide kroz vazduh
+      } else {
+        // jedan sloj po redu: dolina sedne na vrh prethodnog reda (čvor), između ide kroz vazduh
         e = envM(U[j] + h + zs, U[j] + h);
         const g = h + (M.node - h) * e, A = M.A * e, zb = U[j] + g;
         if (zb > zTop + 1e-9) { done = true; break; }
@@ -751,12 +783,6 @@ function generateMesh(p, S, assets, o) {
         zz = ZR[j] + (ov ? ov * ((1 + w) / 2) ** 3 : 0);
         U[j] = zb + 2 * A;
         rad = S.base(th, ZR[j] + zs);
-      } else {
-        // ostali slojevi reda leže na prvom (traka); nadvišenje je samo u prvom sloju, jer se nit tu već slegla
-        e = envM(U[j] + h + zs, U[j] + h);
-        if (U[j] + h > zTop + 1e-9) { done = true; break; }
-        ZR[j] += h; zz = ZR[j]; U[j] += h;
-        rad = S.base(th, zz + zs);
       }
       const i = N++;
       x[i] = p.cx + rad * Math.cos(th); y[i] = p.cy + rad * Math.sin(th); z[i] = zz;
@@ -788,7 +814,7 @@ function generateMesh(p, S, assets, o) {
   const bottom = own ? buildBottom(p, S) : null, lam = perMax / (seam ? M.cells + 0.5 : rows ? M.cells + 1 / (2 * L) : M.cells);
   return {
     p, x: cut(x), y: cut(y), z: cut(z), t: cut(t), lay: cut(lay), prev: cut(prev), revWall: new Uint8Array(Math.ceil(N / n) + 1), n, L: n, rpl: 1, pre, z0, zTop, zs, dwEnd: 0,
-    loops: (N - pre) / n, dw: false, rOut: rMax + Math.max(p.lineW, M.d) / 2, overhang, ovhZ, ovhTh, reliefStep: 0, reliefStepZ: 0, reliefStepI: -1, rel: null, bottom,
+    loops: (N - pre) / n, dw: false, rOut: (radial ? Math.max(rMax, radMax) : rMax) + Math.max(p.lineW, M.d) / 2, overhang, ovhZ, ovhTh, reliefStep: 0, reliefStepZ: 0, reliefStepI: -1, rel: null, bottom,
     textActive: false, texActive: false, stlActive: S.stl, stlLoss: S.stl && assets.stl ? assets.stl.lossFrac || 0 : 0, sample,
     me: cut(me), drop: drop ? cut(drop) : null, mw: mw ? cut(mw) : null,
     mesh: Object.assign({}, M, { n, k, nodes, eMax, cellW: lam, holeH: radial ? L * h : Math.max(0, 2 * M.pitch - M.node - M.d), bridge: radial ? lam / 2 : Math.hypot(lam / 2, 2 * M.A), trN }),
@@ -815,7 +841,8 @@ function generateBlobs(p, S, assets, o) {
     pre = nW; lastStart = 0;
   }
   // pun zid pri dnu
-  const zA = z0 + Math.max(h, B.solid);
+  const roomTop = (B.top + 0.75) * h + Math.max(0.05, B.rise) + B.blobH + h;
+  const zA = Math.min(z0 + Math.max(h, B.solid), Math.max(z0 + h, zTop - roomTop));
   let r = 0, zLast = z0;
   for (; r < 10000; r++) {
     if (z0 + h * r >= zA - 1e-9) break;
@@ -861,10 +888,17 @@ function generateBlobs(p, S, assets, o) {
         if (f < 0.15) continue;
         zb = Math.max(top0 + 0.1, zEnd - rise); rz = Math.max(0.05, zEnd - zb);
       }
-      const thc = (TAU * (kk + 0.5)) / nb, rr0 = S.base(thc, zb + zs), th = thc + offMM(kk, zb, rb) / Math.max(5, rr0), q = at(th, zb);
+      const thc = (TAU * (kk + 0.5)) / nb, rr0 = S.base(thc, zb + zs), th = thc + offMM(kk, zb, rb) / Math.max(5, rr0);
       if (!started) { RS.push(startRev); started = true; }
       let pv = colIdx[kk] >= 0 ? colIdx[kk] + 1 : -1;
-      if (pv < 0 && wallStart >= 0) pv = wallStart + (Math.round(((((th / TAU) % 1) + 1) % 1) * nW) % nW);
+      if (pv < 0 && wallStart >= 0) {
+        pv = wallStart + (Math.round(((((th / TAU) % 1) + 1) % 1) * nW) % nW);
+        // zid je spirala sa usponom sloja, a kapi sa usponom kapi: bez ovoga bi prva kap kasnijih stubova visila iznad zida
+        // (kap puni visinu od zida do svog vrha, pa joj je zapremina srazmerna toj visini)
+        const top = zb + rz, zw = Z[pv], zb1 = Math.min(zb, zw + clamp(B.blobH - rise, 0.1, 2 * h + 0.2));
+        if (zb1 < zb - 1e-9 && top > zb1 + 0.05) { f *= clamp((top - zw) / B.blobH, 1, 3); zb = zb1; rz = top - zb1; }
+      }
+      const q = at(th, zb);
       // skok do baze kapi (stalan protok vuče tanku nit), pa kap dok se dizna polako diže
       add(q[0], q[1], zb, pv >= 0 ? zb - Z[pv] : h, wallRevs + rb + kk / nb, pv, 1, 0, NaN, B.flow, B.hopV);
       colIdx[kk] = X.length - 1;
@@ -1343,15 +1377,17 @@ function checks(g, a, hc, tplState) {
     add('thick', a.tMin < tLo || a.tMax > tHi ? 'warn' : 'ok', 'Debljina sloja', `${fmt(a.tMin, 3)}–${fmt(a.tMax, 3)} mm, preporuka ${fmt(tLo, 2)}–${fmt(tHi, 2)}`);
     if (a.at) at(a.tMin < tLo ? a.at.tMin : a.tMax > tHi ? a.at.tMax : null);
   }
-  const ovh = g.mesh ? a.overhang : Math.max(a.overhang, a.ovhPath || 0);
-  add('ovh', ovh <= 45 ? 'ok' : ovh <= 60 ? 'warn' : 'err', 'Nagib zida', `najviše ${fmt(ovh, 0)}° od vertikale` + ((a.ovhPath || 0) > a.overhang + 1 ? ' (na rebrima ili reljefu)' : ''));
-  if (!g.mesh && (a.ovhPath || 0) > a.overhang && a.at && a.at.ovh >= 0) at(a.at.ovh); else if (g.ovhZ != null && !g.seg) at(pointNear(g, g.ovhTh, g.ovhZ - g.zs));
+  const ovh = g.mesh ? a.overhang : g.contour ? a.ovhPath || 0 : Math.max(a.overhang, a.ovhPath || 0);
+  add('ovh', ovh <= 45 ? 'ok' : ovh <= 60 ? 'warn' : 'err', 'Nagib zida', `najviše ${fmt(ovh, 0)}° od vertikale` + (!g.contour && (a.ovhPath || 0) > a.overhang + 1 ? ' (na rebrima ili reljefu)' : ''));
+  if (!g.mesh && (g.contour || (a.ovhPath || 0) > a.overhang) && a.at && a.at.ovh >= 0) at(a.at.ovh); else if (g.ovhZ != null && !g.seg && !g.contour) at(pointNear(g, g.ovhTh, g.ovhZ - g.zs));
   if (g.textActive || g.texActive) {
     const lim = 0.45 * p.lineW, okR = g.reliefStep <= lim;
     add('relief', okR ? 'ok' : 'warn', 'Reljef', `najveći skok između slojeva ${fmt(g.reliefStep, 2)} mm` + (okR ? `, granica ${fmt(lim, 2)}` : ` na ${fmt(g.reliefStepZ, 1)} mm visine, granica ${fmt(lim, 2)}. Smanji dubinu ili povećaj slova.`), okR ? undefined : g.reliefStepZ);
     at(g.reliefStepI);
   }
-  if (p.text && !g.textActive) add('text', 'info', 'Tekst', 'Pripremam slova…');
+  if (p.text && !g.textActive && !g.contour) add('text', 'info', 'Tekst', 'Pripremam slova…');
+  if (g.maskMissing) add('mask', 'warn', 'Maska talasa', 'nema slike za masku: učitaj je u „Tekst i tekstura" (Slika za teksturu ili masku)');
+  if (p.rimTop === 'stl' && !g.rim && !g.mesh && !g.sample) add('rim', g.stlActive ? 'info' : 'warn', 'Gornji rub', g.stlActive ? 'gornja ivica modela je ravna, pa je i rub ravan' : 'za ivicu iz modela izaberi presek STL i učitaj model');
   if (g.rim) add('rim', 'info', 'Gornji rub', `${{ slant: 'kos rez', saddle: 'sedlo', waves: 'talasi', stl: 'iz modela' }[g.rim.mode] || g.rim.mode}: spušta se do ${fmt(g.rim.max, 1)} mm, prelaz u gornjih ${fmt(g.rim.zone, 0)} mm`);
   if (g.w) {
     const wB = p.stripeW, bad = wB > 2 * p.nozzle || wB < 0.6 * p.nozzle, q = Math.round(p.stripeSpiral);
@@ -1365,7 +1401,7 @@ function checks(g, a, hc, tplState) {
     add('bottom', okHole ? 'ok' : 'err', 'Dno', okHole ? `${B.layerStart.length} slojeva do ${fmt(p.bottomH, 2)} mm` + (B.holeMax ? `, rupa do Ø${fmt(2 * B.holeMax, 1)} mm` : '') + (B.circleR ? `, kružno Ø${fmt(2 * B.circleR, 1)} mm` : '') : 'rupa je preblizu ivici dna');
   }
   if (p.section === 'stl' && !g.stlActive) add('stl', 'err', 'STL', 'Učitaj STL fajl za oblik.');
-  if (g.contour) add('stlC', 'info', 'STL', 'pravi obris svakog preseka (nabori ostaju), talas ide po dužini obrisa');
+  if (g.contour) add('stlC', g.contourSkip ? 'warn' : 'info', 'STL', 'pravi obris svakog preseka (nabori ostaju), talas ide po dužini obrisa' + (g.contourSkip ? `; uz pravi obris se ne primenjuje: ${g.contourSkip.join(', ')}` : ''));
   else if (p.section === 'stl' && p.stlMode === 'contour' && g.stlActive) add('stlC', 'info', 'STL', 'pravi obris ne radi uz dupli zid ni otvorene načine, pa se koristi najdalja tačka po uglu');
   if (g.stlActive && g.stlLoss > 0.01) add('stlLoss', 'warn', 'STL', `oko ${fmt(100 * g.stlLoss, 0)}% preseka ima unutrašnje delove ili duboka udubljenja koje Talas ne štampa; štampa se samo spoljni obris.`);
   if (!tplState) add('tpl', 'info', 'Šablon', 'Učitaj isečen .gcode.3mf iz Bambu Studija da bi export bio spreman za štampu.');
@@ -2235,10 +2271,11 @@ function stlRadialGrid(tris) {
   return { grid, nz, nb, H, cx, cy, zmin: z0, rmax, rmin, tris: T, sizeX: x1 - x0, sizeY: y1 - y0, lossFrac: filled ? lost / filled : 0, edges: edges.slice(0, eo), rim, contour: stlContours(segs, nz) };
 }
 // Pravi obris svakog preseka: duži preseka se spoje u petlje, uzme se najveća (spoljna), okrene suprotno od kazaljke
-// i ravnomerno rasporedi po dužini od mesta gde seče +X osu. Nivoi bez obrisa uzimaju najbliži.
+// i ravnomerno rasporedi po dužini. Prvi nivo počinje gde obris seče +X osu, a svaki sledeći na mestu najbližem početku
+// nivoa ispod, pa početak prati model i kad je uvrnut ili podsečen. Nivoi bez obrisa uzimaju najbliži.
 function stlContours(segs, nz) {
   const CM = 1024, data = new Float32Array(nz * CM * 2), ok = new Uint8Array(nz);
-  let lenMax = 0;
+  let lenMax = 0, px = NaN, py = NaN;
   for (let l = 0; l < nz; l++) {
     const sg = segs[l];
     if (!sg || sg.length < 12) continue;
@@ -2248,11 +2285,22 @@ function stlContours(segs, nz) {
     for (let i = 0; i < m; i++) { const j = (i + 1) % m; cum[i + 1] = cum[i] + Math.hypot(loop[2 * j] - loop[2 * i], loop[2 * j + 1] - loop[2 * i + 1]); }
     const L = cum[m];
     if (!(L > 1)) continue;
-    // početak: presek sa +X osom (y iz − u +), najdalji od ose
-    let s0 = 0, bx = -Infinity;
-    for (let i = 0; i < m; i++) {
-      const j = (i + 1) % m, ya = loop[2 * i + 1], yb = loop[2 * j + 1];
-      if (ya <= 0 && yb > 0) { const f = -ya / (yb - ya), xc = loop[2 * i] + (loop[2 * j] - loop[2 * i]) * f; if (xc > bx) { bx = xc; s0 = cum[i] + (cum[i + 1] - cum[i]) * f; } }
+    let s0 = 0;
+    if (px === px) {
+      // najbliža tačka obrisa početku nivoa ispod
+      let best = Infinity;
+      for (let i = 0; i < m; i++) {
+        const j = (i + 1) % m, ax = loop[2 * i], ay = loop[2 * i + 1], dx = loop[2 * j] - ax, dy = loop[2 * j + 1] - ay, l2 = dx * dx + dy * dy;
+        const f = l2 > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0, d = (ax + dx * f - px) ** 2 + (ay + dy * f - py) ** 2;
+        if (d < best) { best = d; s0 = cum[i] + (cum[i + 1] - cum[i]) * f; }
+      }
+    } else {
+      // prvi nivo: presek sa +X osom (y iz − u +), najdalji od ose
+      let bx = -Infinity;
+      for (let i = 0; i < m; i++) {
+        const j = (i + 1) % m, ya = loop[2 * i + 1], yb = loop[2 * j + 1];
+        if (ya <= 0 && yb > 0) { const f = -ya / (yb - ya), xc = loop[2 * i] + (loop[2 * j] - loop[2 * i]) * f; if (xc > bx) { bx = xc; s0 = cum[i] + (cum[i + 1] - cum[i]) * f; } }
+      }
     }
     let i = 0;
     for (let k = 0; k < CM; k++) {
@@ -2262,7 +2310,7 @@ function stlContours(segs, nz) {
       const j = (i + 1) % m, f = (s - cum[i]) / Math.max(1e-12, cum[i + 1] - cum[i]), o = (l * CM + k) * 2;
       data[o] = loop[2 * i] + (loop[2 * j] - loop[2 * i]) * f; data[o + 1] = loop[2 * i + 1] + (loop[2 * j + 1] - loop[2 * i + 1]) * f;
     }
-    ok[l] = 1;
+    ok[l] = 1; px = data[l * CM * 2]; py = data[l * CM * 2 + 1];
     if (L > lenMax) lenMax = L;
   }
   let any = false;
@@ -2536,7 +2584,7 @@ async function build3mf(tf, gcode, ex) {
 
 /* ---------------- sklop: presek, spoj sa postoljem, grlo i sijalica ---------------- */
 
-const TALAS_VERSION = '4.0';
+const TALAS_VERSION = '4.1';
 // mere spoja abažura i postolja: kad je spoj zaključan, ove vrednosti ostaju iste dok se menja oblik
 const JOINT_KEYS = ['base', 'bottomH', 'hole', 'holeD', 'notchD', 'notches', 'notchW', 'bayClear'];
 const pick = (o, keys) => { const r = {}; for (const k of keys) r[k] = o[k]; return r; };
@@ -2787,7 +2835,13 @@ function junctionTarget(base, seat, style, gap) {
   return { rb, target: style === 'over' ? rb + g : style === 'reveal' ? rb - g : rb };
 }
 // Najveći spoljni poluprečnik dna abažura (z ≈ 0).
-function bottomOuter(pIn, assets) { const { p, S } = shapeOf(pIn, assets); return wallRadii(p, S, 0.01, 144).rout; }
+function bottomOuter(pIn, assets) {
+  const { p, S } = shapeOf(pIn, assets), rw = wallRadii(p, S, 0.01, 144).rout;
+  if (p.base !== 'own' || p.bottomShape !== 'circle') return rw;
+  let r = 0;
+  for (let j = 0; j < 720; j++) r = Math.max(r, S.base((TAU * j) / 720, p.bottomH));
+  return Math.max(rw, r + Math.max(0, p.bottomMargin) + p.lineW / 2);
+}
 // Probno postolje za pregled cele lampe dok nije učitan pravi STL: usko, okretno, sa glatkim zaobljenim obodom.
 // Obod se slaže sa prelazom (u ravni, abažur preko, vidljiv obod). Isti oblik kao BASE: { tris, cx, cy, zmin, H, rmax }.
 function standIn(pIn, assets) {
@@ -3037,8 +3091,8 @@ function designStats(pIn, assets) {
   const { p, zTop, S } = shapeOf(pIn, assets);
   let maxD = 0, maxZ = 0;
   for (let k = 0; k <= 160; k++) { const z = (zTop * k) / 160, wr = wallRadii(p, S, z, 72); if (2 * wr.rout > maxD) { maxD = 2 * wr.rout; maxZ = z; } }
-  const top = wallRadii(p, S, zTop, 144), bot = wallRadii(p, S, 0.01, 144);
-  return { H: zTop, topD: 2 * top.rin, bottomD: 2 * bot.rout, maxD, maxZ, amp: ampMax(p), nWaves: p.nWaves, pattern: p.pattern, walls: p.doubleWall ? (p.dwZone > 0 ? 3 : 2) : 1, dwZone: p.dwZone, joint: pick(p, JOINT_KEYS) };
+  const top = wallRadii(p, S, zTop, 144);
+  return { H: zTop, topD: 2 * top.rin, bottomD: 2 * bottomOuter(p, assets), maxD, maxZ, amp: ampMax(p), nWaves: p.nWaves, pattern: p.pattern, walls: p.doubleWall ? (p.dwZone > 0 ? 3 : 2) : 1, dwZone: p.dwZone, joint: pick(p, JOINT_KEYS) };
 }
 function diffVersions(pa, aa, pb, ab, extra) {
   const A = designStats(pa, aa), B = designStats(pb, ab), rows = [];
@@ -3049,7 +3103,8 @@ function diffVersions(pa, aa, pb, ab, extra) {
   num('Visina najšireg dela', A.maxZ, B.maxZ, ' mm', 0, 1.5);
   num('Prečnik dna', A.bottomD, B.bottomD, ' mm', 1);
   num('Amplituda talasa', A.amp, B.amp, ' mm', 2, 0.005);
-  if (A.pattern !== B.pattern) rows.push({ label: 'Šara', a: A.pattern, b: B.pattern, delta: 'promenjena' });
+  const patLab = (k) => ({ waves: 'paralelni talasi', twist: 'twist', herringbone: 'riblja kost', lattice: 'mreža (dijamanti)', noise: 'organski šum', bands: 'trake', mesh: 'otvorena mreža', radial: 'radijalna mreža', blobs: 'kapi u stubovima', calib: 'kalibracija', none: 'bez šare' }[k] || k);
+  if (A.pattern !== B.pattern) rows.push({ label: 'Šara', a: patLab(A.pattern), b: patLab(B.pattern), delta: 'promenjena' });
   else num('Talasa po krugu', A.nWaves, B.nWaves, '', 0, 0.5);
   if (pa.pattern === 'mesh' && pb.pattern === 'mesh') {
     num('Visina reda mreže', pa.meshPitch, pb.meshPitch, ' mm', 1, 0.05);
@@ -3072,6 +3127,19 @@ function diffVersions(pa, aa, pb, ab, extra) {
   ribRow('Fina rebra', 'fineN', 'fineDepth', 'fineCurve', 'fineShape');
   const rimLab = (q) => ({ wave: 'prati talas', flat: `ravan, ${fmt(q.rimH, 1)} mm`, inset: `uvučen ${fmt(q.rimIn, 1)} mm` }[q.rim] || q.rim);
   if (rimLab(qa) !== rimLab(qb)) rows.push({ label: 'Gornji rub', a: rimLab(qa), b: rimLab(qb), delta: 'promenjen' });
+  // opcije iz v4: opis jedne i druge verzije; red se prikaže samo kad se opisi razlikuju
+  const opt = (label, f) => { const a = f(qa), b = f(qb); if (a !== b) rows.push({ label, a, b, delta: 'promenjeno' }); };
+  const open = (q) => q.pattern === 'mesh' || q.pattern === 'radial' || q.pattern === 'blobs', both = (k) => qa.pattern === k && qb.pattern === k;
+  if (both('mesh')) opt('Mreža: red i čvor', (q) => `${Math.round(q.meshLayers)} sl. u redu` + (q.meshOver > 0 ? `, nadvišenje ${fmt(q.meshOver, 2)} mm${q.meshOverCal ? ' (toranj)' : ''}` : '') + (q.meshSlow > 0 ? `, spora zona ${fmt(q.meshSlow, 0)}%` : '') + (q.meshNodeFlow !== 100 ? `, čvor ${fmt(q.meshNodeFlow, 0)}%` : ''));
+  if (both('radial')) opt('Radijalna mreža', (q) => `±${fmt(q.radAmp, 2)} mm${q.radOut ? ', samo napolje' : ''}, ${Math.round(q.radLayers)} sl.${q.radLayers > 1 ? (q.radShape === 'round' ? ', zaobljene ljuske' : ', ravne ljuske') : ''}`);
+  if (both('blobs')) opt('Kapi u stubovima', (q) => `${{ straight: 'pravo', lean: 'nagnuto', zigzag: 'cik-cak', wave: 'talasasto', diamonds: 'dijamanti', drops: 'kapljice' }[q.blobPattern] || q.blobPattern}, razmak ${fmt(q.blobSpacing, 1)} mm, uspon ${fmt(q.blobH, 2)} mm, kap ${fmt(q.blobFlow * q.blobTime, 1)} mm³, ${Math.round(q.blobTop)} linije na vrhu`);
+  opt('Oblik gornje ivice', (q) => (open(q) || q.rimTop === 'flat' ? 'ravna' : q.rimTop === 'stl' ? 'iz modela' : `${{ slant: 'kos rez', saddle: 'sedlo', waves: `talasi × ${Math.round(q.rimTopN)}` }[q.rimTop]}, ${fmt(q.rimTopAmp, 1)} mm`));
+  opt('Pruge debljine', (q) => (q.stripes && !q.doubleWall && !open(q) ? `${Math.round(q.stripeA)} + ${Math.round(q.stripeB)} sl., ${fmt(q.stripeW, 2)} mm` + (Math.round(q.stripeSpiral) ? `, spirala × ${Math.abs(Math.round(q.stripeSpiral))}` : '') : 'bez'));
+  opt('Drugi talas i maska', (q) => { const z = !open(q) && q.pattern !== 'none' && q.pattern !== 'calib', t = []; if (z && q.wave2On && q.pattern !== 'noise') t.push(`drugi talas × ${Math.round(q.wave2N)}, ${fmt(q.wave2Mix, 0)}%`); if (z && q.maskOn) t.push(`maska: ${{ noise: 'šum', cells: 'ćelije', stripes: 'pruge', gradient: 'prelaz', spot: 'tačka', image: 'slika' }[q.maskType] || q.maskType}`); return t.join('; ') || 'bez'; });
+  opt('Razmak duplog zida', (q) => (q.doubleWall && !open(q) && q.dwSpace > q.lineW ? `${fmt(q.dwSpace, 1)} mm` + (q.dwPhase ? `, talas pomeren ${fmt(q.dwPhase, 0)}%` : '') : 'spojeni ili jedan zid'));
+  opt('Tanji slojevi na prepustu', (q) => (q.ovhThin && !open(q) ? `od ${fmt(q.ovhThinFrom, 0)}°, do ${fmt(q.ovhThinMin, 0)}%` : 'ne'));
+  opt('Oblik dna', (q) => (q.base !== 'own' ? '—' : q.bottomShape === 'circle' ? `krug, +${fmt(q.bottomMargin, 1)} mm` : 'prati zid'));
+  if (qa.section === 'stl' && qb.section === 'stl') opt('STL', (q) => (q.stlMode === 'contour' ? 'pravi obris' : 'najdalja tačka'));
   if (extra) { num('Vreme štampe', extra.ta / 60, extra.tb / 60, ' min', 0, 0.5); num('Masa', extra.ma, extra.mb, ' g', 1, 0.05); }
   const jointSame = JOINT_KEYS.every((k) => A.joint[k] === B.joint[k]);
   rows.push({ label: 'Spoj sa postoljem', a: '', b: '', delta: jointSame ? 'isti' : 'promenjen' });

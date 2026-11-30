@@ -1,6 +1,6 @@
 // Talas v4.0: kapi u stubovima, radijalna mreža i ljuske, redovi mreže, nadvišenje i toranj, spora zona, pruge debljine,
 // kos rub, dupli zid sa razmakom, drugi talas i maska, tanji slojevi na prepustu, pravi obris STL-a, kružno dno, izvoz.
-// node test/test_v4.js [p2s_fixture.gcode.3mf] [hooked.stl]   (hooked.stl pravi test/make_hooked.py)
+// node test/test_v4.js [p2s_fixture.gcode.3mf] [hooked.stl] [hooked_twist.stl]   (STL fajlove pravi test/make_hooked.py; uvrnuti: drugi argument 60)
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -9,6 +9,7 @@ NP.setCodec({ inflateRaw: async (u) => new Uint8Array(zlib.inflateRawSync(u)), d
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { fails++; console.log('NE PROLAZI:', msg); } else if (process.env.V) console.log('ok', msg); };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
 const RING = { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, base: 'ring', rim: 'flat', rimH: 3, rampOut: 0 };
 const mk = (extra) => Object.assign({}, NP.DEFAULTS, RING, extra || {});
@@ -119,10 +120,11 @@ for (const Lr of [2, 3]) {
   for (let i = g.pre + n; i < g.x.length; i++) {
     if (g.me[i] < 0.999) continue;
     const mm = i - g.pre, r = Math.floor(mm / n);
-    if (r % Lr === 0 && mm % (2 * kL) === kL && (mm % n) > 3 * kL + 2 && (mm % n) < n - 3 * kL - 2) { nodes++; nodeErr = Math.max(nodeErr, Math.abs(g.t[i] - p.meshNode)); }
-    if (r % Lr !== 0 && (mm % n) > 3 * kL + 2 && (mm % n) < n - 3 * kL - 2) { stack++; stackErr = Math.max(stackErr, Math.abs(g.t[i] - p.layer)); }
+    if (r % Lr === 0 && mm % (2 * kL) === kL && (mm % n) > 4 * kL && (mm % n) < n - 4 * kL) { nodes++; nodeErr = Math.max(nodeErr, Math.abs(g.t[i] - p.meshNode)); }
+    if (r % Lr !== 0 && (mm % n) > 4 * kL && (mm % n) < n - 4 * kL) { stack++; stackErr = Math.max(stackErr, Math.abs(g.t[i] - p.layer)); }
   }
-  ok(nodes > 20 && nodeErr < 1e-6, `redovi ${Lr}: dolina prvog sloja sedne na dodiru ${p.meshNode} (${nodes} čvorova, greška ${nodeErr.toExponential(1)})`);
+  // (red u kom ulaz talasa još nije na 100 % ima srazmerno drugačiji dodir, zato tolerancija 0,1 µm × 1000)
+  ok(nodes > 20 && nodeErr < 1e-4, `redovi ${Lr}: dolina prvog sloja sedne na dodiru ${p.meshNode} (${nodes} čvorova, greška ${nodeErr.toExponential(1)})`);
   ok(stack > 100 && stackErr < 1e-6, `redovi ${Lr}: ostali slojevi leže na prvom (debljina = sloj)`);
   ok(maxStep(g) < 1.2 && a.maxSlope < 35, `redovi ${Lr}: spirala bez skoka (korak ${maxStep(g).toFixed(2)} mm, nagib ${a.maxSlope.toFixed(0)}°)`);
   ok(NP.headCheck(g).worstEx <= 0, `redovi ${Lr}: bez sudara glave`);
@@ -278,6 +280,122 @@ for (const mode of ['slant', 'saddle', 'waves']) {
     // gornja ivica iz STL-a (ravan vrh): bez spuštanja
     ok(!NP.generate(Object.assign({}, p, { rimTop: 'stl' }), { stl: st }).rim, 'ravan vrh modela: ivica ostaje ravna');
   } else console.log('(bez STL fajla za pravi obris: preskočeno)');
+}
+
+// 13. ispravke posle pregleda koda (v4.1)
+{
+  const rmaxP = (g) => { let m = 0; for (let i = 0; i < g.x.length; i++) m = Math.max(m, radius(g, i)); return m; };
+  // radijalna mreža: najširi deo uključuje pomeraj napolje, pa provera ploče vidi stvarnu širinu
+  for (const o of [{ radAmp: 1.2 }, { radAmp: 2.5, radOut: true }]) {
+    const g = NP.generate(mk(Object.assign({ pattern: 'radial' }, o)), {});
+    ok(near(g.rOut, rmaxP(g) + g.p.lineW / 2, 1e-6), `radijalna ${JSON.stringify(o)}: najširi deo Ø${(2 * g.rOut).toFixed(1)} = najdalja tačka + pola linije`);
+  }
+  {
+    const p = mk({ pattern: 'radial', radAmp: 2.5, radOut: true, dBot: 241, dTop: 241, H: 20 }), g = NP.generate(p, {}), a = NP.analyze(g);
+    ok(NP.checks(g, a, NP.headCheck(g), null).find((c) => c.id === 'bed').level === 'err', 'radijalna Ø241 + 2 × 2,5 mm napolje: ploča prijavi da ne staje');
+  }
+  // maska ne dira kalibraciju ni otvorene načine; pomeren talas samo uz razmaknute zidove
+  {
+    const sameZ = (a, b) => { if (a.z.length !== b.z.length) return false; for (let i = 0; i < a.z.length; i++) if (a.z[i] !== b.z[i]) return false; return true; };
+    ok(sameZ(NP.generate(mk({ pattern: 'calib', H: 40 }), {}), NP.generate(mk({ pattern: 'calib', H: 40, maskOn: true, maskType: 'gradient' }), {})), 'kalibracija: maska talasa nema uticaja');
+    ok(NP.maskFn(mk({ pattern: 'calib', maskOn: true }), {}, 0, 40) === null && NP.maskFn(mk({ pattern: 'mesh', maskOn: true }), {}, 0, 40) === null && NP.maskFn(mk({ pattern: 'waves', maskOn: true }), {}, 0, 40) !== null, 'maska postoji samo za šare kod kojih se vidi');
+    const b = { H: 30, pattern: 'waves', nWaves: 12, amp: 0.6, doubleWall: true, dwSpace: 0 };
+    ok(sameZ(NP.generate(mk(Object.assign({ dwPhase: 0 }, b)), {}), NP.generate(mk(Object.assign({ dwPhase: 50 }, b)), {})), 'spojeni dupli zid: pomeraj talasa unutrašnjeg zida nema uticaja');
+    const gm = NP.generate(mk({ pattern: 'waves', maskOn: true, maskType: 'image' }), {}), am = NP.analyze(gm);
+    ok(NP.checks(gm, am, NP.headCheck(gm), null).find((c) => c.id === 'mask' && c.level === 'warn'), 'maska iz slike bez slike: upozorenje');
+    const gr = NP.generate(mk({ pattern: 'waves', rimTop: 'stl' }), {}), ar = NP.analyze(gr);
+    ok(NP.checks(gr, ar, NP.headCheck(gr), null).find((c) => c.id === 'rim' && c.level === 'warn'), 'ivica iz STL-a bez STL-a: upozorenje');
+  }
+  // kapi: prva kap svakog stuba je tik iznad zida; pun zid ne prelazi visinu
+  {
+    const g = NP.generate(mk({ pattern: 'blobs' }), {}), B = g.mesh, seen = new Set(), gaps = [];
+    for (let i = 1; i < g.x.length - 1; i++) if (g.drop[i + 1] > 0) {
+      const key = Math.round(Math.atan2(g.y[i] - g.p.cy, g.x[i] - g.p.cx) * 1000);
+      if (seen.has(key)) continue;
+      seen.add(key); gaps.push(g.z[i] - g.z[g.prev[i]]);
+    }
+    ok(gaps.length >= B.nb - 1 && Math.max(...gaps) <= B.blobH - B.rise + 1e-6, `prva kap stuba ${Math.min(...gaps).toFixed(2)}–${Math.max(...gaps).toFixed(2)} mm iznad zida (u stubu ${(B.blobH - B.rise).toFixed(2)})`);
+    const a = NP.analyze(g);
+    ok(noNaN(a) && a.nBlobs === B.nodes, 'kapi: putanja ispravna posle izmene prve kapi');
+    const gs = NP.generate(mk({ pattern: 'blobs', H: 20, meshSolid: 30 }), {}), as = NP.analyze(gs);
+    ok(as.zMax <= 20 + 1e-6 && as.nBlobs >= gs.mesh.nb, `pun zid 30 mm uz visinu 20 mm: ${as.zMax.toFixed(2)} mm, ${as.nBlobs} kapi`);
+  }
+  // redovi mreže: svi redovi imaju zadatu visinu talasa, i kad je ulaz talasa kratak; glava prolazi i sa 24 okca
+  for (const [Lr, rampIn] of [[2, 4], [3, 4], [4, 4], [3, 12]]) {
+    const p = mk({ H: 60, pattern: 'mesh', meshLayers: Lr, nWaves: 16, meshPitch: 2, rampIn }), g = NP.generate(p, {}), m = g.mesh, n = g.n, per = 2 * m.k * Lr;
+    let lo = Infinity, hi = -Infinity, rows = 0;
+    for (let r = 0; r < Math.floor((g.x.length - g.pre) / n); r += Lr) {
+      const a = g.pre + r * n + Math.floor(n * 0.4);
+      if (g.me[a] < 0.999 || a + 2 * per >= g.x.length) continue;
+      let l2 = Infinity, h2 = -Infinity;
+      for (let i = a; i < a + per; i++) { let s = 0; for (let q = -per / 2; q < per / 2; q++) s += g.z[i + q]; const d = g.z[i] - s / per; if (d < l2) l2 = d; if (d > h2) h2 = d; }
+      rows++; lo = Math.min(lo, h2 - l2); hi = Math.max(hi, h2 - l2);
+    }
+    ok(rows >= 8 && near(lo, 2 * m.A, 0.03) && near(hi, 2 * m.A, 0.03), `redovi ${Lr}, ulaz ${rampIn} mm: visina talasa ${lo.toFixed(2)}–${hi.toFixed(2)} mm u ${rows} redova (zadato ${(2 * m.A).toFixed(2)})`);
+  }
+  for (const Lr of [2, 3]) {
+    const g = NP.generate(mk({ H: 40, pattern: 'mesh', meshLayers: Lr, nWaves: 24, meshPitch: 2, dBot: 120, dTop: 120 }), {}), a = NP.analyze(g);
+    ok(NP.headCheck(g).worstEx <= 0 && a.maxSlope < 30, `redovi ${Lr}, 24 okca: bez sudara glave, nagib ${a.maxSlope.toFixed(0)}°`);
+  }
+  // spora zona: zadati deo niti
+  {
+    const g = NP.generate(mk({ H: 40, pattern: 'mesh', nWaves: 12, meshSlow: 30, dBot: 120, dTop: 120 }), {});
+    let z = 0, all = 0;
+    for (let i = g.pre; i < g.x.length; i++) if (g.me[i] > 0.999) { all++; if (g.mw[i]) z++; }
+    ok(near(z / all, 0.3, 0.1), `spora zona 30 %: sporo ide ${((100 * z) / all).toFixed(0)} % niti`);
+  }
+  // više od 60 talasa: bar 8 tačaka po talasu; do 60 kao pre
+  {
+    const g120 = NP.generate(mk({ pattern: 'waves', nWaves: 120, amp: 0.3 }), {}), g60 = NP.generate(mk({ pattern: 'waves', nWaves: 60, amp: 0.3 }), {});
+    const g18 = NP.generate(mk({ pattern: 'waves', nWaves: 18, amp: 0.3 }), {});
+    ok(g120.n >= 960 && g60.n === g18.n, `120 talasa: ${g120.n} tačaka po krugu; 60 talasa kao i 18: ${g60.n}`);
+  }
+  // kružno dno je spoljna mera dna; poređenje verzija vidi nove opcije
+  {
+    const p = mk({ H: 60, section: 'polygon', sides: 5, base: 'own', hole: 'none', bottomShape: 'circle', bottomMargin: 3 }), g = NP.generate(p, {});
+    ok(near(NP.bottomOuter(p, {}), g.bottom.circleR + p.lineW / 2, 1e-6), `prelaz na postolje meri krug dna Ø${(2 * NP.bottomOuter(p, {})).toFixed(1)}`);
+    const a0 = Object.assign({}, NP.DEFAULTS, { H: 150 }), b0 = Object.assign({}, a0, { rimTop: 'slant', rimTopAmp: 20, stripes: true, base: 'own', bottomShape: 'circle', maskOn: true, ovhThin: true });
+    const labels = NP.diffVersions(a0, {}, b0, {}).rows.map((r) => r.label);
+    ok(['Oblik gornje ivice', 'Pruge debljine', 'Drugi talas i maska', 'Tanji slojevi na prepustu', 'Oblik dna'].every((l) => labels.includes(l)), 'poređenje verzija: rub, pruge, maska, prepust i oblik dna');
+    const rb = NP.diffVersions(Object.assign({}, a0, { pattern: 'blobs' }), {}, Object.assign({}, a0, { pattern: 'blobs', blobPattern: 'diamonds' }), {}).rows;
+    ok(rb.find((r) => r.label === 'Kapi u stubovima' && /dijamanti/.test(r.b)), 'poređenje verzija: raspored kapi');
+    ok(NP.diffVersions(a0, {}, Object.assign({}, a0, { pattern: 'radial' }), {}).rows.find((r) => r.label === 'Šara' && r.b === 'radijalna mreža'), 'poređenje verzija: naziv šare');
+  }
+  // pravi obris: prvi sloj (prsten, uzorak) ide po obrisu; dodaci koji menjaju poluprečnik se prijave; uvrnut model
+  const stlPath = process.argv[3] || path.join(__dirname, 'out', 'hooked.stl'), twPath = process.argv[4] || path.join(__dirname, 'out', 'hooked_twist.stl');
+  if (fs.existsSync(stlPath)) {
+    const st = NP.stlRadialGrid(NP.parseSTL(fs.readFileSync(stlPath)));
+    for (const extra of [{ base: 'ring' }, { base: 'ring', sample: true, sampleZ: 20, sampleH: 20 }]) {
+      const g = NP.generate(mk(Object.assign({ H: 60, section: 'stl', stlMode: 'contour', pattern: 'none' }, extra)), { stl: st });
+      let far = 0;
+      for (let j = 0; j < g.n; j += 2) { const i = g.pre + j; let dm = Infinity; for (let k = 0; k < g.pre; k++) dm = Math.min(dm, Math.hypot(g.x[i] - g.x[k], g.y[i] - g.y[k])); if (dm > 0.5) far++; }
+      ok(g.contour && g.pre > 0 && far === 0, `pravi obris, ${extra.sample ? 'uzorak' : 'samo prsten'}: zid leži na prvom sloju`);
+    }
+    const mW = 64, mask = { key: NP.textKey(mk({ text: 'LAMBA' })), w: mW, h: 16, data: new Uint8Array(mW * 16).fill(255) };
+    const pT = mk({ H: 60, section: 'stl', stlMode: 'contour', pattern: 'none', text: 'LAMBA', ribDepth: 2, rim: 'inset' });
+    mask.key = NP.textKey(pT);
+    const gT = NP.generate(pT, { stl: st, mask }), aT = NP.analyze(gT), cT = NP.checks(gT, aT, NP.headCheck(gT), null), cS = cT.find((c) => c.id === 'stlC');
+    ok(!gT.textActive && cS && cS.level === 'warn' && /tekst/.test(cS.detail) && /rebra/.test(cS.detail) && /uvučen rub/.test(cS.detail), 'pravi obris: tekst, rebra i uvučen rub se prijave kao neprimenjeni');
+    ok(!cT.some((c) => c.id === 'relief' || c.id === 'text'), 'pravi obris: nema provere reljefa ni „Pripremam slova"');
+  }
+  if (fs.existsSync(twPath)) {
+    const st = NP.stlRadialGrid(NP.parseSTL(fs.readFileSync(twPath))), C = st.contour, CM = C.M;
+    let jump = 0;
+    for (let l = 0; l + 1 < C.nz; l++) jump = Math.max(jump, Math.hypot(C.data[l * CM * 2] - C.data[(l + 1) * CM * 2], C.data[l * CM * 2 + 1] - C.data[(l + 1) * CM * 2 + 1]));
+    ok(jump < 1.5, `uvrnut model: početak obrisa se između nivoa pomera najviše ${jump.toFixed(2)} mm`);
+    const g = NP.generate(mk({ H: 60, section: 'stl', stlMode: 'contour', pattern: 'none', base: 'own', hole: 'none' }), { stl: st }), a = NP.analyze(g);
+    let offMax = 0, stepMax = 0;
+    for (let i = g.pre + g.n; i < g.x.length; i += 5) {
+      const l = clampI(Math.round((g.z[i] / 60) * (C.nz - 1)), 0, C.nz - 1), b = l * CM * 2;
+      let dm = Infinity;
+      for (let k = 0; k < CM; k++) dm = Math.min(dm, Math.hypot(g.x[i] - g.p.cx - C.data[b + 2 * k], g.y[i] - g.p.cy - C.data[b + 2 * k + 1]));
+      offMax = Math.max(offMax, dm);
+      const pv = g.prev[i]; if (pv >= 0) stepMax = Math.max(stepMax, Math.hypot(g.x[i] - g.x[pv], g.y[i] - g.y[pv]));
+    }
+    ok(offMax < 1 && stepMax < 1, `uvrnut model: zid do ${offMax.toFixed(2)} mm od obrisa, pomak sloj na sloj do ${stepMax.toFixed(2)} mm`);
+    const ch = NP.checks(g, a, NP.headCheck(g), null), ov = ch.find((c) => c.id === 'ovh');
+    ok(ov && ov.level !== 'err' && !ch.some((c) => c.level === 'err'), `uvrnut model: nagib zida ${ov && ov.detail}, bez grešaka u proverama`);
+  } else console.log('(bez uvrnutog STL fajla: preskočeno)');
 }
 
 // 12. izvoz sa P2S šablonom: kapi, radijalna mreža, redovi, pruge, kos rub i dupli zid prolaze simulaciju bez udara
