@@ -42,6 +42,24 @@ const PRESETS = [
     meshPitch: 2.4, meshNode: 0.35, meshStrand: 0.5, meshV: 10, meshSolid: 3, drops: true, dropVol: 1.5, dropThin: 55, rampIn: 4, rampOut: 0, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
   { name: 'Abažur – otvorena mreža', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 10, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'mesh', wave: 'triangle', nWaves: 40,
     meshPitch: 2.2, meshNode: 0.35, meshStrand: 0.5, meshV: 12, meshSolid: 6, drops: false, rampIn: 6, rampOut: 0, base: 'own', bottomH: 1.6, hole: 'bayonet', rim: 'flat', rimH: 4, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Probni prsten – kapi u stubovima', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'blobs',
+    blobSpacing: 3.5, blobH: 1, blobTime: 0.8, blobFlow: 3, blobRise: 0.6, blobHopV: 120, blobPattern: 'straight', blobTop: 2, meshSolid: 2, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Abažur – kapi, dijamanti', p: { H: 140, profileMode: 'simple', dBot: 130, dTop: 120, bulge: 10, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'blobs',
+    blobSpacing: 4, blobH: 1, blobTime: 0.8, blobFlow: 3, blobRise: 0.6, blobHopV: 120, blobPattern: 'diamonds', blobAmp: 3, blobPeriod: 16, blobTop: 3, meshSolid: 5, base: 'own', bottomH: 1.6, hole: 'bayonet', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Probni prsten – radijalna mreža', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'radial', wave: 'sine', nWaves: 30,
+    radAmp: 1.2, radOut: false, radLayers: 1, radV: 15, radFan: 80, meshSolid: 3, rampIn: 4, rampOut: 0, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Abažur – ljuske', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 125, bulge: 12, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'radial', wave: 'sine', nWaves: 36,
+    radAmp: 1.4, radOut: true, radLayers: 3, radShape: 'round', radV: 18, radFan: 80, meshSolid: 6, rampIn: 6, rampOut: 0, base: 'own', bottomH: 1.6, hole: 'bayonet', rim: 'flat', rimH: 4, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Abažur – pruge debljine', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 10, section: 'circle', pattern: 'none', rampIn: 0, base: 'own', hole: 'bayonet',
+    stripes: true, stripeW: 0.8, stripeA: 4, stripeB: 4, stripeV: 30, stripeSpiral: 0, stripeTrans: 0.5, stripeAlign: 'out', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Abažur – kos rub', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 10, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 18, amp: 0.4, rampIn: 8, rim: 'wave', rampOut: 6,
+    rimTop: 'slant', rimTopAmp: 20, rimTopAngle: 0, rimTopZone: 0, base: 'own', hole: 'bayonet', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Abažur – dvostruki zid, moare', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 8, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 24, amp: 0.6, rampIn: 8,
+    doubleWall: true, dwZone: 0, dwSpace: 3, dwPhase: 50, base: 'own', hole: 'bayonet', text: '', tex: 'none' } },
+  { name: 'Abažur – talas sa maskom', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 135, bulge: 10, section: 'circle', pattern: 'waves', wave: 'sine', nWaves: 22, amp: 0.8, rampIn: 8,
+    wave2On: true, wave2N: 7, wave2Mix: 35, maskOn: true, maskType: 'cells', maskScale: 28, maskSeed: 3, maskLow: 10, base: 'own', hole: 'bayonet', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Mreža – toranj za nadvišenje', p: { H: 60, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'mesh', wave: 'triangle', nWaves: 20,
+    meshPitch: 2, meshNode: 0.35, meshStrand: 0.5, meshV: 12, meshSolid: 3, meshOver: 0.4, meshOverCal: true, drops: false, rampIn: 4, rampOut: 0, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
   { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
   { name: 'Abažur – dupli zid na spoju', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', nWaves: 18, amp: 0.8, rampIn: 8, base: 'own', hole: 'bayonet', doubleWall: true, dwZone: 15 } },
   { name: 'LAMBA Opal – 6 nabora (proba)', p: { H: 145, profileMode: 'curve', profile: [[0, 130], [0.45, 210], [0.8, 196], [1, 168]], section: 'blend',
@@ -80,6 +98,12 @@ let colorMode = 'height';
 const simpleShape = (p) => p.profileMode === 'simple' && p.section !== 'stl';
 const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
 const meshOn = (p) => p.pattern === 'mesh';
+const radOn = (p) => p.pattern === 'radial', blobOn = (p) => p.pattern === 'blobs', openOn = (p) => meshOn(p) || radOn(p) || blobOn(p);
+const blobMove = (p) => blobOn(p) && ['zigzag', 'wave', 'diamonds', 'drops'].includes(p.blobPattern);
+// drugi talas i maska rade uz šare koje pomeraju zid po Z
+const zWave = (p) => !openOn(p) && p.pattern !== 'none' && p.pattern !== 'calib';
+const maskK = (...t) => (p) => zWave(p) && p.maskOn && t.includes(p.maskType);
+const stripeOn = (p) => p.stripes && !p.doubleWall && !openOn(p);
 const own = (p) => p.base === 'own';
 const fanA = (p) => p.fanAuto, slowA = (p) => p.slowOn;
 const SCHEMA = [
@@ -94,6 +118,7 @@ const SCHEMA = [
     { type: 'custom', id: 'secKeys', show: (p) => p.section === 'blend' },
     { type: 'custom', id: 'stlLoad', show: (p) => p.section === 'stl' },
     { k: 'stlScale', l: 'Razmera STL-a', min: 0.2, max: 4, step: 0.005, u: '×', show: (p) => p.section === 'stl' },
+    { k: 'stlMode', l: 'Iz STL-a uzmi', type: 'seg', opts: [['radial', 'Najdalju tačku'], ['contour', 'Pravi obris']], show: (p) => p.section === 'stl' },
     { k: 'sides', l: 'Broj strana', min: 3, max: 12, step: 1, u: '', show: (p) => p.section === 'polygon' },
     { k: 'round', l: 'Zaobljenje', min: 0, max: 1, step: 0.05, u: '', show: (p) => p.section === 'polygon' },
     { k: 'lobes', l: 'Latice', min: 3, max: 24, step: 1, u: '', show: (p) => p.section === 'flower' },
@@ -112,18 +137,43 @@ const SCHEMA = [
   ] },
   { sec: 'Šara', ws: 'sara', open: true, items: [
     { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
-      ['noise', 'Organski šum'], ['bands', 'Trake'], ['mesh', 'Otvorena mreža'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
-    { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
-    { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 60, step: 1, u: '', show: waveOn },
-    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' && p.pattern !== 'mesh' },
+      ['noise', 'Organski šum'], ['bands', 'Trake'], ['mesh', 'Otvorena mreža'], ['radial', 'Radijalna mreža i ljuske'], ['blobs', 'Kapi u stubovima'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
+    { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: (p) => waveOn(p) && !blobOn(p) },
+    { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 120, step: 1, u: '', show: (p) => waveOn(p) && !blobOn(p) },
+    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' && !openOn(p) },
     { k: 'meshPitch', l: 'Visina reda', min: 0.6, max: 6, step: 0.1, u: 'mm', show: meshOn },
     { k: 'meshNode', l: 'Dodir u čvoru', min: 0.1, max: 1.2, step: 0.05, u: 'mm', show: meshOn },
     { k: 'meshStrand', l: 'Debljina niti', min: 0.3, max: 1.2, step: 0.05, u: 'mm', show: meshOn },
     { k: 'meshV', l: 'Brzina niti', min: 3, max: 60, step: 1, u: 'mm/s', show: meshOn },
-    { k: 'meshSolid', l: 'Pun zid pri dnu', min: 0, max: 30, step: 0.5, u: 'mm', show: meshOn },
+    { k: 'meshLayers', l: 'Slojeva u redu', min: 1, max: 6, step: 1, u: '', show: meshOn },
+    { k: 'meshSolid', l: 'Pun zid pri dnu', min: 0, max: 30, step: 0.5, u: 'mm', show: openOn },
     { k: 'drops', l: 'Kapi u čvorovima', type: 'check', show: meshOn },
     { k: 'dropVol', l: 'Veličina kapi', min: 0.2, max: 6, step: 0.1, u: 'mm³', show: (p) => meshOn(p) && p.drops },
     { k: 'dropThin', l: 'Nit između kapi', min: 20, max: 100, step: 5, u: '%', show: (p) => meshOn(p) && p.drops },
+    { k: 'meshFan', adv: 1, l: 'Ventilator za mrežu', min: 0, max: 100, step: 5, u: '%', show: meshOn },
+    { k: 'meshSlow', adv: 1, l: 'Spora zona oko čvorova i vrhova', min: 0, max: 60, step: 5, u: '%', show: meshOn },
+    { k: 'meshNodeV', adv: 1, l: 'Brzina u sporoj zoni', min: 1, max: 30, step: 0.5, u: 'mm/s', show: (p) => meshOn(p) && p.meshSlow > 0 },
+    { k: 'meshNodeFlow', adv: 1, l: 'Materijal u čvoru', min: 50, max: 250, step: 5, u: '%', show: meshOn },
+    { k: 'meshOver', adv: 1, l: 'Nadvišenje vrha', min: 0, max: 2, step: 0.05, u: 'mm', show: meshOn },
+    { k: 'meshOverCal', adv: 1, l: 'Toranj: nadvišenje u 4 dela (0, ⅓, ⅔, puno)', type: 'check', show: (p) => meshOn(p) && p.meshOver > 0 },
+    { k: 'radAmp', l: 'Pomeraj napolje i unutra', min: 0, max: 5, step: 0.05, u: 'mm', show: radOn },
+    { k: 'radOut', l: 'Samo napolje (unutra ravno)', type: 'check', show: radOn },
+    { k: 'radLayers', l: 'Slojeva u ljusci', min: 1, max: 8, step: 1, u: '', show: radOn },
+    { k: 'radShape', l: 'Ljuska', type: 'seg', opts: [['full', 'Ravna'], ['round', 'Zaobljena']], show: (p) => radOn(p) && p.radLayers > 1 },
+    { k: 'radV', l: 'Brzina', min: 3, max: 80, step: 1, u: 'mm/s', show: radOn },
+    { k: 'radFan', adv: 1, l: 'Ventilator', min: 0, max: 100, step: 5, u: '%', show: radOn },
+    { k: 'blobPattern', l: 'Raspored stubova', type: 'select', opts: [['straight', 'Pravo'], ['lean', 'Nagnuto'], ['zigzag', 'Cik-cak'], ['wave', 'Talasasto'], ['diamonds', 'Dijamanti'], ['drops', 'Kapljice']], show: blobOn },
+    { k: 'blobSpacing', l: 'Razmak stubova', min: 1.5, max: 15, step: 0.1, u: 'mm', show: blobOn },
+    { k: 'blobH', l: 'Uspon po kapi', min: 0.3, max: 3, step: 0.05, u: 'mm', show: blobOn },
+    { k: 'blobTime', l: 'Trajanje kapi', min: 0.1, max: 4, step: 0.05, u: 's', show: blobOn },
+    { k: 'blobFlow', l: 'Protok', min: 0.5, max: 20, step: 0.1, u: 'mm³/s', show: blobOn },
+    { k: 'blobRise', l: 'Dizna se diže tokom kapi', min: 0, max: 2, step: 0.05, u: 'mm', show: blobOn },
+    { k: 'blobAmp', l: 'Pomeraj stubova', min: 0, max: 12, step: 0.1, u: 'mm', show: blobMove },
+    { k: 'blobPeriod', l: 'Period po visini', min: 4, max: 80, step: 1, u: 'mm', show: blobMove },
+    { k: 'blobDrift', l: 'Nagib po kapi', min: -2, max: 2, step: 0.05, u: 'mm', show: (p) => blobOn(p) && p.blobPattern === 'lean' },
+    { k: 'blobTop', l: 'Linije na vrhu', min: 0, max: 8, step: 1, u: '', show: blobOn },
+    { k: 'blobHopV', adv: 1, l: 'Brzina skoka', min: 20, max: 400, step: 5, u: 'mm/s', show: blobOn },
+    { k: 'blobFan', adv: 1, l: 'Ventilator', min: 0, max: 100, step: 5, u: '%', show: blobOn },
     { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => ['twist', 'herringbone', 'lattice'].includes(p.pattern) },
     { k: 'bandH', l: 'Visina trake', min: 3, max: 80, step: 1, u: 'mm', show: (p) => ['herringbone', 'bands', 'calib'].includes(p.pattern) },
     { k: 'noiseScale', l: 'Veličina mrlja', min: 8, max: 120, step: 1, u: 'mm', show: (p) => p.pattern === 'noise' },
@@ -133,13 +183,43 @@ const SCHEMA = [
     { k: 'calibStart', l: 'Prva amplituda', min: 0.05, max: 1.5, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
     { k: 'calibStep', l: 'Korak amplitude', min: 0.05, max: 1, step: 0.05, u: 'mm', show: (p) => p.pattern === 'calib' },
     { type: 'custom', id: 'calibTable', show: (p) => p.pattern === 'calib' },
-    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' },
+    { k: 'rampIn', l: 'Ulaz talasa', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.pattern !== 'none' && !blobOn(p) },
+  ] },
+  { sec: 'Drugi talas i maska', ws: 'sara', help: 'Drugi talas meša još jedan broj talasa po krugu. Maska određuje gde je talas pun, a gde slabiji: šum, ćelije, pruge, prelaz po visini, svetla tačka ili slika iz „Tekstura".', items: [
+    { k: 'wave2On', l: 'Drugi talas', type: 'check', show: zWave },
+    { k: 'wave2N', l: 'Talasa po krugu, drugi', min: 1, max: 60, step: 1, u: '', show: (p) => zWave(p) && p.wave2On },
+    { k: 'wave2Mix', l: 'Udeo drugog talasa', min: 0, max: 100, step: 5, u: '%', show: (p) => zWave(p) && p.wave2On },
+    { k: 'maskOn', l: 'Maska talasa', type: 'check', show: zWave },
+    { k: 'maskType', l: 'Maska', type: 'select', opts: [['noise', 'Šum'], ['cells', 'Ćelije'], ['stripes', 'Pruge'], ['gradient', 'Prelaz po visini'], ['spot', 'Svetla tačka'], ['image', 'Slika (iz Teksture)']], show: (p) => zWave(p) && p.maskOn },
+    { k: 'maskScale', l: 'Veličina', min: 4, max: 120, step: 1, u: 'mm', show: maskK('noise', 'cells') },
+    { k: 'maskSeed', l: 'Varijanta', min: 1, max: 99, step: 1, u: '', show: maskK('noise', 'cells') },
+    { k: 'maskCount', l: 'Broj pruga', min: 1, max: 40, step: 1, u: '', show: maskK('stripes') },
+    { k: 'maskAngle', l: 'Ugao', min: -180, max: 180, step: 1, u: '°', show: maskK('stripes', 'spot') },
+    { k: 'maskZ', l: 'Visina tačke', min: 0, max: 250, step: 1, u: 'mm', show: maskK('spot') },
+    { k: 'maskR', l: 'Poluprečnik tačke', min: 3, max: 150, step: 1, u: 'mm', show: maskK('spot') },
+    { k: 'maskLow', l: 'Najslabiji talas', min: 0, max: 95, step: 5, u: '%', show: (p) => zWave(p) && p.maskOn },
+    { k: 'maskInvert', l: 'Obrni masku', type: 'check', show: (p) => zWave(p) && p.maskOn },
+  ] },
+  { sec: 'Pruge debljine', ws: 'sara', help: 'Naizmenično uža i šira linija u trakama slojeva (ili u spiralnim trakama). U providnom filamentu šira linija je tamnija pri svetlu, pa se vide pruge bez promene oblika.', items: [
+    { k: 'stripes', l: 'Pruge debljine', type: 'check', show: (p) => !openOn(p) && !p.doubleWall },
+    { k: 'stripeW', l: 'Šira linija', min: 0.3, max: 1.2, step: 0.01, u: 'mm', show: stripeOn },
+    { k: 'stripeA', l: 'Slojeva uže linije', min: 1, max: 40, step: 1, u: '', show: stripeOn },
+    { k: 'stripeB', l: 'Slojeva šire linije', min: 1, max: 40, step: 1, u: '', show: stripeOn },
+    { k: 'stripeV', l: 'Brzina šire linije', min: 5, max: 200, step: 1, u: 'mm/s', show: stripeOn },
+    { k: 'stripeSpiral', l: 'Spiralne pruge po krugu', min: -12, max: 12, step: 1, u: '', show: stripeOn },
+    { k: 'stripeTrans', adv: 1, l: 'Prelaz', min: 0.05, max: 10, step: 0.05, u: 'sl.', show: stripeOn },
+    { k: 'stripeAlign', l: 'Ravna strana', type: 'seg', opts: [['out', 'Spolja'], ['center', 'Sredina'], ['in', 'Iznutra']], show: stripeOn },
   ] },
   { sec: 'Gornji rub', ws: 'oblik', help: 'Pogled odozgo na vrh abažura i stvarna mera otvora: najveći krug na osi koji prolazi kroz otvor (npr. sijalica pri zameni).', items: [
     { k: 'rim', l: 'Rub', type: 'seg', opts: [['wave', 'Prati talas'], ['flat', 'Ravan'], ['inset', 'Blago uvučen']] },
     { k: 'rampOut', l: 'Smirivanje talasa pri vrhu (0 = rub prati talas)', min: 0, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim === 'wave' && p.pattern !== 'none' },
     { k: 'rimH', l: 'Visina ruba', min: 2, max: 30, step: 0.5, u: 'mm', show: (p) => p.rim !== 'wave' },
     { k: 'rimIn', l: 'Uvučeno za', min: 0.5, max: 15, step: 0.25, u: 'mm', show: (p) => p.rim === 'inset' },
+    { k: 'rimTop', l: 'Oblik gornje ivice', type: 'seg', opts: [['flat', 'Ravna'], ['slant', 'Kos rez'], ['saddle', 'Sedlo'], ['waves', 'Talasi'], ['stl', 'Iz STL-a']], show: (p) => !p.sample },
+    { k: 'rimTopAmp', l: 'Ivica se spušta do', min: 0.5, max: 80, step: 0.5, u: 'mm', show: (p) => !p.sample && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
+    { k: 'rimTopN', l: 'Talasa na ivici', min: 2, max: 24, step: 1, u: '', show: (p) => !p.sample && p.rimTop === 'waves' },
+    { k: 'rimTopAngle', l: 'Ugao najvišeg mesta', min: -180, max: 180, step: 1, u: '°', show: (p) => !p.sample && ['slant', 'saddle', 'waves'].includes(p.rimTop) },
+    { k: 'rimTopZone', adv: 1, l: 'Visina prelaza (0 = sama)', min: 0, max: 200, step: 1, u: 'mm', show: (p) => !p.sample && p.rimTop !== 'flat' },
     { type: 'custom', id: 'rimView' },
   ] },
   { sec: 'Tekst i tekstura', ws: 'sara', items: [
@@ -159,6 +239,8 @@ const SCHEMA = [
     { k: 'base', l: 'Dno', type: 'seg', opts: [['bottom', 'Iz šablona'], ['own', 'Sopstveno'], ['ring', 'Bez dna']] },
     { k: 'z0', adv: 1, l: 'Vrh dna iz šablona', min: 0.2, max: 10, step: 0.04, u: 'mm', show: (p) => p.base === 'bottom' },
     { k: 'bottomH', l: 'Debljina dna', min: 0.4, max: 6, step: 0.04, u: 'mm', show: own },
+    { k: 'bottomShape', l: 'Oblik dna', type: 'seg', opts: [['wall', 'Prati zid'], ['circle', 'Krug']], show: own },
+    { k: 'bottomMargin', l: 'Krug šire od zida za', min: 0, max: 20, step: 0.5, u: 'mm', show: (p) => own(p) && p.bottomShape === 'circle' },
     { k: 'hole', l: 'Otvor u dnu', type: 'seg', opts: [['none', 'Puno'], ['plain', 'Rupa'], ['bayonet', 'Bajonet E27']], show: own },
     { k: 'holeD', l: 'Prečnik rupe', min: 10, max: 200, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
     { k: 'notchD', l: 'Prečnik zareza', min: 10, max: 220, step: 0.1, u: 'mm', show: (p) => own(p) && p.hole === 'bayonet' },
@@ -166,8 +248,13 @@ const SCHEMA = [
     { k: 'notchW', l: 'Širina zareza', min: 5, max: 60, step: 0.5, u: '°', show: (p) => own(p) && p.hole === 'bayonet' },
     { k: 'bayClear', l: 'Zazor rupe', min: -0.6, max: 1.2, step: 0.05, u: 'mm', show: (p) => own(p) && p.hole !== 'none' },
     { type: 'custom', id: 'ringTest', show: (p) => own(p) && p.hole !== 'none' },
-    { k: 'doubleWall', l: 'Dupli zid (jači, dva spojena zida)', type: 'check' },
-    { k: 'dwZone', l: 'Dupli zid do visine', min: 0, max: 120, step: 1, u: 'mm', show: (p) => p.doubleWall },
+    { k: 'doubleWall', l: 'Dupli zid', type: 'check', show: (p) => !openOn(p) },
+    { k: 'dwZone', l: 'Dupli zid do visine', min: 0, max: 120, step: 1, u: 'mm', show: (p) => p.doubleWall && !openOn(p) },
+    { k: 'dwSpace', l: 'Razmak između zidova (0 = spojeni)', min: 0, max: 12, step: 0.1, u: 'mm', show: (p) => p.doubleWall && !openOn(p) },
+    { k: 'dwPhase', l: 'Pomeraj talasa unutrašnjeg zida', min: 0, max: 100, step: 5, u: '%', show: (p) => p.doubleWall && !openOn(p) && p.dwSpace > p.lineW && p.pattern !== 'none' },
+    { k: 'ovhThin', l: 'Tanji slojevi na prepustu', type: 'check', show: (p) => !openOn(p) },
+    { k: 'ovhThinFrom', l: 'Od nagiba zida', min: 10, max: 70, step: 1, u: '°', show: (p) => p.ovhThin && !openOn(p) },
+    { k: 'ovhThinMin', l: 'Najtanji sloj', min: 30, max: 95, step: 5, u: '%', show: (p) => p.ovhThin && !openOn(p) },
     { type: 'custom', id: 'wallCmp' },
   ] },
   { sec: 'Spoj i sklop', ws: 'lampa', open: true, help: 'Abažur, postolje, grlo i sijalica su u kartici „Presek sklopa" ispod 3D pregleda. Zaključan spoj zadržava mere rupe i dna dok menjaš oblik.', items: [
@@ -241,7 +328,7 @@ const ITEMS = SCHEMA.flatMap((s) => s.items);
 
 function customHTML(id) {
   if (id === 'profileEditor') return `<div class="ctl" data-c="profileEditor"><div class="lh"><span class="lab">Kriva profila</span>${infoBtn('profileEditor')}<span class="mini lhm">prevuci · klik dodaje · dupli klik briše</span></div><div class="pe" id="pe"><svg id="peSvg" role="img" aria-label="Kriva profila"></svg></div><p class="mini" id="peInfo"></p></div>`;
-  if (id === 'stlLoad') return `<div class="ctl" data-c="stlLoad"><div class="lh"><span class="lab">STL model</span>${infoBtn('stlLoad')}</div><div class="drop" id="stlDrop" tabindex="0" role="button">Prevuci STL ili klikni (oblik se uzima kao spoljna površina oko vertikalne ose)</div><input type="file" id="stlFile" accept=".stl" hidden><p class="mini" id="stlInfo"></p></div>`;
+  if (id === 'stlLoad') return `<div class="ctl" data-c="stlLoad"><div class="lh"><span class="lab">STL model</span>${infoBtn('stlLoad')}</div><div class="drop" id="stlDrop" tabindex="0" role="button">Prevuci STL ili klikni (model uspravno, osa u sredini)</div><input type="file" id="stlFile" accept=".stl" hidden><p class="mini" id="stlInfo"></p></div>`;
   if (id === 'texLoad') return `<div class="ctl" data-c="texLoad"><div class="brow"><button class="btn" id="texBtn" type="button">Učitaj sliku (PNG, JPG)</button>${infoBtn('texLoad')}</div><input type="file" id="texFile" accept="image/*" hidden><p class="mini" id="texInfo">Svetlo na slici ide napolje, tamno unutra.</p></div>`;
   if (id === 'calibTable') return `<div class="ctl" data-c="calibTable"><div class="lh"><span class="lab">Trake prstena</span>${infoBtn('calibTable')}</div><table class="calt" id="calT"></table><p class="mini">Štampaj bez dna, prati glavu i zaustavi štampu kad dizna počne da struže.</p></div>`;
   if (id === 'calibResult') return `<div class="ctl" data-c="calibResult"><div class="lh"><label for="calRes">Rezultat kalibracije</label>${infoBtn('calibResult')}</div><select id="calRes"></select></div>`;

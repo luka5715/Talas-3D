@@ -49,7 +49,64 @@ $('#lightSeg').addEventListener('click', (e) => {
   if (view) view.draw();
 });
 $('#lookMore').addEventListener('click', () => { lookOpen = !lookOpen; setMode('render'); });
-$('#prog').addEventListener('input', () => { updateProgOut(); if (view) { view.setGhost(); view.draw(); } });
+$('#prog').addEventListener('input', () => { if (ANIM.on) animSeek(+$('#prog').value / 1000); else { updateProgOut(); if (view) { view.setGhost(); view.draw(); } } });
+
+/* ---------- animacija štampe: vreme iz planera (Putanja, Izgled) ili redom kroz G-code ---------- */
+const ANIM = { on: false, t: 0, f: 1, last: 0, cum: null, cumFor: null };
+function animCum() {
+  if (!G || !A) return null;
+  if (ANIM.cumFor !== G) { const N = G.x.length, c = new Float64Array(N); for (let i = 1; i < N; i++) c[i] = c[i - 1] + (A.T[i - 1] || 0); ANIM.cum = c; ANIM.cumFor = G; }
+  return ANIM.cum;
+}
+const animSpeed = () => Math.max(1, +$('#animSpeed').value || 100);
+function animShow(f, i) {
+  ANIM.f = f;
+  $('#prog').value = Math.round(f * 1000);
+  if (viewMode === 'gcode') $('#progOut').textContent = REVIEW ? `linija ${REVIEW.sim.line[Math.max(0, Math.min(REVIEW.sim.n - 1, Math.round(REVIEW.sim.n * f) - 1))]}` : '';
+  else if (G && A && i != null) $('#progOut').textContent = `${hm(ANIM.t)} · ${fmt(G.z[Math.min(G.x.length - 1, i)], 0)} mm`;
+  if (view) { view.setProg(f); view.headAt(viewMode === 'design' || viewMode === 'gcode' ? (viewMode === 'gcode' ? 0 : i) : -1); }
+}
+function animSeek(f) {
+  f = Math.max(0, Math.min(1, f));
+  const c = viewMode === 'gcode' ? null : animCum();
+  if (c) { const i = Math.min(c.length - 1, Math.round(f * (c.length - 1))); ANIM.t = c[i]; animShow(f, i); }
+  else { ANIM.t = f * Math.max(60, A ? A.time : 3600); animShow(f, 0); }
+}
+function animFrame(ts) {
+  if (!ANIM.on) return;
+  const dt = ANIM.last ? Math.min(0.1, (ts - ANIM.last) / 1000) : 0;
+  ANIM.last = ts;
+  ANIM.t += dt * animSpeed();
+  const c = viewMode === 'gcode' ? null : animCum();
+  if (c) {
+    const N = c.length, total = c[N - 1];
+    let lo = 0, hi = N - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (c[mid] < ANIM.t) lo = mid + 1; else hi = mid; }
+    animShow(lo / Math.max(1, N - 1), lo);
+    if (ANIM.t >= total) return animStop(true);
+  } else {
+    const total = Math.max(60, A ? A.time : 3600), f = ANIM.t / total;
+    animShow(Math.min(1, f), 0);
+    if (f >= 1) return animStop(true);
+  }
+  requestAnimationFrame(animFrame);
+}
+function animStart() {
+  if (!view || !G) return;
+  if (ANIM.f >= 0.999 || +$('#prog').value >= 1000) animSeek(0); else animSeek(+$('#prog').value / 1000);
+  ANIM.on = true; ANIM.last = 0;
+  $('#animBtn').setAttribute('aria-pressed', 'true'); $('#animBtn').setAttribute('aria-label', 'Zaustavi animaciju'); $('#animIco').setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z');
+  requestAnimationFrame(animFrame);
+}
+function animStop(end) {
+  ANIM.on = false;
+  $('#animBtn').setAttribute('aria-pressed', 'false'); $('#animBtn').setAttribute('aria-label', 'Pusti animaciju štampe'); $('#animIco').setAttribute('d', 'M8 5v14l11-7z');
+  if (view) { view.setProg(null); view.headAt(-1); }
+  if (end) $('#prog').value = 1000;
+  updateProgOut();
+  if (view) { view.setGhost(); view.draw(); }
+}
+$('#animBtn').addEventListener('click', () => (ANIM.on ? animStop(false) : animStart()));
 $('#ghost').addEventListener('change', () => { if (view) { view.setGhost(); view.draw(); } });
 $('#resetView').addEventListener('click', () => view && view.reset());
 ['rBase', 'rGlow', 'rOn'].forEach((id) => $('#' + id).addEventListener('input', () => { syncLight(); if (view) view.draw(); }));
@@ -79,7 +136,10 @@ function syncCustom() {
     cr.value = '';
   }
   const si = $('#stlInfo');
-  if (si) si.textContent = ASSETS.stl ? `${ASSETS.stl.name}: Ø${fmt(2 * ASSETS.stl.rmax * P.stlScale, 1)} × ${fmt(P.H, 1)} mm, ${ASSETS.stl.tris} trouglova. Talas štampa samo najdalju tačku oko ose u svakom pravcu` + (ASSETS.stl.lossFrac > 0.01 ? `; ~${fmt(100 * ASSETS.stl.lossFrac, 0)}% preseka ima unutrašnje delove koji se gube (uključi „Original" u pregledu).` : '.') : 'Nije učitan STL.';
+  const cOk = ASSETS.stl && ASSETS.stl.contour && P.stlMode === 'contour';
+  if (si) si.textContent = ASSETS.stl ? `${ASSETS.stl.name}: Ø${fmt(2 * ASSETS.stl.rmax * P.stlScale, 1)} × ${fmt(P.H, 1)} mm, ${ASSETS.stl.tris} trouglova. ` +
+    (cOk ? `Talas štampa pravi obris svakog preseka (nabori ostaju), obim do ${fmt(ASSETS.stl.contour.lenMax * P.stlScale, 0)} mm.`
+      : 'Talas štampa najdalju tačku oko ose u svakom pravcu' + (ASSETS.stl.lossFrac > 0.01 ? `; ~${fmt(100 * ASSETS.stl.lossFrac, 0)}% preseka ima unutrašnje delove ili duboke nabore koji se gube (uključi „Original" u pregledu ili „Pravi obris").` : '.')) : 'Nije učitan STL.';
   $('#stlOvBox').hidden = !(ASSETS.stl && P.section === 'stl');
   const smi = $('#sampleInfo');
   if (smi) smi.textContent = `Isečak ${fmt(P.sampleZ, 1)}–${fmt(Math.min(P.H, P.sampleZ + P.sampleH), 1)} mm od ${fmt(P.H, 0)} mm. Štampa se kao prsten sa ravnim prvim slojem; talas se uvodi u prvih ${fmt(Math.max(3, 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp)), 1)} mm.`;

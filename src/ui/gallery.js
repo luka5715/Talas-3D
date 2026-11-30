@@ -26,13 +26,16 @@ function drawMeshThumb(cv, p) {
   const s = Math.min((THUMB_W - 2 * pad) / (2 * rMax), (THUMB_H - 2 * pad) / (zMax * ca + 2 * rMax * sa));
   const cx = THUMB_W / 2, cy = THUMB_H / 2 + (s * zMax * ca) / 2;
   const proj = (i) => { const x = g.x[i] - p.cx, y = g.y[i] - p.cy, xr = x * cp - y * sp, yr = x * sp + y * cp; return [cx + s * xr, cy - s * (g.z[i] * ca + yr * sa), yr < 0]; };
+  // radijalna mreža: crta se par susednih slojeva na svakih nekoliko, da se vide preseci; kapi: niti su bleđe
+  const rad = g.mesh && g.mesh.kind === 'radial', blob = g.mesh && g.mesh.kind === 'blobs', stride = rad ? Math.max(3, Math.round(2.2 / p.layer)) : 1;
+  const skip = (i) => rad && i >= g.pre && Math.floor(g.lay[i] + 1e-6) % stride > 1;
   for (const front of [false, true]) {
-    ctx.strokeStyle = front ? 'rgba(78,58,40,0.9)' : 'rgba(78,58,40,0.3)'; ctx.lineWidth = front ? 1.15 : 0.9;
+    ctx.strokeStyle = blob ? (front ? 'rgba(78,58,40,0.35)' : 'rgba(78,58,40,0.12)') : front ? 'rgba(78,58,40,0.9)' : 'rgba(78,58,40,0.3)'; ctx.lineWidth = front ? 1.15 : 0.9;
     ctx.beginPath();
     let pen = false;
     for (let i = 0; i < N; i++) {
       const q = proj(i);
-      if (q[2] !== front) { pen = false; continue; }
+      if (q[2] !== front || skip(i)) { pen = false; continue; }
       if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
     }
     ctx.stroke();
@@ -44,9 +47,11 @@ function drawMeshThumb(cv, p) {
   return { D: 2 * rMax, H: zMax };
 }
 function drawThumb(cv, pIn) {
-  if (pIn.pattern === 'mesh') return drawMeshThumb(cv, NP.withDefaults(pIn));
+  if (['mesh', 'radial', 'blobs'].includes(pIn.pattern)) return drawMeshThumb(cv, NP.withDefaults(pIn));
   const p = NP.withDefaults(pIn), z0 = NP.designZ0(p), zTop = Math.max(z0 + 1, p.H);
-  const S = NP.makeShape(p, {}, z0, zTop), nc = p.pattern === 'noise' ? NP.noiseComps(p) : null, w = p.lineW;
+  const S = NP.makeShape(p, {}, z0, zTop), nc = p.pattern === 'noise' ? NP.noiseComps(p) : null, w = p.lineW, mk = NP.maskFn(p, {}, z0, zTop), RT = NP.rimTopFn(p, S, z0, zTop);
+  // kos ili talasast rub: z se spušta u zoni pri vrhu
+  const zRim = (th, z) => (RT ? z + RT.dh(th) * Math.max(0, Math.min(1, (z - RT.zs) / RT.zt)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, (z - RT.zs) / RT.zt))) : z);
   const NZ = 36, NA = 96, R = new Float32Array((NZ + 1) * NA);
   let rMax = 1;
   for (let k = 0; k <= NZ; k++) {
@@ -62,7 +67,7 @@ function drawThumb(cv, pIn) {
   const cx = THUMB_W / 2, cy = THUMB_H / 2 + (s * zTop * ca) / 2;
   // tačka sveta -> [x ekrana, y ekrana, dubina]; kamera gleda niz +y' i malo odozgo
   const proj = (x, y, z) => { const xr = x * cp - y * sp, yr = x * sp + y * cp; return [cx + s * xr, cy - s * (z * ca + yr * sa), yr * ca - z * sa]; };
-  const pt = (k, j) => { const th = (TAU2 * (j % NA)) / NA, r = R[k * NA + (j % NA)], z = (zTop * k) / NZ; return [r * Math.cos(th), r * Math.sin(th), z]; };
+  const pt = (k, j) => { const th = (TAU2 * (j % NA)) / NA, r = R[k * NA + (j % NA)], z = zRim(th, (zTop * k) / NZ); return [r * Math.cos(th), r * Math.sin(th), z]; };
   const V = [0, -ca, sa], L = (() => { const l = [-0.5, -0.7, 0.55], n = Math.hypot(...l); return l.map((v) => v / n); })();
   const quads = [];
   for (let k = 0; k < NZ; k++) for (let j = 0; j < NA; j++) {
@@ -106,8 +111,9 @@ function drawThumb(cv, pIn) {
     for (let i = 0; i <= NS; i++) {
       const th = (TAU2 * i) / NS, front = Math.sin(th + psi) < -0.04;
       if (!front) { pen = false; continue; }
-      const r = S.rc(th, zb) + w / 2, dz = X ? X * NP.zOffset(p, th, zb, z0, zTop, nc) : 0;
-      const q = proj(r * Math.cos(th), r * Math.sin(th), Math.min(zTop, Math.max(0, zb + dz)));
+      const r = S.rc(th, zb) + w / 2, dz = X ? X * NP.zOffset(p, th, zb, z0, zTop, nc, mk) : 0, zr = zRim(th, zb);
+      if (RT && zr + dz > zRim(th, zTop)) { pen = false; continue; }
+      const q = proj(r * Math.cos(th), r * Math.sin(th), Math.min(zTop, Math.max(0, zr + dz)));
       if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
     }
     ctx.stroke();

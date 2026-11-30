@@ -78,6 +78,8 @@ kbd{font:600 11px/1 Inter,system-ui,sans-serif;color:var(--mut);border:1px solid
 .legend i{display:block;width:120px;height:8px;border-radius:4px}
 .scrub{display:flex;align-items:center;gap:8px;margin-left:auto;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:6px;white-space:nowrap}
 .scrub input{width:min(220px,40vw)}
+.anim{margin-right:6px;flex:none}.anim .ibtn.vbtn{flex:none}.anim select{height:38px;min-width:70px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:0 6px;margin-left:4px;flex:none}
+#animBtn[aria-pressed="true"]{background:var(--slate);color:var(--bg)}
 .rpanel{position:absolute;right:10px;top:10px;box-shadow:var(--shadow);background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;width:210px}
 .rpanel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rpanel input[type=color]{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
@@ -277,6 +279,7 @@ dialog.modal::backdrop{background:rgba(8,18,24,.42)}
 body[data-ws=all] .app{display:grid;height:auto}body[data-ws=all] .stage,body[data-ws=all] .panel{overflow:visible}
 body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:none}
 @media (prefers-reduced-motion:reduce){.drop.flash{animation:none}}
+@media (max-width:520px){.scrub #progLab{display:none}.scrub input[type=range]{width:30vw}.anim select{min-width:64px;padding:0 2px}}
 </style>
 </head>
 <body>
@@ -331,7 +334,7 @@ body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:n
       </div>
       <div class="vfoot">
         <div class="legend" id="legend"></div>
-        <div class="scrubw"><label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label><i data-info="prog"></i></div>
+        <div class="scrubw"><span class="vgrp anim"><button class="ibtn vbtn" id="animBtn" type="button" aria-pressed="false" aria-label="Pusti animaciju štampe" title="Animacija štampe"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="animIco" d="M8 5v14l11-7z"/></svg></button><select id="animSpeed" aria-label="Brzina animacije"><option value="30">×30</option><option value="100" selected>×100</option><option value="300">×300</option><option value="1000">×1000</option><option value="3000">×3000</option></select><i data-info="animBtn"></i></span><label class="scrub"><span id="progLab">Do visine</span> <input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Prikaz do koraka"><output id="progOut">sve</output></label><i data-info="prog"></i></div>
       </div>
       <div class="trial" id="trial" hidden><span id="trialMsg"></span><span class="acts"><button class="btn" id="trialKeep" type="button">Zadrži</button><button class="btn quiet" id="trialUndo" type="button">Vrati original</button></span></div>
       <div class="nogl" id="nogl" hidden>Ovaj pregledač ne podržava WebGL, pa 3D pregled nije dostupan. Provere i export rade.</div>

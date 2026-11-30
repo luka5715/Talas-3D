@@ -57,7 +57,7 @@ gl_FragColor=vec4(c,1.0);}`);
   for (const k of ['pp', 'pc', 'mp', 'gp', 'gc', 'tp', 'tc', 'bp', 'bc', 'hp', 'hc', 'sp', 'sn', 'sl', 'ss', 'qp', 'qc', 'op', 'oc', 'xp', 'xc', 'np', 'nn', 'up', 'un', 'dp', 'dn']) B[k] = gl.createBuffer();
   const SI = gl.createBuffer();
   let nOv = 0, ovIdx = null, nPts = 0, nGrid = 0, nTpl = 0, nBot = 0, nMesh = 0, nGhost = 0, nSurf = 0, surfFor = null, nG = 0, meshStep = 1, pal = null, frame = 0, sim = null;
-  let meshAt = null, nStl = 0, focusI = -1, focusBad = false, nStand = 0, nBulbM = 0, nPlate = 0, standInfo = null, rOverride = null, progOverride = null;
+  let meshAt = null, nStl = 0, focusI = -1, focusBad = false, nStand = 0, nBulbM = 0, nPlate = 0, standInfo = null, rOverride = null, progOverride = null, ghostForce = false;
   const cam = { yaw: -1.8, pitch: 0.38, dist: 420, tx: 128, ty: 128, tz: 80 };
   const FOV = 35 * DEGR;
 
@@ -101,6 +101,8 @@ gl_FragColor=vec4(c,1.0);}`);
     nBot = pts.length / 3;
     bind(B.bp, new Float32Array(pts)); bind(B.bc, new Float32Array(cols));
   }
+  // pruge: 0 = uža linija, 1 = šira
+  const wU = (i) => (G.w && Math.abs(P.stripeW - P.lineW) > 1e-6 ? Math.min(1, Math.max(0, (G.w[i] - P.lineW) / (P.stripeW - P.lineW))) : 0);
   function colors() {
     const N = G.x.length, c = new Float32Array(N * 3), zmin = G.z0, zr = Math.max(1e-6, A.zMax - G.z0);
     const relRef = Math.max(0.15, P.text ? Math.abs(P.textDepth) : 0, P.tex === 'image' ? P.texDepth / 2 : 0);
@@ -112,10 +114,12 @@ gl_FragColor=vec4(c,1.0);}`);
         col = !isFinite(dv) ? mix3(pal.bg, pal.tpl, 0.6) : Math.abs(dv) < 0.15 ? mix3(pal.bg, pal.tpl, 0.25) : dv > 0 ? mix3(pal.warn, pal.err, Math.min(1, (Math.abs(dv) - 0.15) / 3)) : mix3(pal.slate, pal.p0, Math.min(1, (Math.abs(dv) - 0.15) / 3));
       } else if (colorMode === 'slope') { const u = A.S[s] / P.slopeMax; col = u <= 0.75 ? mix3(pal.ok, pal.warn, u / 0.75) : u <= 1 ? mix3(pal.warn, pal.err, (u - 0.75) / 0.25) : pal.err; }
       else if (colorMode === 'speed') col = mix3(pal.warn, pal.slate, Math.min(1, A.V[s] / (i < G.pre ? P.firstV : P.vxy)));
+      else if (colorMode === 'thick' && G.w) col = mix3(pal.p1, pal.warn, wU(i));
       else if (colorMode === 'thick') { const u = (G.t[i] - P.layer) / (0.25 * P.layer); col = u < 0 ? mix3(pal.p1, pal.slate, Math.min(1, -u)) : mix3(pal.p1, pal.warn, Math.min(1, u)); }
       else {
         col = mix3(pal.p0, pal.p1, (G.z[i] - zmin) / zr);
         if (G.rel) col = mix3(col, pal.warn, Math.min(1, Math.abs(G.rel[i]) / relRef) * 0.9);
+        if (G.w) col = mix3(col, pal.warn, 0.55 * wU(i));
       }
       c[i * 3] = col[0]; c[i * 3 + 1] = col[1]; c[i * 3 + 2] = col[2];
     }
@@ -186,7 +190,16 @@ gl_FragColor=vec4(c,1.0);}`);
       nBulbM = solidMesh(lathe(prof, 40, P.cx, P.cy), B.up, B.un, (x, y, z) => [x, y, z]);
     }
     if (P.base === 'own') {
-      const N = 120, out = NP.outlineAt(P, ASSETS, Math.max(0.01, P.bottomH), N), T = [], zt = P.bottomH;
+      const N = 120, T = [], zt = P.bottomH;
+      let out = NP.outlineAt(P, ASSETS, Math.max(0.01, P.bottomH), N);
+      const Bt = G.bottom;
+      if (Bt && (Bt.circleR || G.contour)) {
+        // spoljni krug dna (prvih 720 tačaka posle početka sloja), proređen na N
+        const s0 = Bt.layerStart[0] + 1, M = 720;
+        out = new Float64Array(2 * N);
+        for (let k = 0; k < N; k++) { const j = s0 + Math.floor((k * M) / N); out[2 * k] = Bt.x[j] - P.cx; out[2 * k + 1] = Bt.y[j] - P.cy; }
+        if (Bt.circleR) for (let k = 0; k < N; k++) { const a = (2 * Math.PI * k) / N, r = Bt.circleR + P.lineW / 2; out[2 * k] = r * Math.cos(a); out[2 * k + 1] = r * Math.sin(a); }
+      }
       for (let k = 0; k < N; k++) {
         const j = (k + 1) % N, a0 = (2 * Math.PI * k) / N, a1 = (2 * Math.PI * (k + 1)) / N;
         const h0 = P.hole === 'none' ? 0 : NP.holeRadius(P, a0), h1 = P.hole === 'none' ? 0 : NP.holeRadius(P, a1);
@@ -253,12 +266,12 @@ gl_FragColor=vec4(c,1.0);}`);
         for (let q = 0; q < K; q++) { const q1 = (q + 1) % K; idx[io++] = p0 + q; idx[io++] = p0 + q1; idx[io++] = p1 + q; idx[io++] = p0 + q1; idx[io++] = p1 + q1; idx[io++] = p1 + q; }
       }
       if (G.drop && G.drop[i] > 0) {
-        const r = Math.cbrt((3 * G.drop[i]) / (4 * Math.PI)), base = so;
+        const r = Math.cbrt((3 * G.drop[i]) / (4 * Math.PI)), base = so, zc = m.kind === 'blobs' ? z[i] - 0.55 * r : z[i];
         for (let la = 0; la <= SA; la++) {
           const ph = (Math.PI * la) / SA - Math.PI / 2, cp = Math.cos(ph), sp = Math.sin(ph);
           for (let lo = 0; lo <= SO; lo++) {
             const th = (TW * lo) / SO, nx = cp * Math.cos(th), ny = cp * Math.sin(th), nz = sp, o = so * 3;
-            pos[o] = x[i] + r * nx; pos[o + 1] = y[i] + r * ny; pos[o + 2] = z[i] + r * nz * 0.85;
+            pos[o] = x[i] + r * nx; pos[o + 1] = y[i] + r * ny; pos[o + 2] = zc + r * nz * 0.85;
             nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz; so++;
           }
         }
@@ -284,7 +297,7 @@ gl_FragColor=vec4(c,1.0);}`);
       lay[i] = i < G.pre ? 0 : G.lay[i];
       const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), c = pv[i] >= 0 ? pv[i] : i, d = nxt[i] >= 0 ? nxt[i] : c === i ? Math.min(N - 1, i + G.n) : i;
       const tx = x[b] - x[a], ty = y[b] - y[a], tz = z[b] - z[a], vx = x[d] - x[c], vy = y[d] - y[c], vz = z[d] - z[c];
-      slp[i] = tz / (Math.hypot(tx, ty) || 1);
+      slp[i] = tz / (Math.hypot(tx, ty) || 1) - (G.w ? 0.2 * wU(i) : 0);
       let nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx;
       if (nx * (x[i] - P.cx) + ny * (y[i] - P.cy) < 0) { nx = -nx; ny = -ny; nz = -nz; }
       const l = Math.hypot(nx, ny, nz) || 1;
@@ -339,9 +352,9 @@ gl_FragColor=vec4(c,1.0);}`);
   }
   function setGhost() {
     nGhost = 0;
-    if (!$('#ghost').checked) return;
+    if (!$('#ghost').checked && !ghostForce) return;
     if (viewMode === 'gcode' && sim) {
-      const k = Math.max(0, Math.min(sim.n - 1, Math.round(sim.n * ($('#prog').value / 1000)) - 1));
+      const k = Math.max(0, Math.min(sim.n - 1, Math.round(sim.n * (progOverride != null ? progOverride : $('#prog').value / 1000)) - 1));
       ghostAt(sim.pos[k * 6 + 3], sim.pos[k * 6 + 4], sim.pos[k * 6 + 5], !!sim.flag[k]);
     } else if (G && focusI >= 0 && focusI < G.x.length) ghostAt(G.x[focusI], G.y[focusI], G.z[focusI], focusBad);
     else if (G && HC) {
@@ -483,6 +496,13 @@ gl_FragColor=vec4(c,1.0);}`);
     }
     if (nGhost) { gl.disable(gl.DEPTH_TEST); lines(B.hp, B.hc, gl.LINES, 0, nGhost); gl.enable(gl.DEPTH_TEST); }
   }
+  // animacija štampe: prikaz do dela f (0–1) i glava na tački i, bez pomeranja kamere
+  function setProg(f) { progOverride = f == null ? null : Math.max(0, Math.min(1, f)); draw(); }
+  function headAt(i) {
+    ghostForce = i != null && i >= 0;
+    if (G && ghostForce && i < G.x.length) { focusI = i; focusBad = false; } else if (!ghostForce) focusI = -1;
+    setGhost(); draw();
+  }
   // pokaži tačku putanje: kamera na nju, glava iznad nje
   function focus(i, bad) {
     if (!G || i == null || i < 0 || i >= G.x.length) return;
@@ -566,5 +586,5 @@ gl_FragColor=vec4(c,1.0);}`);
     return blob;
   }
   const bounds = () => ({ zLo: Math.min(0, standInfo ? standInfo.zLo : 0), zHi: Math.max(A ? A.zMax : P.H, standInfo ? standInfo.zHi : 0), r: Math.max(G ? G.rOut : P.dBot / 2, standInfo ? standInfo.r : 0), stand: standInfo });
-  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, focus, capture, shot, setStand, bounds, hasSurface: !!U32 };
+  return { setPath, colors, setGcode, setGhost, setStl, setTemplate, legend, draw, drawNow, reset, fit, focus, capture, shot, setStand, bounds, setProg, headAt, hasSurface: !!U32 };
 }

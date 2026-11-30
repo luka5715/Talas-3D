@@ -114,6 +114,8 @@ const ACTIONS = [
   ['Izgled: upaljena lampa', 'Prikaz', () => { $('#rOn').checked = true; setMode('render'); }],
   ['Izgled: ugašena lampa', 'Prikaz', () => { $('#rOn').checked = false; setMode('render'); }],
   ['Boje i slika lampe (PNG)', 'Prikaz · Izgled', () => { lookOpen = true; setMode('render'); }],
+  ['Animacija štampe: pusti ili zaustavi', 'Prikaz', () => { closeSheet(); if (ANIM.on) animStop(false); else animStart(); }],
+  ['Animacija štampe sa glavom (Putanja)', 'Prikaz', () => { closeSheet(); setMode('design'); if (!ANIM.on) animStart(); }],
   ...[['height', 'po visini'], ['slope', 'nagib'], ['speed', 'brzina'], ['thick', 'debljina sloja']].map(([m, t]) => [`Putanja: ${t}`, 'Prikaz', () => { colorMode = m; if (view && G) view.colors(); setMode('design'); }]),
   ['Provere', 'Kartica ispod pregleda', () => { closeSheet(); showDock('checks', true); }],
   ['Zid izbliza', 'Kartica ispod pregleda', () => { closeSheet(); showDock('wall', true); }],

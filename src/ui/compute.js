@@ -6,10 +6,10 @@ self.onmessage = (e) => {
   const m = e.data;
   try {
     if (m.type === 'asset') { if (m.value) assets[m.name] = m.value; else delete assets[m.name]; return; }
-    if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, [r.grid.buffer]); return; }
+    if (m.type === 'stl') { const r = NP.stlRadialGrid(NP.parseSTL(new Uint8Array(m.buf))); self.postMessage({ type: 'stl', id: m.id, r }, r.contour ? [r.grid.buffer, r.contour.data.buffer] : [r.grid.buffer]); return; }
     if (m.type === 'gen') {
       const g = NP.generate(m.p, assets), a = NP.analyze(g), hc = NP.headCheck(g, 2500);
-      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, lay: g.lay, prev: g.prev, w: g.revWall, b: g.bottom, r: g.rel }, []);
+      const tr = bufs({ x: g.x, y: g.y, z: g.z, t: g.t, lay: g.lay, prev: g.prev, w: g.revWall, b: g.bottom, r: g.rel, me: g.me, d: g.drop, mw: g.mw, sw: g.w, rs: g.revStart, sg: g.seg }, []);
       bufs(a, tr);
       self.postMessage({ type: 'gen', id: m.id, g, a, hc }, tr);
       return;
@@ -201,9 +201,13 @@ function renderKpis() {
   $('#kpis').innerHTML = k.map(([b, s], i) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span>${i === 0 ? '<button class="btn sm quiet" type="button" id="timeBtn">Šta mi troši vreme?</button>' : ''}</div>`).join('');
   const pp = P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp);
   const m = G.mesh;
-  $('#pathStats').innerHTML = m
+  $('#pathStats').innerHTML = m && m.kind === 'blobs'
+    ? `Kapi: <b>${esc(String(m.nb))}</b> stubova na ${esc(fmt(m.spacing, 1))} mm · <b>${esc(String(A.nBlobs))}</b> kapi po ${esc(fmt(m.vol, 1))} mm³ · kapi traju <b>${esc(hm(A.blobT))}</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : m && m.kind === 'radial'
+    ? `Radijalna mreža: <b>${esc(fmt(G.loops, 0))}</b> slojeva · ±<b>${esc(fmt(m.A, 2))} mm</b> napolje i unutra · most do <b>${esc(fmt(m.bridge, 1))} mm</b>` + (m.layers > 1 ? ` · ljuske od ${m.layers} sl.` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : m
     ? `Mreža: <b>${esc(fmt(G.loops, 0))}</b> krugova spirale · okce <b>${esc(fmt(m.cellW, 1))} × ${esc(fmt(m.holeH, 1))} mm</b> · nagib niti do <b>${esc(fmt(A.maxSlope, 0))}°</b>` +
-      (A.nDrops ? ` · <b>${esc(String(A.nDrops))}</b> kapi` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+      (A.nDrops ? ` · <b>${esc(String(A.nDrops))}</b> kapi` : '') + (m.layers > 1 ? ` · red od ${m.layers} sl.` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
     : `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`;
 }
 // raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
@@ -233,10 +237,61 @@ function renderChecks() {
 }
 
 const unrollSvg = $('#unrollSvg');
+// kapi: pogled sa strane na deo obima (stubovi kapi i niti između njih), na sredini visine
+function drawUnrollBlobs(W, H) {
+  const m = G.mesh, RS = G.revStart, R0 = 2 * Math.PI * Math.max(10, G.rOut), span = Math.min(R0, 8 * m.spacing);
+  const zMid = G.z0 + (A.zMax - G.z0) * 0.5, pts = [];
+  let r0 = 0;
+  for (let r = 0; r < RS.length; r++) if (G.z[RS[r]] <= zMid) r0 = r;
+  for (let r = Math.max(0, r0 - 4); r < Math.min(RS.length, r0 + 4); r++) {
+    const a = RS[r], b = r + 1 < RS.length ? RS[r + 1] : G.x.length;
+    for (let i = a; i < b; i++) { const th = Math.atan2(G.y[i] - P.cy, G.x[i] - P.cx), sc = (((th / (2 * Math.PI)) % 1) + 1) % 1 * R0; pts.push([sc, G.z[i], G.drop[i] > 0 ? G.drop[i] : 0, i]); }
+  }
+  const sel = pts.filter((q) => q[0] <= span);
+  if (!sel.length) { unrollSvg.innerHTML = ''; return; }
+  let z0 = Infinity, z1 = -Infinity;
+  for (const q of sel) { if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
+  const pad = { l: 38, r: 10, t: 12, b: 24 }, zr = Math.max(1, z1 - z0), kx = (W - pad.l - pad.r) / span, ky = (H - pad.t - pad.b) / zr, k = Math.min(kx, ky);
+  const X = (v) => pad.l + v * k, Y = (v) => H - pad.b - (v - z0) * k;
+  let out = '';
+  for (let i = 1; i < sel.length; i++) if (sel[i][3] === sel[i - 1][3] + 1 && sel[i][0] >= sel[i - 1][0] - 0.5) out += `<line x1="${X(sel[i - 1][0]).toFixed(1)}" y1="${Y(sel[i - 1][1]).toFixed(1)}" x2="${X(sel[i][0]).toFixed(1)}" y2="${Y(sel[i][1]).toFixed(1)}" stroke="var(--slate)" stroke-opacity="0.5" stroke-width="0.8"/>`;
+  for (const q of sel) if (q[2] > 0) out += `<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1] - 0.35 * m.d).toFixed(1)}" r="${Math.max(1.5, (k * m.d) / 2).toFixed(1)}" fill="var(--slate)" fill-opacity="0.75"/>`;
+  unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  unrollSvg.innerHTML = out;
+  $('#unrollCap').textContent = `Deo obima sa strane na sredini visine: stubovi kapi (oko Ø${fmt(m.d, 1)} mm, razmak ${fmt(m.spacing, 1)} mm) i tanke niti skokova. Dužina po obimu i Z u istoj razmeri.`;
+}
+// radijalna mreža: pomeraj od zida za nekoliko susednih slojeva (seku se u čvorovima)
+function drawUnrollRadial(W, H) {
+  const n = G.n, m = G.mesh, nr = Math.floor((G.x.length - G.pre) / n), L0 = Math.max(0, (nr >> 1) - 2), rows = Math.min(4, Math.max(2, 2 * m.layers)), span = Math.min(n, Math.ceil((3 * n) / (m.cells + 0.5)));
+  const base = G.pre + L0 * n;
+  if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
+  const off = (i) => Math.hypot(G.x[i] - P.cx, G.y[i] - P.cy);
+  let r0 = Infinity, r1 = -Infinity;
+  const s = [0];
+  for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
+  // pomeraj = poluprečnik minus srednji poluprečnik istog ugla u ovim slojevima
+  const mean = new Float64Array(span);
+  for (let k = 0; k < span; k++) { let a = 0; for (let r = 0; r < rows; r++) a += off(base + r * n + k); mean[k] = a / rows; }
+  for (let r = 0; r < rows; r++) for (let k = 0; k < span; k++) { const v = off(base + r * n + k) - mean[k]; if (v < r0) r0 = v; if (v > r1) r1 = v; }
+  const pad = { l: 38, r: 10, t: 10, b: 24 }, sMax = s[span - 1] || 1, rr = Math.max(r1 - r0, 0.5);
+  const X = (v) => pad.l + ((W - pad.l - pad.r) * v) / sMax, Y = (v) => H - pad.b - ((H - pad.t - pad.b) * (v - r0)) / rr;
+  let out = '';
+  for (let i = 0; i <= 2; i++) { const v = r0 + (rr * i) / 2, y = Y(v); out += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v.toFixed(1)}</text>`; }
+  for (let r = 0; r < rows; r++) {
+    let d = '';
+    for (let k = 0; k < span; k++) d += (k ? 'L' : 'M') + X(s[k]).toFixed(1) + ' ' + Y(off(base + r * n + k) - mean[k]).toFixed(1);
+    out += `<path d="${d}" fill="none" stroke="var(--slate)" stroke-opacity="${0.45 + (0.55 * r) / rows}" stroke-width="1.6"/>`;
+  }
+  unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  unrollSvg.innerHTML = out;
+  $('#unrollCap').textContent = `${rows} susedna sloja odozgo, razmotano: pomeraj napolje (gore) i unutra; gde se linije seku, slojevi se dodiruju. Most između čvorova ≈ ${fmt(m.bridge, 1)} mm.`;
+}
 function drawUnroll() {
   if (!G) return;
   const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
   if (!W || !H) return;
+  if (G.mesh && G.mesh.kind === 'blobs') return drawUnrollBlobs(W, H);
+  if (G.mesh && G.mesh.kind === 'radial') return drawUnrollRadial(W, H);
   const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
   const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / (G.mesh ? N + 0.5 : N)));
   const zMid = G.z0 + (G.zTop - G.z0) * 0.5;

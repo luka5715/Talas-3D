@@ -248,7 +248,8 @@ $('#checks').addEventListener('click', (e) => {
 
 /* ---------- šta troši vreme ---------- */
 const TPARTS = [['bottomExt', 'dno', '--path0'], ['bottomTravel', 'prazni hodovi dna', '--tplc'], ['wallNominal', 'zid punom brzinom', '--path1'], ['cooling', 'usporavanje zbog hlađenja', '--slate'],
-  ['zCap', 'ograničenje brzine po Z', '--warn'], ['flowCap', 'ograničenje protoka', '--red'], ['accel', 'ubrzanja i usporenja', '--mut'], ['drops', 'kapi u čvorovima', '--path0']];
+  ['zCap', 'ograničenje brzine po Z', '--warn'], ['flowCap', 'ograničenje protoka', '--red'], ['accel', 'ubrzanja i usporenja', '--mut'], ['drops', 'kapi u čvorovima', '--path0'],
+  ['blobs', 'kapi u stubovima', '--path0'], ['hops', 'skokovi između stubova', '--warn']];
 function renderTime() {
   if (!A || (!UI.all && UI.dock !== 'time')) return;
   const b = A.breakdown, tot = Math.max(1, A.time);
@@ -314,7 +315,7 @@ async function projectFiles(json) {
   const enc = new TextEncoder();
   for (const [k, nm] of [['mask', 'maska'], ['tex', 'tekstura']]) {
     const a = ASSETS[k];
-    if (!a || (k === 'mask' && !P.text) || (k === 'tex' && P.tex !== 'image')) continue;
+    if (!a || (k === 'mask' && !P.text) || (k === 'tex' && P.tex !== 'image' && !(P.maskOn && P.maskType === 'image'))) continue;
     const meta = Object.assign({}, a); delete meta.data;
     files.push({ name: `izvor/${nm}.json`, bytes: enc.encode(JSON.stringify(meta)) }, { name: `izvor/${nm}.bin`, bytes: a.data });
   }
