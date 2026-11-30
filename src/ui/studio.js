@@ -248,7 +248,7 @@ $('#checks').addEventListener('click', (e) => {
 
 /* ---------- šta troši vreme ---------- */
 const TPARTS = [['bottomExt', 'dno', '--path0'], ['bottomTravel', 'prazni hodovi dna', '--tplc'], ['wallNominal', 'zid punom brzinom', '--path1'], ['cooling', 'usporavanje zbog hlađenja', '--slate'],
-  ['zCap', 'ograničenje brzine po Z', '--warn'], ['flowCap', 'ograničenje protoka', '--red'], ['accel', 'ubrzanja i usporenja', '--mut']];
+  ['zCap', 'ograničenje brzine po Z', '--warn'], ['flowCap', 'ograničenje protoka', '--red'], ['accel', 'ubrzanja i usporenja', '--mut'], ['drops', 'kapi u čvorovima', '--path0']];
 function renderTime() {
   if (!A || (!UI.all && UI.dock !== 'time')) return;
   const b = A.breakdown, tot = Math.max(1, A.time);

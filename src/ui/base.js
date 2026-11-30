@@ -36,6 +36,12 @@ const PRESETS = [
   { name: 'Dupli zid – vaza', p: { H: 160, profileMode: 'simple', dBot: 100, dTop: 90, bulge: 16, section: 'circle', pattern: 'waves', nWaves: 14, amp: 0.7, doubleWall: true, base: 'own', hole: 'none' } },
   { name: 'Abažur sa natpisom', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 8, section: 'circle', pattern: 'waves', nWaves: 24, amp: 0.4, text: 'Talas', textSize: 22, textZ: 80, textDepth: 0.6, base: 'own', hole: 'bayonet' } },
   { name: 'Kalibracija amplitude', p: { H: 37, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'calib', wave: 'sine', nWaves: 12, calibBands: 6, calibStart: 0.25, calibStep: 0.25, bandH: 6, rampIn: 3, base: 'ring', text: '', tex: 'none', doubleWall: false } },
+  { name: 'Probni prsten – mreža', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'mesh', wave: 'triangle', nWaves: 24,
+    meshPitch: 2, meshNode: 0.35, meshStrand: 0.5, meshV: 12, meshSolid: 3, drops: false, rampIn: 4, rampOut: 0, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Probni prsten – kapi', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'mesh', wave: 'triangle', nWaves: 20,
+    meshPitch: 2.4, meshNode: 0.35, meshStrand: 0.5, meshV: 10, meshSolid: 3, drops: true, dropVol: 1.5, dropThin: 55, rampIn: 4, rampOut: 0, base: 'ring', rim: 'flat', rimH: 3, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
+  { name: 'Abažur – otvorena mreža', p: { H: 150, profileMode: 'simple', dBot: 140, dTop: 130, bulge: 10, section: 'circle', ribDepth: 0, fineDepth: 0, pattern: 'mesh', wave: 'triangle', nWaves: 40,
+    meshPitch: 2.2, meshNode: 0.35, meshStrand: 0.5, meshV: 12, meshSolid: 6, drops: false, rampIn: 6, rampOut: 0, base: 'own', bottomH: 1.6, hole: 'bayonet', rim: 'flat', rimH: 4, text: '', tex: 'none', doubleWall: false, waveCurveOn: false } },
   { name: 'Test prsten 30 mm', p: { H: 30, profileMode: 'simple', dBot: 80, dTop: 80, bulge: 0, section: 'circle', pattern: 'waves', nWaves: 12, amp: 0.5, rampIn: 4, base: 'ring', text: '', tex: 'none', doubleWall: false } },
   { name: 'Abažur – dupli zid na spoju', p: { H: 160, profileMode: 'simple', dBot: 140, dTop: 140, bulge: 12, section: 'circle', pattern: 'waves', nWaves: 18, amp: 0.8, rampIn: 8, base: 'own', hole: 'bayonet', doubleWall: true, dwZone: 15 } },
   { name: 'LAMBA Opal – 6 nabora (proba)', p: { H: 145, profileMode: 'curve', profile: [[0, 130], [0.45, 210], [0.8, 196], [1, 168]], section: 'blend',
@@ -73,6 +79,7 @@ let colorMode = 'height';
 /* ---------- šema kontrola ---------- */
 const simpleShape = (p) => p.profileMode === 'simple' && p.section !== 'stl';
 const waveOn = (p) => p.pattern !== 'none' && p.pattern !== 'noise';
+const meshOn = (p) => p.pattern === 'mesh';
 const own = (p) => p.base === 'own';
 const fanA = (p) => p.fanAuto, slowA = (p) => p.slowOn;
 const SCHEMA = [
@@ -105,10 +112,18 @@ const SCHEMA = [
   ] },
   { sec: 'Šara', ws: 'sara', open: true, items: [
     { k: 'pattern', l: 'Šara', type: 'select', opts: [['waves', 'Paralelni talasi'], ['twist', 'Twist (dijagonalno)'], ['herringbone', 'Riblja kost'], ['lattice', 'Mreža (dijamanti)'],
-      ['noise', 'Organski šum'], ['bands', 'Trake'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
+      ['noise', 'Organski šum'], ['bands', 'Trake'], ['mesh', 'Otvorena mreža'], ['calib', 'Kalibracija amplitude'], ['none', 'Bez šare']] },
     { k: 'wave', l: 'Oblik talasa', type: 'seg', opts: [['sine', 'Sinus'], ['triangle', 'Trougao'], ['trapezoid', 'Trapez']], show: waveOn },
     { k: 'nWaves', l: 'Talasa po krugu', min: 2, max: 60, step: 1, u: '', show: waveOn },
-    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' },
+    { k: 'amp', l: 'Amplituda', min: 0, max: 3, step: 0.05, u: 'mm', show: (p) => p.pattern !== 'none' && p.pattern !== 'calib' && p.pattern !== 'mesh' },
+    { k: 'meshPitch', l: 'Visina reda', min: 0.6, max: 6, step: 0.1, u: 'mm', show: meshOn },
+    { k: 'meshNode', l: 'Dodir u čvoru', min: 0.1, max: 1.2, step: 0.05, u: 'mm', show: meshOn },
+    { k: 'meshStrand', l: 'Debljina niti', min: 0.3, max: 1.2, step: 0.05, u: 'mm', show: meshOn },
+    { k: 'meshV', l: 'Brzina niti', min: 3, max: 60, step: 1, u: 'mm/s', show: meshOn },
+    { k: 'meshSolid', l: 'Pun zid pri dnu', min: 0, max: 30, step: 0.5, u: 'mm', show: meshOn },
+    { k: 'drops', l: 'Kapi u čvorovima', type: 'check', show: meshOn },
+    { k: 'dropVol', l: 'Veličina kapi', min: 0.2, max: 6, step: 0.1, u: 'mm³', show: (p) => meshOn(p) && p.drops },
+    { k: 'dropThin', l: 'Nit između kapi', min: 20, max: 100, step: 5, u: '%', show: (p) => meshOn(p) && p.drops },
     { k: 'twist', l: 'Pomeraj talasa', min: 0, max: 3, step: 0.05, u: '°/mm', show: (p) => ['twist', 'herringbone', 'lattice'].includes(p.pattern) },
     { k: 'bandH', l: 'Visina trake', min: 3, max: 80, step: 1, u: 'mm', show: (p) => ['herringbone', 'bands', 'calib'].includes(p.pattern) },
     { k: 'noiseScale', l: 'Veličina mrlja', min: 8, max: 120, step: 1, u: 'mm', show: (p) => p.pattern === 'noise' },

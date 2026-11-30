@@ -200,7 +200,11 @@ function renderKpis() {
   ];
   $('#kpis').innerHTML = k.map(([b, s], i) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span>${i === 0 ? '<button class="btn sm quiet" type="button" id="timeBtn">Šta mi troši vreme?</button>' : ''}</div>`).join('');
   const pp = P.pattern === 'none' ? 0 : 2 * (P.pattern === 'calib' ? P.calibStart + (P.calibBands - 1) * P.calibStep : P.amp);
-  $('#pathStats').innerHTML = `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`;
+  const m = G.mesh;
+  $('#pathStats').innerHTML = m
+    ? `Mreža: <b>${esc(fmt(G.loops, 0))}</b> krugova spirale · okce <b>${esc(fmt(m.cellW, 1))} × ${esc(fmt(m.holeH, 1))} mm</b> · nagib niti do <b>${esc(fmt(A.maxSlope, 0))}°</b>` +
+      (A.nDrops ? ` · <b>${esc(String(A.nDrops))}</b> kapi` : '') + ` · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`
+    : `Putanja: <b>${esc(fmt(G.loops, 0))}</b> ${G.dw ? 'slojeva, dupli zid' : 'krugova spirale'} · najveći nagib <b>${esc(fmt(A.maxSlope, 1))}°</b> · vrh–dolina <b>${esc(fmt(pp, 2))} mm</b> · visina <b>${esc(fmt(A.zMax, 1))} mm</b>`;
 }
 // raspored ventilatora po slojevima (kao što će biti u G-kodu) i usporavanje kratkih slojeva
 function renderCool() {
@@ -234,10 +238,17 @@ function drawUnroll() {
   const W = unrollSvg.clientWidth, H = unrollSvg.clientHeight;
   if (!W || !H) return;
   const N = Math.max(1, Math.round(P.nWaves)), n = G.n;
-  const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / N));
+  const span = ['none', 'noise'].includes(P.pattern) ? Math.ceil(n / 4) : Math.min(n, Math.ceil((3 * n) / (G.mesh ? N + 0.5 : N)));
   const zMid = G.z0 + (G.zTop - G.z0) * 0.5;
-  const L0 = Math.max(0, Math.floor(((zMid - G.z0) / P.layer) * G.rpl) - 4);
-  const rows = 8, base = G.pre + L0 * n;
+  // mreža: redovi nisu na razmaku sloja, pa se uzima srednji krug spirale
+  let L0;
+  if (G.mesh) {
+    // mreža: redovi nisu na razmaku sloja; uzmi sredinu dela gde je mreža potpuno otvorena
+    const full = [], nr = Math.floor((G.x.length - G.pre) / n);
+    for (let r = 0; r < nr; r++) if (G.me[G.pre + r * n] >= 0.98 * G.mesh.eMax) full.push(r);
+    L0 = Math.max(0, (full.length ? full[full.length >> 1] : nr >> 1) - 3);
+  } else L0 = Math.max(0, Math.floor(((zMid - G.z0) / P.layer) * G.rpl) - 4);
+  const rows = G.mesh ? 6 : 8, base = G.pre + L0 * n;
   if (base + rows * n + span >= G.x.length) { unrollSvg.innerHTML = ''; return; }
   const s = [0];
   for (let k = 1; k < span; k++) s.push(s[k - 1] + Math.hypot(G.x[base + k] - G.x[base + k - 1], G.y[base + k] - G.y[base + k - 1]));
@@ -259,7 +270,9 @@ function drawUnroll() {
   }
   unrollSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   unrollSvg.innerHTML = out;
-  $('#unrollCap').textContent = ['none', 'noise'].includes(P.pattern)
+  $('#unrollCap').textContent = G.mesh
+    ? `${rows} susednih redova mreže na sredini visine: svaki red sedne na vrhove prethodnog u čvoru. Okce ≈ ${fmt(sMax / 3, 1)} mm. Z i dužina po obimu u mm.`
+    : ['none', 'noise'].includes(P.pattern)
     ? `${rows} susednih krugova na sredini visine. Z i dužina po obimu u mm.`
     : `${rows} susednih krugova na sredini visine. Talasna dužina ≈ ${fmt(sMax / 3, 1)} mm. Z i dužina po obimu u mm.`;
 }

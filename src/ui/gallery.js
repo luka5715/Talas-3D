@@ -16,7 +16,35 @@ function applyPresetId(id) {
 const GAL = { cache: new Map(), queue: [], running: false, seen: false };
 const THUMB_W = 200, THUMB_H = 240;
 function thumbParams(p) { return sanitize(Object.assign({}, NP.DEFAULTS, { text: '', tex: 'none' }, p, { sample: false })); }
+// otvorena mreža: prava putanja (ređe tačke), zadnja strana bleda, prednja tamna, kapi kao tačke
+function drawMeshThumb(cv, p) {
+  const g = NP.generate(Object.assign({}, p, { seg: 2.4 }), {}), N = g.x.length, ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, THUMB_W, THUMB_H);
+  let zMax = 0;
+  for (let i = 0; i < N; i++) if (g.z[i] > zMax) zMax = g.z[i];
+  const rMax = g.rOut, al = 0.32, ca = Math.cos(al), sa = Math.sin(al), psi = 0.5, cp = Math.cos(psi), sp = Math.sin(psi), pad = 12;
+  const s = Math.min((THUMB_W - 2 * pad) / (2 * rMax), (THUMB_H - 2 * pad) / (zMax * ca + 2 * rMax * sa));
+  const cx = THUMB_W / 2, cy = THUMB_H / 2 + (s * zMax * ca) / 2;
+  const proj = (i) => { const x = g.x[i] - p.cx, y = g.y[i] - p.cy, xr = x * cp - y * sp, yr = x * sp + y * cp; return [cx + s * xr, cy - s * (g.z[i] * ca + yr * sa), yr < 0]; };
+  for (const front of [false, true]) {
+    ctx.strokeStyle = front ? 'rgba(78,58,40,0.9)' : 'rgba(78,58,40,0.3)'; ctx.lineWidth = front ? 1.15 : 0.9;
+    ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i < N; i++) {
+      const q = proj(i);
+      if (q[2] !== front) { pen = false; continue; }
+      if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
+    }
+    ctx.stroke();
+    if (g.drop) {
+      ctx.fillStyle = front ? 'rgb(120,62,38)' : 'rgba(120,62,38,0.35)';
+      for (let i = 0; i < N; i++) if (g.drop[i] > 0) { const q = proj(i); if (q[2] !== front) continue; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.3, s * Math.cbrt((3 * g.drop[i]) / (4 * Math.PI))), 0, TAU2); ctx.fill(); }
+    }
+  }
+  return { D: 2 * rMax, H: zMax };
+}
 function drawThumb(cv, pIn) {
+  if (pIn.pattern === 'mesh') return drawMeshThumb(cv, NP.withDefaults(pIn));
   const p = NP.withDefaults(pIn), z0 = NP.designZ0(p), zTop = Math.max(z0 + 1, p.H);
   const S = NP.makeShape(p, {}, z0, zTop), nc = p.pattern === 'noise' ? NP.noiseComps(p) : null, w = p.lineW;
   const NZ = 36, NA = 96, R = new Float32Array((NZ + 1) * NA);

@@ -218,14 +218,64 @@ gl_FragColor=vec4(c,1.0);}`);
       for (const q of [a, a + 1, i, a + 1, i + 1, i]) { mesh[o++] = G.x[q]; mesh[o++] = G.y[q]; mesh[o++] = G.z[q]; }
       at[nq++] = i;
     }
-    bind(B.mp, mesh.subarray(0, o));
-    nMesh = o / 3; meshAt = at.subarray(0, nq);
+    // otvorena mreža se vidi kroz okca: bez zaklona
+    bind(B.mp, G.mesh ? new Float32Array(0) : mesh.subarray(0, o));
+    nMesh = G.mesh ? 0 : o / 3; meshAt = G.mesh ? new Int32Array(0) : at.subarray(0, nq);
     surfFor = null;
     colors(); setGrid(); setTemplate(); setBottom(); setStl(); setGhost(); setFixtures(); legend();
+  }
+  // otvorena mreža: niti kao cevčice, kapi kao kuglice; indeksi idu redom po putanji, pa „Do visine" seče na pravom mestu
+  function setStrands() {
+    const N = G.x.length, x = G.x, y = G.y, z = G.z, m = G.mesh, K = 6, TW = Math.PI * 2;
+    const rS = Math.max(0.18, Math.sqrt(m.aStrand / Math.PI)), rW = Math.max(0.15, P.lineW / 2);
+    const SA = 5, SO = 8, sphV = (SA + 1) * (SO + 1), sphI = SA * SO * 6;
+    let nd = 0;
+    if (G.drop) for (let i = 0; i < N; i++) if (G.drop[i] > 0) nd++;
+    const nv = N * K + nd * sphV, pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), lay = new Float32Array(nv), slp = new Float32Array(nv);
+    const idx = new Uint32Array(Math.max(0, N - 1) * K * 6 + nd * sphI);
+    let io = 0, so = N * K;
+    for (let i = 0; i < N; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
+      let tx = x[b] - x[a], ty = y[b] - y[a], tz = z[b] - z[a];
+      const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      let rx = x[i] - P.cx, ry = y[i] - P.cy, rz = 0;
+      const d = rx * tx + ry * ty; rx -= d * tx; ry -= d * ty; rz = -d * tz;
+      const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+      const vx = ty * rz - tz * ry, vy = tz * rx - tx * rz, vz = tx * ry - ty * rx;
+      const rad = i >= G.pre && (G.me[i] > 0.02 || G.t[i] > 1.5 * P.layer) ? rS : rW;
+      for (let q = 0; q < K; q++) {
+        const an = (TW * q) / K, c = Math.cos(an), s = Math.sin(an), nx = c * rx + s * vx, ny = c * ry + s * vy, nz = c * rz + s * vz, o = (i * K + q) * 3;
+        pos[o] = x[i] + rad * nx; pos[o + 1] = y[i] + rad * ny; pos[o + 2] = z[i] + rad * nz;
+        nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz;
+      }
+      if (i > 0) {
+        const p0 = (i - 1) * K, p1 = i * K;
+        for (let q = 0; q < K; q++) { const q1 = (q + 1) % K; idx[io++] = p0 + q; idx[io++] = p0 + q1; idx[io++] = p1 + q; idx[io++] = p0 + q1; idx[io++] = p1 + q1; idx[io++] = p1 + q; }
+      }
+      if (G.drop && G.drop[i] > 0) {
+        const r = Math.cbrt((3 * G.drop[i]) / (4 * Math.PI)), base = so;
+        for (let la = 0; la <= SA; la++) {
+          const ph = (Math.PI * la) / SA - Math.PI / 2, cp = Math.cos(ph), sp = Math.sin(ph);
+          for (let lo = 0; lo <= SO; lo++) {
+            const th = (TW * lo) / SO, nx = cp * Math.cos(th), ny = cp * Math.sin(th), nz = sp, o = so * 3;
+            pos[o] = x[i] + r * nx; pos[o + 1] = y[i] + r * ny; pos[o + 2] = z[i] + r * nz * 0.85;
+            nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz; so++;
+          }
+        }
+        for (let la = 0; la < SA; la++) for (let lo = 0; lo < SO; lo++) {
+          const v0 = base + la * (SO + 1) + lo, v1 = v0 + SO + 1;
+          idx[io++] = v0; idx[io++] = v0 + 1; idx[io++] = v1; idx[io++] = v0 + 1; idx[io++] = v1 + 1; idx[io++] = v1;
+        }
+      }
+    }
+    bind(B.sp, pos); bind(B.sn, nrm); bind(B.sl, lay); bind(B.ss, slp); bind(SI, idx.subarray(0, io), gl.ELEMENT_ARRAY_BUFFER);
+    nSurf = io; surfFor = G;
+    return true;
   }
   function setSurface() {
     if (!U32 || !G) return false;
     if (surfFor === G) return true;
+    if (G.mesh) return setStrands();
     const N = G.x.length, x = G.x, y = G.y, z = G.z, pv = G.prev, nxt = new Int32Array(N).fill(-1);
     for (let i = 0; i < N; i++) if (pv[i] >= 0) nxt[pv[i]] = i;
     const pos = new Float32Array(N * 3), nrm = new Float32Array(N * 3), lay = new Float32Array(N), slp = new Float32Array(N);
@@ -422,7 +472,7 @@ gl_FragColor=vec4(c,1.0);}`);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.pp); gl.enableVertexAttribArray(L1.p); gl.vertexAttribPointer(L1.p, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.pc); gl.enableVertexAttribArray(L1.c); gl.vertexAttribPointer(L1.c, 3, gl.FLOAT, false, 0, 0);
       const pxPerMm = cv.height / 2 / (Math.tan(FOV / 2) * cam.dist);
-      const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, (P.layer / G.rpl) * pxPerMm)));
+      const k = Math.max(1, Math.ceil(3.6 / Math.max(1e-6, (G.mesh ? G.mesh.pitch : P.layer / G.rpl) * pxPerMm)));
       if (k === 1) gl.drawArrays(gl.LINE_STRIP, 0, count);
       else {
         const n = G.n;

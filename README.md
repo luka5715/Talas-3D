@@ -34,6 +34,16 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 - Talas sinus, trougao ili trapez; ulaz talasa se sam produži ako je prekratak, pa dolina nikad ne zaroni u dno
 - **Kalibracija amplitude**: prsten sa trakama sve veće amplitude. Posle štampe izabereš poslednju čistu traku i alat upiše stvarnu granicu za tvoju glavu.
 
+**Otvorena mreža i kapi**
+- Zid sa rupama: svaki red dodiruje prethodni samo u čvorovima, a između ide kroz vazduh. Po krugu ide broj okaca + ½ talasa, pa se redovi sami smenjuju: doline reda sedaju na vrhove prethodnog.
+- Linija vrhova raste po krugu za dodir + 2A, a red je `z = vrhovi prethodnog reda + dodir + A·(1 + talas)`, pa je dodir u čvoru uvek tačan, i dok se okca otvaraju (ulaz talasa) i dok se zatvaraju (ravan rub)
+- Podešavanja: visina reda, dodir u čvoru, debljina niti, brzina niti, pun zid pri dnu; trougao daje prave niti (cik-cak), sinus zaobljena okca
+- Protok niti se računa iz preseka niti i 3D dužine, a ne iz debljine sloja; nit ide zadatom brzinom duž putanje, pun zid pri dnu i rubu brzinom zida; ventilator 100 %
+- **Kapi**: u svakom čvoru istiskivanje u mestu (`G1 E… F…`, 4 mm³/s), tanja nit između kapi; vreme kapi je u raspodeli vremena
+- Provere: okca, dodir prema debljini niti, dužina niti od čvora do vrha, nagib niti; sudar dizne sa nitima proverava „Sudar glave"
+- Izgled prikazuje niti kao cevčice i kapi kao kuglice; galerija i pregled za odluku isto
+- Preseti: **Probni prsten – mreža**, **Probni prsten – kapi** (Ø80 × 30 mm, prvo njih) i **Abažur – otvorena mreža** sa bajonetom
+
 **Reljef**
 - **Tekst na zidu** (npr. ime za porudžbinu), izdignut ili utisnut, sa zamućenim ivicama da slojevi ne preskaču
 - **Tekstura iz slike**: svetlo na slici ide napolje, tamno unutra
@@ -143,6 +153,7 @@ node test/test_v3.js   test/p2s_fixture.gcode.3mf test/out   # treći argument: 
 node test/test_studio.js test/out
 node test/test_silhouette.js test/out
 node test/test_filament.js test/p2s_fixture.gcode.3mf   # drugi argument: BambuStudio/resources/profiles/BBL/filament
+node test/test_mesh.js
 ```
 
 Katalog filamenata se pravi iz profila Bambu Studija (repozitorijum bambulab/BambuStudio, fascikla `resources/profiles/BBL/filament`) i iz `tools/azurefilm.json` (preporuke sa azurefilm.com, uz datum provere):
