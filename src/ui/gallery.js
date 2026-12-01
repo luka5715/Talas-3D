@@ -141,11 +141,39 @@ function pumpThumbs() {
   };
   if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 400 }); else setTimeout(run, 16);
 }
+// polazni dizajni u prvom koraku vodiča: nekoliko ugrađenih preseta koji pokrivaju glavne vrste (isti crtež kao u galeriji)
+const START = ['Abažur – talasi', 'Abažur – kupola sa bajonetom', 'Vaza – twist', 'Organski šum', 'Riblja kost', 'Abažur – otvorena mreža', 'Abažur – ljuske', 'Test prsten 30 mm'];
+function renderStart() {
+  const box = $('#gstartGal');
+  if (!box) return;
+  if (!box.childElementCount) {
+    for (const name of START) {
+      const it = presetItems().find((x) => !x.user && x.name === name);
+      if (!it) continue;
+      const q = thumbParams(it.p), key = 's:' + thumbKey(q), el = document.createElement('div');
+      el.className = 'pcard';
+      el.innerHTML = `<button class="pmain" type="button" data-pid="${it.id}" title="${esc(`Kreni od „${it.name}"`)}"><b>${esc(it.name)}</b><span>${Math.round(q.H)} mm visine</span></button>`;
+      const cv = document.createElement('canvas');
+      cv.width = THUMB_W; cv.height = THUMB_H; cv.setAttribute('aria-hidden', 'true');
+      el.querySelector('.pmain').insertBefore(cv, el.querySelector('.pmain').firstChild);
+      GAL.queue.push({ cv, q, key, card: el, start: true });
+      box.appendChild(el);
+    }
+  }
+  pumpThumbs();
+}
+$('#gstartGal').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pid]');
+  if (!b) return;
+  // stanje vodiča ostaje: preset menja samo dizajn
+  applyPresetId(b.dataset.pid);
+  $('#gstartGal').querySelectorAll('.pcard').forEach((c) => c.classList.toggle('on', c.contains(b)));
+});
 function renderGallery() {
   const box = $('#pgal');
   if (!box) return;
   const items = presetItems(), mine = items.filter((x) => x.user), built = items.filter((x) => !x.user);
-  GAL.queue = [];
+  GAL.queue = GAL.queue.filter((q) => q.start);
   const card = (it) => {
     const q = thumbParams(it.p), key = thumbKey(q), hit = GAL.cache.get(key);
     const el = document.createElement('div');

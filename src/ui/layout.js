@@ -2,25 +2,92 @@
 const WS = [['oblik', 'Oblik', 'Profil, presek po visini, rebra i gornji rub'], ['sara', 'Šara', 'Talas po Z, tekst i tekstura'], ['lampa', 'Lampa', 'Dno, bajonet, postolje, grlo i sijalica'],
   ['filament', 'Filament', 'Rolne, katalog i hlađenje'], ['stampa', 'Štampa', 'Šablon, export, sloj, brzina, uzorak i glava'], ['projekat', 'Projekat', 'Preseti, verzije, uzorci i trošak']];
 const WSN = Object.fromEntries(WS.map((w) => [w[0], w[1]]));
-const saveUI = () => store.set('talas.ui.v1', { ws: UI.ws, adv: UI.adv, dock: UI.dock });
+const saveUI = () => store.set('talas.ui.v1', { ws: UI.ws, adv: UI.adv, dock: UI.dock, gstep: UI.gstep, open: UI.open, shut: UI.shut, more: UI.more });
 const mobile = () => matchMedia('(max-width: 900px)').matches;
+
+/* ---------- vodič: korak po korak ----------
+   Pet koraka od polaznog dizajna do štampe. Vodič ne pravi svoje kontrole: prikazuje iste opcije kao radni prostori,
+   ali samo glavne opcije tog koraka (keys = tačno ove, secs = glavne opcije tih sekcija, show = još i ovi blokovi). */
+const GUIDE = [
+  { id: 'dizajn', t: 'Polazni dizajn', s: 'Dizajn', d: 'Izaberi nešto slično onome što praviš. Sve posle možeš da promeniš.', keys: [], more: 'projekat', moreT: 'Svi preseti' },
+  { id: 'oblik', t: 'Oblik', s: 'Oblik', d: 'Visina, širina i presek. Pregled se menja odmah.', secs: ['Oblik'], more: 'oblik' },
+  { id: 'sara', t: 'Šara', s: 'Šara', d: 'Izaberi šaru, pa broj i visinu talasa.', secs: ['Šara'], more: 'sara' },
+  { id: 'zid', t: 'Zid i dno', s: 'Zid i dno', d: 'Dno i otvor za grlo, jedan ili dva zida, gornji rub.', keys: ['base', 'bottomH', 'hole', 'holeD', 'doubleWall', 'dwZone', 'rim', 'rimH'], more: 'lampa' },
+  { id: 'stampa', t: 'Štampa', s: 'Štampa', d: 'Učitaj fajl isečen u Bambu Studiju, pa pregledaj i preuzmi G-kod.', keys: ['layer', 'vxy'], show: ['#tplSec'], more: 'stampa' },
+];
+function guideOn() { return UI.ws === 'vodic' && !UI.all; }
+function guideStep() { return guideOn() ? GUIDE[Math.min(GUIDE.length - 1, Math.max(0, UI.gstep | 0))] : null; }
+function guideHas(st, it) {
+  if (it.type === 'custom' && /^np/.test(it.id)) return false;
+  if (st.keys && st.keys.includes(it.k)) return true;
+  return !!st.secs && st.secs.includes(it.sec) && !it.adv && !it.grp.fold;
+}
+// naslov koraka, traka koraka i dugmad
+function guideHead() {
+  const st = guideStep();
+  if (!st) return;
+  const i = GUIDE.indexOf(st);
+  $('#wsTitle').textContent = `${i + 1}. ${st.t}`;
+  $('#wsSub').textContent = st.d;
+  $('#gSteps').innerHTML = GUIDE.map((g, k) => `<li class="${k === i ? 'cur' : k < i ? 'done' : ''}"><button type="button" data-gs="${k}" ${k === i ? 'aria-current="step"' : ''} title="${esc(g.t)}"><i>${k < i ? '✓' : k + 1}</i><span>${esc(g.s)}</span></button></li>`).join('');
+  $('#gPrev').disabled = i === 0;
+  $('#gNext').textContent = i === GUIDE.length - 1 ? 'Pregled štampe' : 'Dalje ›';
+  $('#gMore').textContent = st.moreT || `Sve opcije: ${WSN[st.more]}`;
+}
+// posle svake promene: sakrij sekcije i radne prostore u kojima korak nema nijednu opciju (i vrati ih kad vodič nije uključen)
+function guideSync() {
+  const st = guideStep(), on = !!st;
+  document.body.classList.toggle('guide', on);
+  if (on) document.body.dataset.gstep = st.id; else delete document.body.dataset.gstep;
+  document.querySelectorAll('#ctls [data-gh]').forEach((e) => e.removeAttribute('data-gh'));
+  if (!on) document.querySelectorAll('#ctls details[data-gopen]').forEach((d) => { d.open = false; d.removeAttribute('data-gopen'); });
+  $('#guideBar').hidden = !on; $('#guideNav').hidden = !on; $('#gstart').hidden = !(on && st.id === 'dizajn');
+  if (!on) return;
+  const keep = (st.show || []).map((q) => $(q)).filter(Boolean);
+  document.querySelectorAll('#ctls .wsp').forEach((w) => {
+    let any = false;
+    w.querySelectorAll(':scope > details').forEach((d) => {
+      const vis = keep.includes(d) || [...d.querySelectorAll('.grp')].some((g) => !g.hidden);
+      if (!vis) { d.setAttribute('data-gh', '1'); return; }
+      any = true;
+      if (!d.open) { d.open = true; d.setAttribute('data-gopen', '1'); }
+    });
+    w.hidden = !any;
+  });
+  $('#panel').style.setProperty('--pheadH', $('#panel .phead').offsetHeight + 'px');
+}
+function guideGo(i) {
+  UI.gstep = Math.min(GUIDE.length - 1, Math.max(0, i)); saveUI();
+  guideHead(); syncControls();
+  $('#panel').scrollTop = 0;
+  drawProfileEditor(); syncShape();
+  if (guideStep().id === 'dizajn') renderStart();
+}
+$('#gSteps').addEventListener('click', (e) => { const b = e.target.closest('[data-gs]'); if (b) guideGo(+b.dataset.gs); });
+$('#gPrev').addEventListener('click', () => guideGo(UI.gstep - 1));
+$('#gNext').addEventListener('click', () => { if (UI.gstep >= GUIDE.length - 1) { if (TPL) closeSheet(); startReview(); } else guideGo(UI.gstep + 1); });
+$('#gMore').addEventListener('click', () => { const st = guideStep(); if (st) showWs(st.more, { open: true }); });
 
 /* ---------- radni prostori ---------- */
 function showWs(ws, opts) {
   opts = opts || {};
-  if (!WSN[ws]) ws = 'oblik';
+  const guide = ws === 'vodic' && !UI.all;
+  if (!guide && !WSN[ws]) ws = 'oblik';
   const changed = UI.ws !== ws;
   UI.ws = ws; saveUI();
-  document.querySelectorAll('.wsp').forEach((el) => { el.hidden = !UI.all && el.dataset.ws !== ws; });
+  document.querySelectorAll('.wsp').forEach((el) => { el.hidden = !UI.all && !guide && el.dataset.ws !== ws; });
   document.querySelectorAll('#rail [data-ws]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ws === ws)));
-  $('#wsTitle').textContent = WSN[ws];
-  $('#wsSub').textContent = WS.find((w) => w[0] === ws)[2];
+  if (guide) guideHead();
+  else { $('#wsTitle').textContent = WSN[ws]; $('#wsSub').textContent = WS.find((w) => w[0] === ws)[2]; }
   if (changed && !opts.keepScroll) $('#panel').scrollTop = 0;
   if (opts.open) openSheet();
   if (opts.init) return;
+  // vodič i grupe zavise od radnog prostora, pa se vidljivost opcija računa ponovo
+  syncControls();
   // crteži u panelu se crtaju tek kad su vidljivi
   drawProfileEditor(); syncShape();
   if (ws === 'filament') renderFil();
+  if (guide && guideStep().id === 'dizajn') renderStart();
 }
 // telefon: podešavanja su list preko donjeg dela ekrana; 3D se tada smanji iznad lista da se promena vidi odmah
 let sheetY = 0;
@@ -50,7 +117,30 @@ function setAdv(on) {
   syncControls();
 }
 $('#modeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setAdv(b.dataset.v === 'all'); });
-$('#ctls').addEventListener('click', (e) => { if (e.target.closest('.advmore')) setAdv(true); });
+// grupe: „Još N" otvara sporedne opcije te grupe, naslov grupe koja se otvara je otvara i zatvara, prečica vodi do grupe
+const grpById = (id) => { for (const s of SCHEMA) for (const g of s.groups) if (g.id === id) return g; return null; };
+const grpByKey = (k) => { for (const s of SCHEMA) for (const g of s.groups) if (grpKey(g) === k) return g; return null; };
+function setGrpOpen(g, open) {
+  const k = grpKey(g);
+  UI.open = UI.open.filter((x) => x !== k); UI.shut = UI.shut.filter((x) => x !== k);
+  (open ? UI.open : UI.shut).push(k); saveUI();
+}
+function jumpGroup(id) {
+  const g = grpById(id);
+  if (!g || !g.el) return;
+  if (UI.ws !== g.ws) showWs(g.ws, { open: true, keepScroll: true }); else openSheet();
+  for (let d = g.el.closest('details'); d; d = d.parentElement ? d.parentElement.closest('details') : null) d.open = true;
+  setGrpOpen(g, true); syncControls();
+  requestAnimationFrame(() => { g.el.scrollIntoView({ behavior: smoothScroll(), block: 'start' }); g.el.classList.remove('flash'); void g.el.offsetWidth; g.el.classList.add('flash'); });
+}
+$('#ctls').addEventListener('click', (e) => {
+  const gm = e.target.closest('[data-gmore]');
+  if (gm) { const k = gm.dataset.gmore, on = UI.more.includes(k); UI.more = UI.more.filter((x) => x !== k); if (!on) UI.more.push(k); saveUI(); syncControls(); return; }
+  const gf = e.target.closest('[data-gfold]');
+  if (gf) { const g = grpByKey(gf.dataset.gfold); if (g) { setGrpOpen(g, !grpOpen(g)); syncControls(); } return; }
+  const j = e.target.closest('[data-jump]');
+  if (j && j.dataset.jump) jumpGroup(j.dataset.jump);
+});
 
 /* ---------- kartice ispod pregleda ---------- */
 function showDock(name, scroll, init) {
@@ -95,7 +185,13 @@ function reveal(el) {
   closePalette();
   const wsEl = el.closest('.wsp');
   if (wsEl && !UI.all && UI.ws !== wsEl.dataset.ws) showWs(wsEl.dataset.ws, { keepScroll: true });
-  if (el.closest('[data-adv]') && !advOn()) setAdv(true);
+  // sporedna opcija ili opcija u zatvorenoj grupi: otvori samo tu grupu
+  const ge = el.closest('.grp'), gg = ge ? grpByKey(ge.dataset.grp) : null;
+  if (gg) {
+    if (el.closest('[data-adv]') && !advOn() && !UI.more.includes(grpKey(gg))) { UI.more.push(grpKey(gg)); saveUI(); }
+    if (gg.fold && !grpOpen(gg)) setGrpOpen(gg, true);
+    syncControls();
+  } else if (el.closest('[data-adv]') && !advOn()) setAdv(true);
   for (let d = el.closest('details'); d; d = d.parentElement ? d.parentElement.closest('details') : null) d.open = true;
   if (wsEl) openSheet();
   requestAnimationFrame(() => {
@@ -121,6 +217,7 @@ const ACTIONS = [
   ['Zid izbliza', 'Kartica ispod pregleda', () => { closeSheet(); showDock('wall', true); }],
   ['Presek sklopa: abažur, postolje, grlo, sijalica', 'Kartica ispod pregleda', () => { closeSheet(); showDock('asm', true); }],
   ['Šta mi troši vreme', 'Kartica ispod pregleda', () => { closeSheet(); showDock('time', true); }],
+  ['Vodič: korak po korak, od dizajna do štampe', 'Radnja', () => { UI.gstep = 0; showWs('vodic', { open: true }); }],
   ['Prikaži sva podešavanja', 'Izgled', () => setAdv(true)],
   ['Samo osnovna podešavanja', 'Izgled', () => setAdv(false)],
   ['Poništi poslednju promenu', 'Radnja', () => undo()],
@@ -208,6 +305,11 @@ document.addEventListener('keydown', (e) => {
 /* ---------- početak ---------- */
 if (UI.all) document.body.dataset.ws = 'all';
 $('#modeSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'all') === UI.adv)));
+// posle nadogradnje vodič se jednom otvori sam; na telefonu tada odmah kao list
+const GUIDE_NEW = !UI.all && !store.get('talas.guide.v1');
+if (GUIDE_NEW) { UI.ws = 'vodic'; UI.gstep = 0; store.set('talas.guide.v1', 1); }
 showWs(UI.ws, { init: true, keepScroll: true });
+if (GUIDE_NEW && mobile()) setTimeout(openSheet, 600);
+if (guideStep() && guideStep().id === 'dizajn') renderStart();
 showDock(UI.dock || 'checks', false, true);
 window.addEventListener('resize', () => { if (!mobile()) closeSheet(); });

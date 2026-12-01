@@ -127,8 +127,54 @@ h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 8px}
 .phead .pt{flex:1}.phead h2{font-size:20px;margin:0;line-height:1.2}.phead .mini{margin:2px 0 0;font-size:12.5px}
 .modeseg button{min-height:32px;padding:0 10px;font-size:12.5px}.sheetx{display:none}
 .wsp>details:last-of-type{border-bottom:0}
-.advmore{display:block;width:100%;margin:2px 0 12px;min-height:36px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--slate);cursor:pointer;font-size:13px;font-weight:600}
-.advmore:hover{border-color:var(--slate)}
+/* grupe u sekciji: podnaslov, glavne opcije, „Još N" za sporedne */
+.grp{margin:0 0 6px}.grp+.grp{margin-top:8px}
+h3.gh{margin:6px 0 4px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.grp:first-of-type>h3.gh{margin-top:0}
+.gmore{display:block;width:100%;margin:0 0 10px;min-height:34px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--slate);cursor:pointer;font-size:13px;font-weight:600}
+.gmore:hover{border-color:var(--slate)}
+/* grupa koja se otvara (Non-planar): naslov je dugme, „uključeno" kad je opcija aktivna */
+.grp.fold{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--surface)}
+.grp.fold>.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-size:14.5px;font-weight:600;text-align:left;border-radius:12px}
+.grp.fold>.gh:hover{background:color-mix(in srgb,var(--slate) 7%,transparent)}
+.grp.fold .gt{flex:1}.grp.fold .gon{font-size:11.5px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);padding:1px 7px;border-radius:999px}
+.gchev{width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .15s}
+.gh[aria-expanded=true] .gchev{transform:rotate(-135deg);margin-top:4px}
+.grp.fold>.gb{padding:2px 12px 4px;border-top:1px solid var(--line)}
+/* kartice za izbor šare */
+.ctl .seg.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;border-radius:0;background:transparent;overflow:visible}
+.ctl .seg.cards button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0;min-width:0;padding:5px 2px 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mut);font-size:11.5px;line-height:1.15;white-space:normal}
+.ctl .seg.cards button svg{width:40px;height:30px}.ctl .seg.cards button span{min-height:24px;display:flex;align-items:center;text-align:center;color:var(--ink)}
+.ctl .seg.cards button:hover{border-color:var(--slate)}
+.ctl .seg.cards button[aria-pressed=true]{border-color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent);color:var(--slate);box-shadow:0 0 0 1px var(--slate)}
+.ctl .seg.cards button[aria-pressed=true] span{color:var(--slate);font-weight:600}
+.ctl .seg.lone{display:flex;border:0;background:transparent;margin-top:6px;overflow:visible}
+.ctl .seg.lone button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--mut)}
+.ctl .seg.lone button[aria-pressed=true]{background:color-mix(in srgb,var(--slate) 13%,transparent);border-color:var(--slate);color:var(--slate);font-weight:600}
+.cdesc{margin:8px 0 2px}.cdesc b{color:var(--ink);font-weight:600}
+/* prečice ka drugim sekcijama */
+.lnk{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--slate);cursor:pointer;font-size:13px;font-weight:600;text-align:left}
+.lnk:hover{border-color:var(--slate)}.lnk::after{content:"→";margin-left:6px}.lnks{display:flex;flex-wrap:wrap;gap:6px}
+/* vodič: koraci, polazni dizajni, Nazad / Dalje */
+.rail .rguide{color:var(--slate)}
+.gbar{position:sticky;top:var(--pheadH,62px);z-index:2;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line)}
+.gsteps{display:flex;gap:4px;margin:0;padding:0;list-style:none}
+.gsteps li{flex:1;min-width:0}
+.gsteps button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:2px 0;border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:11.5px;font-weight:600}
+.gsteps i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);font-style:normal;font-size:12px;background:var(--bg)}
+.gsteps li.done i{border-color:var(--slate);color:var(--slate)}
+.gsteps li.cur button{color:var(--ink)}.gsteps li.cur i{background:var(--slate);border-color:var(--slate);color:var(--onAccent)}
+.gsteps span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gstart{padding-top:10px}
+.gnav{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;align-items:center;padding:10px 0 12px;margin-top:8px;background:var(--bg);border-top:1px solid var(--line)}
+.gnav #gMore{margin:0 auto;white-space:normal;min-height:40px;padding:0 8px;font-size:13px}.gnav #gNext{min-width:112px}
+body.guide #modeSeg{display:none}
+body.guide #ctls [data-gh]{display:none!important}
+body.guide #ctls{display:flex;flex-direction:column}body.guide[data-gstep=zid] #ws-oblik{order:5}
+body.guide #ctls details{border-bottom:0}body.guide #ctls details>summary{display:none}
+body.guide #ctls details>.help{display:none}
+body.guide #batchBox,body.guide #tplSec .brow:has(#expWall),body.guide #tplSec .brow:has(#expShape),body.guide #tplSec .brow:has(#exp2),body.guide #expFil{display:none}
+body.guide .panel{padding-bottom:0}
 .flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,35%{box-shadow:0 0 0 3px color-mix(in srgb,var(--slate) 55%,transparent);background:color-mix(in srgb,var(--slate) 8%,transparent);border-radius:10px}100%{box-shadow:0 0 0 3px transparent}}
 .palette{position:fixed;inset:0;z-index:40;background:rgba(10,20,26,.32);display:grid;justify-items:center;align-items:start;padding:10vh 12px 12px}
@@ -249,7 +295,9 @@ dialog.modal::backdrop{background:rgba(8,18,24,.42)}
  .app{display:block;height:auto}
  .top{padding:0 10px;gap:8px}.top select.btn,.top #undo,.top #redo{display:none}.top .btn.primary .long{display:none}.top .btn.primary .short{display:inline}
  .rail{position:fixed;left:0;right:0;bottom:0;z-index:30;flex-direction:row;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--chrome) 94%,transparent);backdrop-filter:blur(10px)}
- .rail button{flex:1;padding:6px 0 4px;font-size:11px;gap:2px}.rail svg{width:22px;height:22px}.rail button[aria-pressed=true]::before{display:none}
+ .rail button{flex:1;min-width:0;padding:6px 0 4px;font-size:10.5px;gap:2px}.rail svg{width:22px;height:22px}.rail button[aria-pressed=true]::before{display:none}
+ .ctl{padding:2px 0 8px}.gbar{top:var(--pheadH,58px)}
+ body.guide .panel{padding-bottom:0}.gnav{padding-bottom:10px}
  .rail:not(.sheet) button[aria-pressed=true]{background:transparent;color:var(--mut)}
  .stage{overflow:visible;padding:10px 10px 92px}
  .view{height:46vh;min-height:260px}
@@ -301,6 +349,7 @@ body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:n
 </header>
 <main class="app">
   <nav class="rail" id="rail" aria-label="Radni prostori">
+    <button type="button" data-ws="vodic" aria-pressed="false" class="rguide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h3M5 12h3M5 18h3M11 6h8M11 12h8M11 18h8"/><circle cx="6.5" cy="6" r=".4"/></svg><span>Vodič</span></button>
     <button type="button" data-ws="oblik" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 5-4 10a6 6 0 0 0 12 0c0-5-4-7-4-10"/></svg><span>Oblik</span></button>
     <button type="button" data-ws="sara" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/></svg><span>Šara</span></button>
     <button type="button" data-ws="lampa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 8H4zM12 12v6M8 21h8"/></svg><span>Lampa</span></button>
@@ -392,7 +441,9 @@ body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:n
       <div class="seg modeseg" id="modeSeg" role="group" aria-label="Koliko podešavanja"><button type="button" data-v="basic" aria-pressed="true" title="Najvažnija podešavanja">Osnovno</button><button type="button" data-v="all" aria-pressed="false" title="I napredna podešavanja (glava, ubrzanja, hlađenje)">Sve</button></div>
       <button class="ibtn sheetx" id="sheetClose" type="button" aria-label="Zatvori podešavanja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
+    <div class="gbar" id="guideBar" hidden><ol class="gsteps" id="gSteps" aria-label="Koraci vodiča"></ol></div>
     <div id="ctls">
+      <div class="gstart" id="gstart" hidden><div class="pgal" id="gstartGal" aria-label="Polazni dizajni"></div><p class="mini">Već imaš dizajn? Samo idi na „Dalje", ništa se ne menja.</p></div>
       <div class="wsp" id="ws-oblik" data-ws="oblik"></div>
       <div class="wsp" id="ws-sara" data-ws="sara"></div>
       <div class="wsp" id="ws-lampa" data-ws="lampa"></div>
@@ -434,12 +485,14 @@ body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:n
         <div class="brow"><button class="btn" id="expShape">Oblik za Bambu Studio (.3mf)</button><i data-info="expShape"></i></div>
       </div>
       <p class="note" id="dlNote"></p>
+      <div id="batchBox">
       <div class="hrow" style="margin-top:18px"><h2>Serija porudžbina</h2><i data-info="batch"></i></div>
       <p class="help">Jedno ime po redu, ili CSV sa imenima u prvoj koloni. Svako ime ide kao tekst na zid, sa podešavanjima iz „Tekst i tekstura". Svaki fajl prolazi iste provere i simulaciju kao pojedinačni export; u .zip idu samo oni koji prođu, a za ostale dobijaš razlog i visinu.</p>
       <textarea id="batchNames" rows="4" placeholder="Milica&#10;Marko&#10;Jelena" aria-label="Imena za seriju"></textarea>
       <input type="file" id="batchFile" accept=".csv,.txt" hidden>
       <div class="stack"><div class="brow"><button class="btn" id="batchLoad">Učitaj CSV</button><i data-info="batchLoad"></i></div><div class="brow"><button class="btn" id="batchRun">Napravi seriju</button><i data-info="batchRun"></i></div></div>
       <p class="note" id="batchStatus" aria-live="polite"></p>
+      </div>
     </details>
       </div>
       <div class="wsp" id="ws-projekat" data-ws="projekat">
@@ -498,6 +551,7 @@ body[data-ws=all] .panel{position:static;transform:none;height:auto;max-height:n
     </details>
       </div>
     </div>
+    <div class="gnav" id="guideNav" hidden><button class="btn" id="gPrev" type="button">‹ Nazad</button><button class="btn quiet" id="gMore" type="button">Sve opcije</button><button class="btn primary" id="gNext" type="button">Dalje ›</button></div>
   </aside>
 </main>
 <div class="palette" id="palette" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="Pretraga podešavanja i radnji">

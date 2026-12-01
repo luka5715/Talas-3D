@@ -9,9 +9,13 @@ Web alat za **non-planar** vaze i abažure u vase modu, pravljen za **Bambu Lab 
 ## Šta ume
 
 **Raspored**
+- **Vodič** (prvi u traci, otvara se sam pri prvom dolasku): pet koraka od polaznog dizajna do štampe — Dizajn → Oblik → Šara → Zid i dno → Štampa. U svakom koraku su samo glavne opcije, uz **Nazad / Dalje**; „Sve opcije" vodi u pun radni prostor. Vodič koristi iste kontrole kao radni prostori, pa se ništa ne podešava dvaput.
 - Levo **radni prostori**: Oblik, Šara, Lampa, Filament, Štampa, Projekat. Desno su samo podešavanja izabranog, umesto jedne duge kolone.
+- **Šara se bira karticom sa sličicom** (12 šara), uz opis izabrane u jednoj rečenici; kalibracija amplitude je posebno dugme ispod.
+- **Grupe sa podnaslovom**: svaka sekcija je podeljena u grupe (npr. Dno · Otvor za grlo · Zid · Prepust); vide se glavne opcije, a ostale su iza „Još N opcija" te grupe. Grupe koje ne važe za izabranu šaru se ne prikazuju.
+- Sekcija **Non-planar** je u grupama koje se otvaraju klikom na naslov; naslov nosi oznaku „uključeno" kad je opcija aktivna, a grupa izabrane šare se otvara sama. Iz „Zid i dno" i ispod kartica šare vode **prečice** do odgovarajuće grupe.
 - **Pretraga podešavanja i radnji** (Ctrl+K ili /): npr. „ubrzanje", „bajonet" ili „sačuvaj projekat", i bez kvačica. Otvori pravi radni prostor i sekciju, istakne polje i stavi kursor u njega.
-- **Osnovno / Sve**: napredna podešavanja (glava, ubrzanja, jerk, pojedinačne vrednosti hlađenja, ručno naleganje) su sklonjena dok ih ne zatražiš; na dnu sekcije piše koliko ih ima
+- **Osnovno / Sve**: „Sve" otvara sporedne opcije u svim grupama odjednom (glava, ubrzanja, jerk, pojedinačne vrednosti hlađenja, ručno naleganje); u „Osnovno" svaka grupa ima svoje „Još N opcija"
 - **Iznad modela tri prikaza: Izgled · Putanja · G-code.** Početni je **Izgled**: lampa sa svetlom iznutra, uz izbor **Ugašena / Upaljena** (boje, postolje i PNG slika su iza dugmeta pored). **Putanja** je tehnički prikaz po visini, nagibu, brzini ili debljini sloja, sa glavom iznad rizičnog mesta. **G-code** je ceo fajl posle pregleda štampe.
 - **Gornja traka**: stanje provera (klik vodi na listu), preseti, undo/redo i **Pregled štampe**; kad je fajl spreman, isto dugme postaje **Preuzmi .gcode.3mf**. Glavna akcija je u boji interfejsa, a crvena znači samo grešku.
 - Ispod modela samo **vreme, masa i mere (Ø × visina)**; krugovi spirale, najveći nagib i vrh–dolina su na vrhu kartice Provere
